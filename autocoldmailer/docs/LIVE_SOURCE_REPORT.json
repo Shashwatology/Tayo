@@ -1,0 +1,265 @@
+[
+  {
+    "adapter_name": "Stanford AI Lab Openings",
+    "requested_url": "https://ai.stanford.edu/",
+    "final_url": "https://ai.stanford.edu/",
+    "retrieved_at": "2026-10-06T16:43:25.151794+00:00",
+    "status_code": 200,
+    "content_type": "text/html; charset=UTF-8",
+    "response_size_bytes": 94840,
+    "latency_ms": 2325,
+    "content_hash": "5057bfe7d98552f4a51d14e22e46b0bf0aef0f99a965e39048abdc405fe839fb",
+    "fetch_status": "SUCCESS",
+    "candidates_found": 4,
+    "candidates": [
+      {
+        "title": "Latest News",
+        "institution": "Stanford University",
+        "url": "https://guestrin.su.domains/",
+        "deadline": "None",
+        "evidence_count": 1
+      },
+      {
+        "title": "Latest Tweets",
+        "institution": "Stanford University",
+        "url": "https://twitter.com/stanfordailab?lang=en",
+        "deadline": "None",
+        "evidence_count": 1
+      },
+      {
+        "title": "We Are Pleased to Welcome New Members of Our Faculty",
+        "institution": "Stanford University",
+        "url": "https://ai.stanford.edu/faculty",
+        "deadline": "None",
+        "evidence_count": 1
+      },
+      {
+        "title": "Affiliates Program",
+        "institution": "Stanford University",
+        "url": "https://ai.stanford.edu/ai-affiliates-program/",
+        "deadline": "None",
+        "evidence_count": 1
+      }
+    ],
+    "error": null
+  },
+  {
+    "adapter_name": "NSF REU Research Sites",
+    "requested_url": "https://new.nsf.gov/funding/opportunities/research-experiences-undergraduates-reu",
+    "final_url": "https://www.nsf.gov/funding/opportunities/reu-research-experiences-undergraduates",
+    "retrieved_at": "2026-10-06T16:43:28.005854+00:00",
+    "status_code": 200,
+    "content_type": "text/html; charset=UTF-8",
+    "response_size_bytes": 79744,
+    "latency_ms": 2162,
+    "content_hash": "9867513e1cc93f127c0ced61655ffea669e220bbf0690abf8b39be4cdc22d78f",
+    "fetch_status": "SUCCESS",
+    "candidates_found": 29,
+    "candidates": [
+      {
+        "title": "Official websites use .gov",
+        "institution": "How NSF Is Organized",
+        "url": "https://www.nsf.gov/funding/opportunities/reu-research-experiences-undergraduates#content-wrap",
+        "deadline": "None",
+        "evidence_count": 3
+      },
+      {
+        "title": "View guidelines",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/funding/opportunities/reu-research-experiences-undergraduates/nsf23-601/solicitation",
+        "deadline": "None",
+        "evidence_count": 2
+      },
+      {
+        "title": "View guidelines",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/funding/opportunities/reu-research-experiences-undergraduates/nsf23-601/solicitation",
+        "deadline": "None",
+        "evidence_count": 2
+      },
+      {
+        "title": "View guidelines",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/funding/opportunities/reu-research-experiences-undergraduates/nsf23-601/solicitation",
+        "deadline": "None",
+        "evidence_count": 2
+      },
+      {
+        "title": "View guidelines",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/funding/opportunities/reu-research-experiences-undergraduates/nsf23-601/solicitation",
+        "deadline": "None",
+        "evidence_count": 1
+      },
+      {
+        "title": "View guidelines",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/funding/opportunities/reu-research-experiences-undergraduates/nsf23-601/solicitation",
+        "deadline": "None",
+        "evidence_count": 1
+      },
+      {
+        "title": "Synopsis",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/crssprgm/reu/reu_search.cfm",
+        "deadline": "None",
+        "evidence_count": 3
+      },
+      {
+        "title": "Synopsis",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/crssprgm/reu/reu_search.cfm",
+        "deadline": "None",
+        "evidence_count": 3
+      },
+      {
+        "title": "Synopsis",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/crssprgm/reu/reu_search.cfm",
+        "deadline": "None",
+        "evidence_count": 3
+      },
+      {
+        "title": "Synopsis",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/crssprgm/reu/reu_search.cfm",
+        "deadline": "None",
+        "evidence_count": 3
+      },
+      {
+        "title": "Synopsis",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/crssprgm/reu/reu_search.cfm",
+        "deadline": "None",
+        "evidence_count": 3
+      },
+      {
+        "title": "Synopsis",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/crssprgm/reu/reu_search.cfm",
+        "deadline": "None",
+        "evidence_count": 3
+      },
+      {
+        "title": "Updates and announcements",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/funding/opportunities/reu-research-experiences-undergraduates/updates/94796",
+        "deadline": "None",
+        "evidence_count": 1
+      },
+      {
+        "title": "New Partnership with the Semiconductor Research Corporation (SRC)",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/funding/opportunities/reu-research-experiences-undergraduates/updates/94796",
+        "deadline": "None",
+        "evidence_count": 1
+      },
+      {
+        "title": "Program contacts",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/crssprgm/reu/reu_contacts.jsp",
+        "deadline": "None",
+        "evidence_count": 1
+      },
+      {
+        "title": "Program contacts",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/crssprgm/reu/reu_contacts.jsp",
+        "deadline": "None",
+        "evidence_count": 1
+      },
+      {
+        "title": "Program events",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/events/nsf-bio-virtual-office-hour-webinar-updates-nsf-directorate/2026-06-10",
+        "deadline": "None",
+        "evidence_count": 1
+      },
+      {
+        "title": "Funded as part of this Program",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/funding/opportunities/ast-reu-sites-astronomy-research-experiences-undergraduates-sites",
+        "deadline": "None",
+        "evidence_count": 2
+      },
+      {
+        "title": "Awards made through this program",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/awardsearch/search-results?ProgEleCode=017Y00%2C113900%2C121900%2C136000%2C198600%2C722200%2C770000%2C798000%2C913400&BooleanElement=Any&BooleanRef=Any&ActiveAwards=true#results",
+        "deadline": "None",
+        "evidence_count": 1
+      },
+      {
+        "title": "Organization(s)",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/bio",
+        "deadline": "None",
+        "evidence_count": 2
+      },
+      {
+        "title": "Organization(s)",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/bio",
+        "deadline": "None",
+        "evidence_count": 2
+      },
+      {
+        "title": "Organization(s)",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/bio",
+        "deadline": "None",
+        "evidence_count": 2
+      },
+      {
+        "title": "Upcoming due dates",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/funding/opportunities/reu-research-experiences-undergraduates",
+        "deadline": "None",
+        "evidence_count": 1
+      },
+      {
+        "title": "Upcoming due dates",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/funding/opportunities/reu-research-experiences-undergraduates",
+        "deadline": "None",
+        "evidence_count": 1
+      },
+      {
+        "title": "Program guidelines",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/funding/opportunities/reu-research-experiences-undergraduates/nsf23-601/solicitation",
+        "deadline": "None",
+        "evidence_count": 1
+      },
+      {
+        "title": "Program guidelines",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/funding/opportunities/reu-research-experiences-undergraduates/nsf23-601/solicitation",
+        "deadline": "None",
+        "evidence_count": 1
+      },
+      {
+        "title": "Program guidelines",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/funding/opportunities/reu-research-experiences-undergraduates/nsf23-601/solicitation",
+        "deadline": "None",
+        "evidence_count": 1
+      },
+      {
+        "title": "Award information",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/funding/opportunities/reu-research-experiences-undergraduates/nsf23-601/solicitation",
+        "deadline": "None",
+        "evidence_count": 1
+      },
+      {
+        "title": "Estimated number of awards",
+        "institution": "National Science Foundation",
+        "url": "https://www.nsf.gov/funding/opportunities/reu-research-experiences-undergraduates",
+        "deadline": "None",
+        "evidence_count": 1
+      }
+    ],
+    "error": null
+  }
+]
