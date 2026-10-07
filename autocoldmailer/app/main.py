@@ -1,0 +1,175 @@
+"""
+TAYO Career & Opportunity Intelligence Platform
+Backend Application Entrypoint
+Master Engineering Directive v3.0
+"""
+
+import logging
+import os
+import time
+import uuid
+from pathlib import Path
+
+from dotenv import load_dotenv
+from fastapi import Depends, FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.templating import Jinja2Templates
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app import database, models
+from app.routers import (
+    dashboard,
+    v1_agents,
+    v1_ai,
+    v1_auth,
+    v1_dashboard,
+    v1_export,
+    v1_feedback,
+    v1_health,
+    v1_integrations,
+    v1_matches,
+    v1_opportunities,
+    v1_outcomes,
+    v1_outreach,
+    v1_profile,
+    v1_usage,
+)
+
+# Ensure local .env is loaded into environment variables
+env_path = Path(__file__).resolve().parent.parent / ".env"
+load_dotenv(dotenv_path=env_path)
+
+# Configure structured logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] [%(name)s] %(message)s",
+)
+logger = logging.getLogger("tayo.api")
+
+# Only create tables automatically in non-production environments (Alembic manages migrations in production)
+if os.getenv("APP_ENV", "development").lower() != "production":
+    models.Base.metadata.create_all(bind=database.engine)
+
+
+app = FastAPI(
+    title="TAYO Opportunity Intelligence Engine",
+    description="Agentic career and research opportunity intelligence platform.",
+    version="3.0.0",
+    docs_url="/docs",
+    redoc_url="/redoc",
+)
+
+# CORS Middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Restrict to frontend origin in production
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.middleware("http")
+async def request_tracing_middleware(request: Request, call_next):
+    """Assigns unique request correlation ID and measures execution latency."""
+    request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
+    request.state.request_id = request_id
+    start_time = time.time()
+
+    response = await call_next(request)
+
+    process_time_ms = int((time.time() - start_time) * 1000)
+    response.headers["X-Request-ID"] = request_id
+    response.headers["X-Process-Time-MS"] = str(process_time_ms)
+
+    logger.info(
+        f"method={request.method} path={request.url.path} "
+        f"status={response.status_code} latency_ms={process_time_ms} request_id={request_id}"
+    )
+    return response
+
+
+# Mount Jinja2 templates (if directory exists)
+templates_dir = Path("app/templates")
+templates = Jinja2Templates(directory=str(templates_dir)) if templates_dir.exists() else None
+
+# Include API Routers
+app.include_router(v1_health.router)
+app.include_router(v1_ai.router)
+app.include_router(v1_integrations.router)
+app.include_router(v1_auth.router)
+app.include_router(v1_opportunities.router)
+app.include_router(v1_matches.router)
+app.include_router(v1_outreach.router)
+app.include_router(v1_dashboard.router)
+app.include_router(v1_profile.router)
+app.include_router(v1_agents.router)
+app.include_router(v1_usage.router)
+app.include_router(v1_export.router)
+app.include_router(v1_feedback.router)
+app.include_router(v1_outcomes.router)
+app.include_router(dashboard.router)
+
+
+
+# ==============================================================================
+# LEGACY ENDPOINTS (BACKWARDS COMPATIBILITY)
+# ==============================================================================
+
+@app.get("/")
+def read_root(request: Request, db: Session = Depends(database.get_db)):
+    """Render operational dashboard or fallback to structured JSON."""
+    contacts_count = db.query(models.Contact).count()
+    opportunities_count = db.query(models.Opportunity).count()
+    queue_count = db.query(models.EmailQueue).count()
+
+    if templates:
+        return templates.TemplateResponse(
+            request=request,
+            name="dashboard.html",
+            context={
+                "contacts_count": contacts_count,
+                "opportunities_count": opportunities_count,
+                "queue_count": queue_count,
+            },
+        )
+    return {
+        "system": "TAYO Opportunity Intelligence Engine",
+        "version": "3.0.0",
+        "contacts_count": contacts_count,
+        "opportunities_count": opportunities_count,
+        "queue_count": queue_count,
+    }
+
+
+@app.get("/health")
+def legacy_health_check(db: Session = Depends(database.get_db)):
+    """Legacy health check for existing Docker Compose probes."""
+    try:
+        db.execute(text("SELECT 1"))
+        return {"status": "healthy", "database": "connected"}
+    except Exception as e:
+        return {"status": "unhealthy", "database": "disconnected", "error": str(e)}
+
+
+@app.get("/healthz")
+@app.get("/livez")
+def livez_probe():
+    """Lightweight liveness probe."""
+    return {"status": "alive"}
+
+
+@app.get("/readyz")
+def readyz_probe(db: Session = Depends(database.get_db)):
+    """Lightweight readiness probe."""
+    try:
+        db.execute(text("SELECT 1"))
+        return {"status": "ready"}
+    except Exception as e:
+        from fastapi import HTTPException, status
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Database unavailable: {str(e)}",
+        ) from e
+
