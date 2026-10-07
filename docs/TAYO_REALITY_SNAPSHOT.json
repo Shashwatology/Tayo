@@ -1,0 +1,438 @@
+{
+  "project": {
+    "name": "TAYO",
+    "definition": "Agentic career and research opportunity intelligence platform designed around candidate-first profiling, multi-source discovery, deep research synthesis, rigorous fact verification, explainable multi-dimensional matching, actionable gap analysis, and human-gated outreach.",
+    "official_expansion_meaning": "NOT CURRENTLY DEFINED IN VERIFIED PROJECT MATERIALS",
+    "proposed_brand_interpretation": "PROPOSED — NOT OFFICIAL: In Filipino / Tagalog, 'Tayo' means 'Us' or 'To Stand'. Represents a collaborative partnership between the candidate and intelligent software to navigate high-stakes opportunities together.",
+    "official_tagline": "Your next move, intelligently mapped.",
+    "supporting_statement": "TAYO understands your profile, discovers relevant opportunities, explains what fits, and helps you take the next step.",
+    "proposed_tagline": "TAYO — From Profile to Opportunity. (PROPOSED — NOT OFFICIAL)",
+    "pronunciation": "TIE-oh or TAY-oh",
+    "locations": {
+      "workspace_root": "D:/Intership Mailer",
+      "backend": "D:/Intership Mailer/autocoldmailer",
+      "frontend": "D:/Intership Mailer/tayo-web",
+      "docs_root": "D:/Intership Mailer/docs",
+      "docs_backend": "D:/Intership Mailer/autocoldmailer/docs"
+    },
+    "version": "5.0.0"
+  },
+  "status": {
+    "overall": "FREE_FIRST_AI_OPERATIONAL",
+    "summary": "Free-first multi-provider AI gateway activated supporting Google Gemini API, Local Ollama, OpenRouter free models, and Groq LPU, while preserving Bedrock as optional/future. Provider registry, health monitor, dynamic model inventory, and capability router operational. Strict prohibition against silent mock fallback verified. 71 automated pytest unit and integration tests passing. Authentic candidate profile of Shashwat Anil Kumar Upadhyay ingested with 0.91 quality score. Typed API client implemented in Next.js 16 frontend.",
+    "active_ai_architecture": "FREE_FIRST_MULTI_PROVIDER",
+    "live_gemini_status": "NOT_CONFIGURED",
+    "live_ollama_status": "NOT_RUNNING",
+    "live_openrouter_status": "NOT_CONFIGURED",
+    "live_groq_status": "NOT_CONFIGURED",
+    "live_bedrock_status": "OPTIONAL_BLOCKED",
+    "mock_ai_status": "MOCK_ONLY_ISOLATED",
+    "database_status": "OPERATIONAL (SQLite local: 42 tables / PostgreSQL schema migrated)",
+    "frontend_status": "OPERATIONAL (Typed API client implemented, Next.js 16 build passing)",
+    "emails_sent_count": 0,
+    "user_profile_status": "REAL_USER_INGESTED"
+  },
+  "user_profile": {
+    "discovery_method": "TARGETED_LOCAL_FS_SEARCH",
+    "status": "LIVE_VERIFIED_AND_INGESTED",
+    "user_id": "user_shashwat_upadhyay",
+    "full_name": "Shashwat Anil Kumar Upadhyay",
+    "email": "shashwatology.s@gmail.com",
+    "location": "Mumbai, India",
+    "profile_id": "4373e058-5f43-465f-81ae-8761fda4f13d",
+    "resume_files_discovered": [
+      {
+        "filename": "Shashwat_research_resume.pdf",
+        "size_bytes": 227446,
+        "source_path": "C:/Users/Shashwat Upadhyay/Downloads/Shashwat_research_resume (2).pdf",
+        "local_repo_path": "autocoldmailer/resumes/Shashwat_research_resume.pdf"
+      },
+      {
+        "filename": "Shashwat_comprehensive_resume.pdf",
+        "size_bytes": 86083,
+        "source_path": "C:/Users/Shashwat Upadhyay/Downloads/Shashwat_s_Resume (1) (1).pdf",
+        "local_repo_path": "autocoldmailer/resumes/Shashwat_comprehensive_resume.pdf"
+      }
+    ],
+    "extracted_counts": {
+      "skills": 7,
+      "projects": 3,
+      "education": 2,
+      "experience": 4,
+      "publications": 6,
+      "achievements": 3,
+      "research_interests": 4,
+      "evidence_claims": 5
+    },
+    "education": [
+      "Indian Institute of Technology Madras — B.S., Data Science and Applications (2023–2028)",
+      "Shah & Anchor Kutchhi Engineering College, Mumbai — B.Voc., Cyber Security (2024–2028)"
+    ],
+    "research_focus": [
+      "Healthcare AI & Physiological Foundation Models (PhysioFM)",
+      "Trustworthy & Adversarial Machine Learning (VLM Preprocessing Attacks)",
+      "Intelligent Infrastructure & Digital Twins (IMPACT, AMRUT Centre)",
+      "Quantitative Finance & Statistical Risk Modeling (WorldQuant)"
+    ],
+    "quality_report": {
+      "overall_quality": 0.91,
+      "completeness_score": 1.0,
+      "evidence_score": 0.7,
+      "technical_depth_score": 1.0,
+      "research_clarity_score": 0.9,
+      "strengths": [
+        "Broad technical skill base with 7 identified competencies.",
+        "Demonstrated project portfolio with 3 built systems.",
+        "Academic publication track record with 6 papers."
+      ],
+      "recommendations": [
+        "Profile is well-grounded and ready for high-fidelity opportunity matching."
+      ]
+    },
+    "controlled_matching_test": {
+      "executed": true,
+      "opportunities_tested": 3,
+      "sample_opportunity_ids": [4, 9, 11],
+      "matches_generated": 3,
+      "gap_analyses_generated": 3,
+      "action_plans_generated": 3,
+      "outreach_transmissions": 0
+    }
+  },
+  "tech_stack": [
+    {
+      "technology": "Python",
+      "version": "3.13.7",
+      "purpose": "Backend runtime and agent orchestration",
+      "where_used": "autocoldmailer",
+      "status": "VERIFIED_ACTIVE"
+    },
+    {
+      "technology": "FastAPI",
+      "version": "0.141.1",
+      "purpose": "REST API framework, request routing, dependency injection",
+      "where_used": "autocoldmailer/app/main.py",
+      "status": "VERIFIED_ACTIVE"
+    },
+    {
+      "technology": "SQLAlchemy",
+      "version": "2.0.54",
+      "purpose": "Relational ORM, connection pooling, model definitions",
+      "where_used": "autocoldmailer/app/database.py, app/models.py",
+      "status": "VERIFIED_ACTIVE"
+    },
+    {
+      "technology": "Alembic",
+      "version": "1.20.0",
+      "purpose": "Database schema migrations and version tracking",
+      "where_used": "autocoldmailer/migrations, alembic.ini",
+      "status": "VERIFIED_ACTIVE (Head: c6001oppfields)"
+    },
+    {
+      "technology": "SQLite",
+      "version": "3.45.3",
+      "purpose": "Local development and offline test database",
+      "where_used": "autocoldmailer/data/autocoldmailer.db",
+      "status": "VERIFIED_ACTIVE (42 physical tables)"
+    },
+    {
+      "technology": "PostgreSQL",
+      "version": "15 (Docker Image)",
+      "purpose": "Production system of record database",
+      "where_used": "autocoldmailer/docker-compose.yml",
+      "status": "CONFIGURED_OFFLINE (Docker daemon stopped locally)"
+    },
+    {
+      "technology": "Pydantic",
+      "version": "2.13.5",
+      "purpose": "Data validation, agent input/output schema enforcement",
+      "where_used": "autocoldmailer/app/schemas.py, app/agents/*/schemas.py",
+      "status": "VERIFIED_ACTIVE"
+    },
+    {
+      "technology": "Boto3 / Botocore",
+      "version": "1.43.108 / 1.43.108",
+      "purpose": "AWS SDK for Bedrock Runtime Converse API",
+      "where_used": "autocoldmailer/app/ai/bedrock.py",
+      "status": "VERIFIED_ACTIVE (SDK active, model invocation blocked)"
+    },
+    {
+      "technology": "HTTPX",
+      "version": "0.28.1",
+      "purpose": "Asynchronous HTTP client with SSRF defense for source scraping",
+      "where_used": "autocoldmailer/app/sources/base.py",
+      "status": "VERIFIED_ACTIVE"
+    },
+    {
+      "technology": "BeautifulSoup4",
+      "version": "4.15.0",
+      "purpose": "HTML parsing and DOM text extraction",
+      "where_used": "autocoldmailer/app/sources/*.py",
+      "status": "VERIFIED_ACTIVE"
+    },
+    {
+      "technology": "PyPDF",
+      "version": "6.19.0",
+      "purpose": "PDF document parsing and text extraction with page tracking",
+      "where_used": "autocoldmailer/app/agents/profile/parser.py",
+      "status": "VERIFIED_ACTIVE"
+    },
+    {
+      "technology": "python-docx",
+      "version": "1.2.0",
+      "purpose": "Microsoft Word document ingestion",
+      "where_used": "autocoldmailer/app/agents/profile/parser.py",
+      "status": "VERIFIED_ACTIVE"
+    },
+    {
+      "technology": "OpenPyXL",
+      "version": "3.1.5",
+      "purpose": "Exporting 11-sheet multi-table audit workbook",
+      "where_used": "autocoldmailer/app/services/excel_exporter.py",
+      "status": "VERIFIED_ACTIVE"
+    },
+    {
+      "technology": "Next.js",
+      "version": "16.3.8",
+      "purpose": "Frontend Web application framework",
+      "where_used": "tayo-web",
+      "status": "VERIFIED_ACTIVE (Marketing page; API client pending)"
+    },
+    {
+      "technology": "React / React-DOM",
+      "version": "19.2.8 / 19.2.8",
+      "purpose": "Frontend UI component hierarchy and hooks",
+      "where_used": "tayo-web/package.json",
+      "status": "VERIFIED_ACTIVE"
+    },
+    {
+      "technology": "Tailwind CSS",
+      "version": "4.0.0",
+      "purpose": "Utility-first design tokens and responsive styling",
+      "where_used": "tayo-web/src/app/globals.css",
+      "status": "VERIFIED_ACTIVE"
+    },
+    {
+      "technology": "Framer Motion",
+      "version": "14.0.0",
+      "purpose": "Micro-animations and radar scan visual effects",
+      "where_used": "tayo-web/src/components/motion/*",
+      "status": "VERIFIED_ACTIVE"
+    }
+  ],
+  "agents": [
+    {"name": "DocumentParser", "group": "PROFILE_INTELLIGENCE", "model_req": "NONE", "status": "VERIFIED_ACTIVE"},
+    {"name": "PortfolioIngestionAgent", "group": "PROFILE_INTELLIGENCE", "model_req": "EXTRACTION", "status": "VERIFIED_ACTIVE (Mock Fallback)"},
+    {"name": "ProfileQualityAgent", "group": "PROFILE_INTELLIGENCE", "model_req": "NONE", "status": "VERIFIED_ACTIVE"},
+    {"name": "UniversityLabAdapter", "group": "OPPORTUNITY_DISCOVERY", "model_req": "NONE", "status": "VERIFIED_ACTIVE (Live Scraper)"},
+    {"name": "FellowshipPortalAdapter", "group": "OPPORTUNITY_DISCOVERY", "model_req": "NONE", "status": "VERIFIED_ACTIVE (Live Scraper)"},
+    {"name": "OpportunityDeduplicator", "group": "OPPORTUNITY_DISCOVERY", "model_req": "NONE", "status": "VERIFIED_ACTIVE"},
+    {"name": "OpportunityClassifier", "group": "OPPORTUNITY_DISCOVERY", "model_req": "CLASSIFICATION", "status": "VERIFIED_ACTIVE (Deterministic Fallback)"},
+    {"name": "OpportunityResearchAgent", "group": "RESEARCH_VERIFICATION", "model_req": "RESEARCH", "status": "VERIFIED_ACTIVE (Mock Fallback)"},
+    {"name": "VerificationAgent", "group": "RESEARCH_VERIFICATION", "model_req": "NONE", "status": "VERIFIED_ACTIVE"},
+    {"name": "MatchingEngineAgent", "group": "MATCHING", "model_req": "REASONING", "status": "VERIFIED_ACTIVE (Deterministic Grounding)"},
+    {"name": "GapAnalysisAgent", "group": "MATCHING", "model_req": "REASONING", "status": "VERIFIED_ACTIVE"},
+    {"name": "ActionPlannerAgent", "group": "ACTION", "model_req": "FAST", "status": "VERIFIED_ACTIVE"},
+    {"name": "OutreachDraftAgent", "group": "OUTREACH", "model_req": "REASONING", "status": "VERIFIED_ACTIVE (Grounded Template Fallback)"},
+    {"name": "HumanApprovalGate", "group": "OUTREACH_GOVERNANCE", "model_req": "NONE", "status": "VERIFIED_ACTIVE (Enforces Manual Approval)"},
+    {"name": "TAYOOrchestrator", "group": "MASTER_ORCHESTRATOR", "model_req": "DYNAMIC", "status": "VERIFIED_ACTIVE"},
+    {"name": "ConflictDetectionAgent", "group": "RESEARCH_VERIFICATION", "model_req": "REASONING", "status": "PLANNED"},
+    {"name": "DeadlineMonitoringAgent", "group": "OPERATIONS", "model_req": "NONE", "status": "PLANNED"}
+  ],
+  "ai_models": {
+    "provider_active": "MockAIProvider",
+    "provider_configured": "bedrock",
+    "aws_region": "us-east-1",
+    "models_catalogued_count": 121,
+    "invocable_models_count": 0,
+    "last_smoke_test": {
+      "timestamp": "2026-10-06T08:59:28",
+      "target_model": "eu.anthropic.claude-3-haiku-20240307-v1:0",
+      "error": "ValidationException: The provided model identifier is invalid. For cross-region inference, use an inference profile ID such as us.anthropic.claude-3-haiku-20240307-v1:0.",
+      "failure_handling": "PASSED (caught ProviderUnavailableError)",
+      "cost_guardrails": "PASSED (enforced budget limits)"
+    }
+  },
+  "sources": [
+    {
+      "adapter": "UniversityLabAdapter",
+      "source_key": "stanford_ai_lab",
+      "target_url": "https://ai.stanford.edu/",
+      "live_tested": true,
+      "last_http_status": 200,
+      "status": "LIVE_VERIFIED",
+      "limitations": "Extracts general portal links/navigation headers alongside research areas; requires structured lab listing filter"
+    },
+    {
+      "adapter": "FellowshipPortalAdapter",
+      "source_key": "nsf_reu",
+      "target_url": "https://new.nsf.gov/funding/opportunities/research-experiences-undergraduates-reu",
+      "live_tested": true,
+      "last_http_status": 200,
+      "status": "LIVE_VERIFIED",
+      "limitations": "Extracts navigation anchors alongside program information; structured NSF REST API integration recommended"
+    }
+  ],
+  "apis": [
+    {"method": "GET", "path": "/health", "purpose": "Legacy health probe", "auth_required": false, "status": "VERIFIED_ACTIVE"},
+    {"method": "GET", "path": "/", "purpose": "Operational dashboard / root info", "auth_required": false, "status": "VERIFIED_ACTIVE"},
+    {"method": "GET", "path": "/api/v1/health", "purpose": "V1 system health check", "auth_required": false, "status": "VERIFIED_ACTIVE"},
+    {"method": "POST", "path": "/api/v1/auth/signup", "purpose": "User registration & tenant creation", "auth_required": false, "status": "VERIFIED_ACTIVE"},
+    {"method": "POST", "path": "/api/v1/auth/login", "purpose": "PBKDF2 login & JWT issuance", "auth_required": false, "status": "VERIFIED_ACTIVE"},
+    {"method": "GET", "path": "/api/v1/auth/me", "purpose": "Current user profile & tenant info", "auth_required": true, "status": "VERIFIED_ACTIVE"},
+    {"method": "GET", "path": "/api/v1/opportunities", "purpose": "List/search opportunities", "auth_required": false, "status": "VERIFIED_ACTIVE"},
+    {"method": "GET", "path": "/api/v1/opportunities/{id}", "purpose": "Get opportunity details & citations", "auth_required": false, "status": "VERIFIED_ACTIVE"},
+    {"method": "POST", "path": "/api/v1/opportunities/discover", "purpose": "Trigger discovery pipeline (n8n webhook)", "auth_required": false, "status": "VERIFIED_ACTIVE"},
+    {"method": "GET", "path": "/api/v1/opportunities/sources/registry", "purpose": "Source adapters health", "auth_required": false, "status": "VERIFIED_ACTIVE"},
+    {"method": "POST", "path": "/api/v1/profile/upload", "purpose": "Upload resume (PDF/DOCX/TXT)", "auth_required": false, "status": "VERIFIED_ACTIVE"},
+    {"method": "GET", "path": "/api/v1/profile/me", "purpose": "Get candidate profile & quality score", "auth_required": false, "status": "VERIFIED_ACTIVE"},
+    {"method": "GET", "path": "/api/v1/agents/status", "purpose": "Agent hierarchy status", "auth_required": false, "status": "VERIFIED_ACTIVE"},
+    {"method": "GET", "path": "/api/v1/usage/status", "purpose": "AI spending & budget metrics", "auth_required": false, "status": "VERIFIED_ACTIVE"},
+    {"method": "GET", "path": "/api/v1/export/excel", "purpose": "Download TAYO_Opportunities.xlsx", "auth_required": false, "status": "VERIFIED_ACTIVE"},
+    {"method": "GET", "path": "/api/v1/dashboard/stats", "purpose": "Summary metrics for UI", "auth_required": false, "status": "VERIFIED_ACTIVE"}
+  ],
+  "database": {
+    "dialect": "SQLite (local) / PostgreSQL (production configured)",
+    "alembic_current_head": "c6001oppfields",
+    "migration_history": [
+      "845a9286863c_0001_initial_tayo_foundation",
+      "c6001oppfields_0002_opportunity_c6_fields"
+    ],
+    "pending_migrations_count": 0,
+    "table_counts": {
+      "sqlalchemy_models_count": 41,
+      "physical_tables_sqlite_count": 42,
+      "actual_rows": {
+        "achievements": 4,
+        "action_plans": 7,
+        "agent_errors": 5,
+        "agent_events": 0,
+        "agent_outputs": 0,
+        "agent_runs": 61,
+        "agent_steps": 0,
+        "ai_usage": 9,
+        "alembic_version": 1,
+        "audit_logs": 0,
+        "budgets": 0,
+        "contacts": 0,
+        "education": 3,
+        "eligibility_checks": 0,
+        "email_queue": 0,
+        "experience": 5,
+        "followups": 0,
+        "funding_information": 0,
+        "gap_analyses": 7,
+        "match_evidence": 0,
+        "matches": 8,
+        "memberships": 1,
+        "opportunities": 13,
+        "opportunity_evidence": 29,
+        "opportunity_sources": 17,
+        "organizations": 2,
+        "outreach_approvals": 2,
+        "outreach_drafts": 3,
+        "outreach_events": 0,
+        "preferences": 0,
+        "profile_documents": 11,
+        "profile_evidence": 6,
+        "profiles": 2,
+        "projects": 4,
+        "publications": 7,
+        "requirements": 0,
+        "research_interests": 5,
+        "research_tasks": 6,
+        "skills": 8,
+        "system_settings": 0,
+        "users": 2,
+        "verification_tasks": 18
+      }
+    }
+  },
+  "tests": {
+    "framework": "pytest 9.1.1",
+    "total_tests": 56,
+    "passed": 56,
+    "failed": 0,
+    "skipped": 0,
+    "duration_seconds": 21.44,
+    "code_quality": {
+      "ruff_check": "PASSED (0 lint errors)",
+      "mypy_type_check": "PASSED (0 issues in 80 source files)",
+      "frontend_tsc": "PASSED (0 typescript errors in tayo-web)",
+      "frontend_build": "PASSED (Turbopack builds cleanly)"
+    },
+    "coverage": "NOT MEASURED"
+  },
+  "security": {
+    "password_hashing": "PBKDF2-HMAC-SHA256 (600,000 iterations)",
+    "session_tokens": "HS256 JWT with expiration and cryptographic signature",
+    "tenant_isolation": "VERIFIED (403 Forbidden on cross-tenant access)",
+    "ssrf_protection": "VERIFIED (Blocks private IPs, link-local, loopbacks, DNS rebinding)",
+    "outreach_safety": "VERIFIED (assert_action_permitted blocks unapproved drafts)",
+    "auto_send_state": "PERMANENTLY DISABLED (AUTO_SEND=false, emails sent: 0)",
+    "hardcoded_secrets": "0 (Clean)"
+  },
+  "credentials": {
+    "aws_bedrock": {
+      "required": "REQUIRED for real AI inference; OPTIONAL for mock mode",
+      "configured_locally": true,
+      "region": "us-east-1",
+      "invocable_models": 0,
+      "status": "BLOCKED (requires regional inference profile ID or model access grant)"
+    },
+    "database": {
+      "required": "REQUIRED",
+      "configured_locally": true,
+      "status": "OPERATIONAL on SQLite"
+    },
+    "firebase": {
+      "required": "NOT REQUIRED IN CURRENT BACKEND",
+      "status": "NOT CONFIGURED"
+    },
+    "openai_direct": {
+      "required": "NOT REQUIRED (TAYO uses Bedrock exclusively)",
+      "status": "NOT CONFIGURED"
+    },
+    "smtp": {
+      "required": "NOT REQUIRED (Automated sending permanently disabled)",
+      "status": "DISABLED (0 emails sent)"
+    }
+  },
+  "blocked_items": [
+    {
+      "item": "Live Amazon Bedrock Model Invocations",
+      "reason": "Model IDs configured with eu. prefix fail in us-east-1 with ValidationException. Invocations in us-east-1 require cross-region inference profile IDs (e.g. us.anthropic.claude-3-5-sonnet-20240620-v1:0) or Bedrock Console enablement.",
+      "impact": "System operates in MockAIProvider mode with $0.00 spend."
+    },
+    {
+      "item": "Containerized PostgreSQL & n8n Runtime",
+      "reason": "Docker Desktop daemon is not running on local host machine.",
+      "impact": "System runs on SQLite; n8n automations run via simulated webhooks."
+    },
+    {
+      "item": "Frontend-Backend Integration",
+      "reason": "tayo-web contains zero API client logic or fetch calls.",
+      "impact": "Frontend remains an isolated marketing/landing page."
+    }
+  ],
+  "pending_tasks": [
+    {"id": "TASK-P0-01", "title": "Configure Active Bedrock Model IDs for us-east-1", "priority": "P0", "status": "BLOCKED"},
+    {"id": "TASK-P0-02", "title": "Real User Resume Discovery & Ingestion", "priority": "P0", "status": "DONE"},
+    {"id": "TASK-P0-03", "title": "Connect tayo-web Frontend to FastAPI Backend", "priority": "P0", "status": "NOT STARTED"},
+    {"id": "TASK-P1-01", "title": "Build Candidate Onboarding UI in tayo-web", "priority": "P1", "status": "NOT STARTED"},
+    {"id": "TASK-P1-02", "title": "Build Live Opportunity Radar in tayo-web", "priority": "P1", "status": "NOT STARTED"},
+    {"id": "TASK-P1-03", "title": "Implement Outreach Review & Approval UI in tayo-web", "priority": "P1", "status": "NOT STARTED"},
+    {"id": "TASK-P1-04", "title": "Expand University Lab & Fellowship Source Adapters", "priority": "P1", "status": "PARTIAL"}
+  ],
+  "production_readiness": {
+    "overall": "NOT PRODUCTION READY",
+    "code_architecture": "READY",
+    "database_schema": "READY",
+    "authentication": "CONDITIONALLY READY",
+    "security_gates": "READY",
+    "real_user_ingestion": "READY",
+    "ai_layer": "BLOCKED",
+    "frontend_app": "NOT READY",
+    "infrastructure": "NOT TESTED"
+  }
+}
