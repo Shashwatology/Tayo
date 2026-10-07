@@ -1,0 +1,31 @@
+{
+  "execution_id": "048dc21e-24b6-474b-bc79-0c45da887286",
+  "region": "us-east-1",
+  "primary_model": "gemini-2.0-flash",
+  "tests": {
+    "TEST_A": {
+      "status": "FAILED",
+      "error": "Amazon Bedrock is currently marked OPTIONAL / BLOCKED for this AWS account."
+    },
+    "TEST_B": {
+      "status": "FAILED",
+      "error": "Amazon Bedrock is currently marked OPTIONAL / BLOCKED for this AWS account."
+    },
+    "TEST_C": {
+      "status": "FAILED",
+      "error": "Amazon Bedrock is currently marked OPTIONAL / BLOCKED for this AWS account."
+    },
+    "TEST_D": {
+      "status": "PASSED",
+      "caught_error": "Amazon Bedrock is currently marked OPTIONAL / BLOCKED for this AWS account."
+    },
+    "TEST_E": {
+      "status": "OBSERVED",
+      "note": "AI_UNAVAILABLE: All configured real AI providers failed. Last error: Ollama is NOT RUNNING on http://localhost:11434. Start Ollama locally ('ollama serve') or pull a model ('ollama run llama3.2') to enable local inference.. MockAI is blocked from masquerading as real AI."
+    },
+    "TEST_F": {
+      "status": "FAILED",
+      "reason": "Budget not enforced"
+    }
+  }
+}
