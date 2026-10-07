@@ -1,0 +1,111 @@
+# ==============================================================================
+# TAYO Root .gitignore
+# Canonical ignore configuration across Backend, Frontend, and Infrastructure
+# ==============================================================================
+
+# --- Environments & Secrets ---
+.env
+.env.*
+*.env
+!.env.example
+credentials/
+secrets/
+*.pem
+*.key
+*.crt
+*.pfx
+
+# --- Python & Virtual Environments ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+/lib/
+/lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- Node.js & Next.js ---
+node_modules/
+*/node_modules/
+.next/
+*/.next/
+out/
+.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+
+# --- Database & Persistent Storage ---
+*.db
+*.sqlite
+*.sqlite3
+*.db3
+data/*.db
+data/*.sqlite*
+data/*.jsonl
+data/backups/
+autocoldmailer/data/*.db
+autocoldmailer/data/*.sqlite*
+autocoldmailer/data/*.jsonl
+autocoldmailer/data/backups/
+postgres_data/
+n8n_data/
+
+# --- Logs & Telemetry ---
+logs/
+*.log
+autocoldmailer/logs/
+
+# --- Private Files, Exports & User Resumes ---
+resumes/
+autocoldmailer/resumes/
+exports/
+autocoldmailer/exports/
+*.xlsx
+*.xls
+*.csv
+
+# --- Local IDE, Tooling & Session Artefacts ---
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+.jarvis/
+.jarvisignore
+endpoints.json*
+session-census.*.json
