@@ -1,0 +1,48 @@
+{
+  "name": "Shashwat Upadhyay",
+  "education": [
+    {
+      "degree": "B.S. Data Science",
+      "institution": "IIT Madras"
+    },
+    {
+      "degree": "B.Voc Cyber Security",
+      "institution": "Unknown"
+    }
+  ],
+  "research_interests": [
+    "Machine Learning",
+    "Computer Vision",
+    "Multimodal AI",
+    "Physiological AI",
+    "Edge AI",
+    "Digital Twins",
+    "Intelligent Transportation"
+  ],
+  "technical_skills": [
+    "Python",
+    "C++",
+    "SQL",
+    "Linux",
+    "Git",
+    "Deep Learning",
+    "Feature Engineering"
+  ],
+  "research_experience": [],
+  "publications": [],
+  "projects": [
+    {
+      "name": "PhysioFM",
+      "description": "A multimodal physiological foundation model for contactless monitoring using synchronized RGB and thermal video to estimate heart rate and respiration."
+    },
+    {
+      "name": "IoMT Remote Monitoring",
+      "description": "IoMT-based remote-monitoring systems and computer vision pipelines for scientific imaging."
+    }
+  ],
+  "preferred_opportunity_types": [
+    "Research Internship",
+    "Winter Internship",
+    "Undergraduate Research Attachment"
+  ]
+}
