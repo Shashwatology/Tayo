@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AutoColdMailer</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        .dashboard { display: flex; gap: 20px; }
+        .card { padding: 20px; border: 1px solid #ccc; border-radius: 5px; flex: 1; text-align: center; }
+        h1 { margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <h1>Auto Cold Mailer Dashboard</h1>
+    <div class="dashboard">
+        <div class="card">
+            <h2>Contacts Discovered</h2>
+            <p>{{ contacts_count }}</p>
+        </div>
+        <div class="card">
+            <h2>Opportunities</h2>
+            <p>{{ opportunities_count }}</p>
+        </div>
+        <div class="card">
+            <h2>Emails Queued</h2>
+            <p>{{ queue_count }}</p>
+        </div>
+    </div>
+</body>
+</html>
