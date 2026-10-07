@@ -1,0 +1,31 @@
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Database and Storage
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+data/*.db3
+postgres_data/
+n8n_data/
+
+# Logs
+logs/
+*.log
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDEs and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,119 @@
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tayo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tayosecurepass}
+      POSTGRES_DB: ${POSTGRES_DB:-tayo_core}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5432:5432" # Only exposed locally
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tayo} -d ${POSTGRES_DB:-tayo_core}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '0.5'
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n
+    environment:
+      - DB_TYPE=postgresdb
+      - DB_POSTGRESDB_DATABASE=${POSTGRES_DB:-tayo_core}
+      - DB_POSTGRESDB_HOST=postgres
+      - DB_POSTGRESDB_PORT=5432
+      - DB_POSTGRESDB_USER=${POSTGRES_USER:-tayo}
+      - DB_POSTGRESDB_PASSWORD=${POSTGRES_PASSWORD:-tayosecurepass}
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=${N8N_USER:-admin}
+      - N8N_BASIC_AUTH_PASSWORD=${N8N_PASSWORD:-tayon8npass}
+    ports:
+      - "127.0.0.1:5678:5678" # Put behind a reverse proxy in production
+    volumes:
+      - n8n_data:/home/node/.n8n
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:5678/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '0.5'
+
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000" # Put behind a reverse proxy in production
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-tayo}:${POSTGRES_PASSWORD:-tayosecurepass}@postgres:5432/${POSTGRES_DB:-tayo_core}
+      - AUTO_SEND=false
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - TAVILY_API_KEY=${TAVILY_API_KEY:-}
+      - EXA_API_KEY=${EXA_API_KEY:-}
+      - FIRECRAWL_API_KEY=${FIRECRAWL_API_KEY:-}
+      - OPENALEX_API_KEY=${OPENALEX_API_KEY:-}
+      - RESEND_API_KEY=${RESEND_API_KEY:-}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-tayo_prod_secret_key_change_in_env_2026}
+      - ENVIRONMENT=staging
+    volumes:
+      - ./app:/app/app
+      - ./data:/app/data
+      - ./config:/app/config
+      - ./discovery:/app/discovery
+      - ./resumes:/app/resumes
+      - ./migrations:/app/migrations
+      - ./alembic.ini:/app/alembic.ini
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '0.5'
+
+  web:
+    build:
+      context: ../tayo-web
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+      - NODE_ENV=production
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '0.5'
+
+volumes:
+  postgres_data:
+  n8n_data:
+

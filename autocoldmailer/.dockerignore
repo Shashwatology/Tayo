@@ -1,0 +1,34 @@
+# Version control & cache
+.git
+.gitignore
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments (CRITICAL: prevents sending gigabytes of host binaries)
+.venv/
+venv/
+env/
+ENV/
+
+# Data and SQLite databases
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+data/*.db3
+postgres_data/
+n8n_data/
+
+# Environment files with secrets (these are passed via compose or env vars)
+.env
+
+# Logs and temp files
+logs/
+*.log
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

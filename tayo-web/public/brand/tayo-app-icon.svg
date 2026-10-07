@@ -1,0 +1,13 @@
+<svg width="192" height="192" viewBox="0 0 192 192" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- TAYO App Icon Squircle Canvas -->
+  <rect width="192" height="192" rx="44" fill="#F8F7F3"/>
+  <rect x="1" y="1" width="190" height="190" rx="43" stroke="#E7E4DC" stroke-width="2"/>
+  
+  <!-- Centered TAYO Iconic Mark -->
+  <g transform="translate(48, 48)">
+    <path d="M20 28H76" stroke="#111111" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M48 28V52L28 72" stroke="#111111" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M48 52L65 69" stroke="#111111" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="69" cy="73" r="6.5" fill="#2563EB"/>
+  </g>
+</svg>

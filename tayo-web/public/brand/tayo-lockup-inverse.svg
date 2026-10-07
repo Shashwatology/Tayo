@@ -1,0 +1,25 @@
+<svg width="100%" height="100%" viewBox="0 0 210 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- TAYO Brand Lockup Inverse: Mark + Wordmark -->
+  <!-- Mark -->
+  <g transform="translate(0, 0)">
+    <path d="M8 14H32" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M20 14V25L11.5 34" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M20 25L27.5 32.5" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="29.5" cy="34.5" r="2.75" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Wordmark -->
+  <g transform="translate(36, 0)" stroke="#FFFFFF" stroke-width="3.75" stroke-linecap="round" stroke-linejoin="round">
+    <!-- T -->
+    <path d="M12 14H34" />
+    <path d="M23 14V34" />
+    <!-- A -->
+    <path d="M42 34L53 14L64 34" />
+    <path d="M46 27H60" />
+    <!-- Y -->
+    <path d="M72 14L83 24.5L94 14" />
+    <path d="M83 24.5V34" />
+    <!-- O -->
+    <rect x="102" y="14" width="20" height="20" rx="10" />
+  </g>
+</svg>
