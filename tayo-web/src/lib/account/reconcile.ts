@@ -1,4 +1,4 @@
-import { FieldValue, type Firestore } from "firebase-admin/firestore";
+import type { Firestore } from "firebase-admin/firestore";
 
 export type SubscriptionState = { plan: string; subscriptionStatus: string };
 
@@ -6,6 +6,7 @@ export async function reconcileSubscription(db: Firestore, eventId: string, cust
   readCurrent: (customer: string) => Promise<SubscriptionState>) {
   const mapping = await db.collection("billingCustomers").doc(customerId).get();
   if (!mapping.exists) return;
+  const { FieldValue } = await import("firebase-admin/firestore");
   const uid = String(mapping.data()?.uid);
   const receipt = db.collection("billingEvents").doc(eventId);
   const entitlement = db.collection("entitlements").doc(uid);

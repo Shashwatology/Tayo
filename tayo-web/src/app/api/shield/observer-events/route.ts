@@ -57,7 +57,7 @@ export async function POST(request: Request) {
   )
     return reply({ received: true });
   try {
-    const db = adminStore();
+    const db = await adminStore();
     const ref = db.collection("shieldRooms").doc(id);
     const disposition = await db.runTransaction(async (tx) => {
       const stored = (await tx.get(ref)).data();

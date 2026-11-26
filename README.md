@@ -1,5 +1,7 @@
 # Tayo
 
+[Open Tayo](https://tayo-topaz.vercel.app) · [Career Studio](https://tayo-topaz.vercel.app/studio) · [InterviewShield](https://tayo-topaz.vercel.app/shield)
+
 Tayo turns a candidate’s résumé into a career map, a shortlist of employer openings and an interview study file. InterviewShield gives hiring teams a consent-based interview room with a preflight check, follow-up prompts and a shared record.
 
 ![Tayo homepage](tayo-web/docs/design/home-desktop.png)

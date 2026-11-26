@@ -2,6 +2,18 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 const origin = process.env.TAYO_TEST_URL || "http://localhost:4180";
+// Check the deployed server functions as well as the client-side rehearsal.
+const guest = await fetch(origin + "/api/shield", { method: "POST" });
+assert.equal(guest.status, 401);
+assert.equal(typeof (await guest.json()).error, "string");
+const invalidRoom = await fetch(origin + "/api/shield/wrong");
+assert.equal(invalidRoom.status, 404);
+assert.equal(typeof (await invalidRoom.json()).error, "string");
+const pricing = await fetch(origin + "/api/billing/price");
+assert.ok([200, 503].includes(pricing.status));
+const price = await pricing.json();
+if (pricing.ok) assert.ok(price.unitAmount > 0 && price.currency === "inr");
+else assert.equal(typeof price.error, "string");
 const browser = await chromium.launch({
   executablePath: process.env.TAYO_CHROMIUM || undefined,
 });

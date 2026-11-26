@@ -1,6 +1,5 @@
 import "server-only";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { Timestamp } from "firebase-admin/firestore";
 import { AccountError, adminStore, requireAccount } from "@/lib/account/server";
 import {
   newRoom,
@@ -15,7 +14,7 @@ type Entry = {
   host: string;
   digest: string;
   room: Room;
-  expiresAt: Timestamp;
+  expiresAt: Date | import("firebase-admin/firestore").Timestamp;
   meeting: string;
   observerId?: string;
   observerAttempt?: string;
@@ -95,13 +94,14 @@ export async function createSession(request: Request) {
   const meeting = validatedMeeting(body.meeting);
   const room = newRoom(body.role, body.mode);
   const token = randomBytes(32).toString("hex");
-  const doc = adminStore().collection("shieldRooms").doc();
+  const db = await adminStore();
+  const doc = db.collection("shieldRooms").doc();
   await doc.create({
     host: host.uid,
     digest: digest(token).toString("hex"),
     room,
     meeting,
-    expiresAt: Timestamp.fromMillis(room.expires),
+    expiresAt: new Date(room.expires),
   } satisfies Entry);
   return reply({ id: doc.id, token, room, meeting }, 201);
 }
@@ -118,8 +118,9 @@ export async function serveSession(
   const host = key ? null : await requireAccount(request);
   const action =
     operation === "change" ? ((await input(request)) as Action) : null;
-  const doc = adminStore().collection("shieldRooms").doc(id);
-  const result = await adminStore().runTransaction(async (tx) => {
+  const db = await adminStore();
+  const doc = db.collection("shieldRooms").doc(id);
+  const result = await db.runTransaction(async (tx) => {
     const entry = (await tx.get(doc)).data() as Entry | undefined;
     if (!entry || Date.now() >= entry.room.expires)
       throw new AccountError(404, "Session unavailable or expired.");
