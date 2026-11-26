@@ -1,0 +1,58 @@
+name: Tayo release checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tayo-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: tayo-web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Exercise browser journeys
+        env:
+          TAYO_TEST_URL: http://localhost:3000
+        run: |
+          npm run start > "$RUNNER_TEMP/tayo-start.log" 2>&1 &
+          for i in {1..30}; do curl --fail --silent "$TAYO_TEST_URL" > /dev/null && break; sleep 1; done
+          npm run test:browser
+  checker:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and verify Windows checker
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: ./checker/windows/build.ps1
+      - name: Build and verify macOS checker
+        if: runner.os == 'macOS'
+        run: sh checker/macos/build.sh
+  legacy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: autocoldmailer
+    env:
+      USE_MOCK_AI: 'true'
+      AI_PROVIDER: mock
+      AWS_EC2_METADATA_DISABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q tests

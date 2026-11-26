@@ -189,7 +189,7 @@ def signup(
         email=payload.email,
         full_name=payload.full_name,
         hashed_password=hashed_pw,
-        role=payload.role or "MEMBER",
+        role="MEMBER",
         is_active=True,
         is_verified=False,
     )

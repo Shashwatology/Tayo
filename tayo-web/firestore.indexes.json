@@ -1,0 +1,7 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {"collectionGroup": "shieldRooms", "fieldPath": "expiresAt", "ttl": true, "indexes": []},
+    {"collectionGroup": "billingEvents", "fieldPath": "expiresAt", "ttl": true, "indexes": []}
+  ]
+}

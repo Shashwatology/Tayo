@@ -14,20 +14,20 @@ import {
   ShieldAlert,
   ShieldCheck,
   CheckCircle2,
-  XCircle,
   Edit3,
   Save,
   Loader2,
   Quote,
   AlertTriangle,
-  ArrowRight,
   RefreshCw,
-  Eye,
 } from "lucide-react";
 
 function OutreachContent() {
-  const searchParams = useSearchParams();
-  const initialOppId = searchParams?.get("opportunity_id");
+  const initialOppId = useSearchParams().get("opportunity_id");
+  return <DraftList key={initialOppId} initialOppId={initialOppId} />;
+}
+
+function DraftList({ initialOppId }: { initialOppId: string | null }) {
 
   const [drafts, setDrafts] = useState<OutreachDraftItem[]>([]);
   const [selectedDraft, setSelectedDraft] = useState<OutreachDraftItem | null>(null);
@@ -40,11 +40,9 @@ function OutreachContent() {
   const [showApprovalModal, setShowApprovalModal] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-  const fetchDrafts = async () => {
-    setIsLoading(true);
-    try {
-      const oppId = initialOppId ? Number(initialOppId) : undefined;
-      const list = await api.listOutreachDrafts(undefined, oppId);
+  const fetchDrafts = React.useCallback(() => {
+    const oppId = initialOppId ? Number(initialOppId) : undefined;
+    return api.listOutreachDrafts(undefined, oppId).then(list => {
       setDrafts(list);
       if (list.length > 0) {
         const active = list[0];
@@ -54,16 +52,14 @@ function OutreachContent() {
       } else {
         setSelectedDraft(null);
       }
-    } catch (err: any) {
+    }).catch((err: unknown) => {
       console.error("Failed to load drafts:", err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    }).finally(() => setIsLoading(false));
+  }, [initialOppId]);
 
   useEffect(() => {
-    fetchDrafts();
-  }, [initialOppId]);
+    void fetchDrafts();
+  }, [fetchDrafts]);
 
   const handleSelectDraft = (d: OutreachDraftItem) => {
     setSelectedDraft(d);
@@ -83,8 +79,8 @@ function OutreachContent() {
       setDrafts((prev) => prev.map((d) => (d.id === updated.id ? updated : d)));
       setIsEditing(false);
       setMessage({ type: "success", text: "Draft changes saved successfully." });
-    } catch (err: any) {
-      setMessage({ type: "error", text: err?.message || "Failed to save edits." });
+    } catch (err) {
+      setMessage({ type: "error", text: err instanceof Error && err.message ? err.message : "Failed to save edits." });
     } finally {
       setIsSaving(false);
     }
@@ -105,8 +101,8 @@ function OutreachContent() {
         type: "success",
         text: `Draft approved by ${approval.approved_by}. AUTO_SEND=false enforced: Draft remains ready for manual dispatch.`,
       });
-    } catch (err: any) {
-      setMessage({ type: "error", text: err?.message || "Approval failed." });
+    } catch (err) {
+      setMessage({ type: "error", text: err instanceof Error && err.message ? err.message : "Approval failed." });
     } finally {
       setIsApproving(false);
     }
@@ -140,7 +136,7 @@ function OutreachContent() {
           <Button
             variant="outline"
             size="sm"
-            onClick={fetchDrafts}
+            onClick={() => { setIsLoading(true); void fetchDrafts(); }}
             className="text-xs border-[#E7E4DC] hover:bg-[#F8F7F3] gap-1.5 self-start sm:self-auto"
           >
             <RefreshCw className="w-3.5 h-3.5" />

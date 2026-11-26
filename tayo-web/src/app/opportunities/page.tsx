@@ -13,76 +13,77 @@ import {
 import {
   Compass,
   Search,
-  SlidersHorizontal,
   MapPin,
   Calendar,
   Sparkles,
   ArrowRight,
   Loader2,
-  ExternalLink,
-  ShieldCheck,
   Globe,
   RefreshCw,
-  Building,
 } from "lucide-react";
 
 export default function OpportunitiesPage() {
   const [opportunities, setOpportunities] = useState<OpportunityListItem[]>([]);
   const [matches, setMatches] = useState<Record<number, MatchSummaryItem>>({});
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
+  const [request, setRequest] = useState({ page: 1, selectedType: "", remoteOnly: false, query: "" });
+  const { page, selectedType, remoteOnly } = request;
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedType, setSelectedType] = useState<string>("");
-  const [remoteOnly, setRemoteOnly] = useState<boolean>(false);
   const [discoveryQuery, setDiscoveryQuery] = useState("");
   const [isDiscovering, setIsDiscovering] = useState(false);
   const [discoveryStatus, setDiscoveryStatus] = useState<string | null>(null);
 
-  const fetchOpportunities = async () => {
+  function refresh(changes: Partial<typeof request> = {}) {
     setIsLoading(true);
-    try {
-      if (searchQuery.trim().length >= 2) {
-        const searchRes = await api.searchOpportunities(searchQuery.trim());
-        setOpportunities(searchRes.results);
-        setTotal(searchRes.total);
-      } else {
-        const res: OpportunityListResponse = await api.listOpportunities({
-          page,
-          page_size: 15,
-          opportunity_type: selectedType || undefined,
-          is_remote: remoteOnly ? true : undefined,
-        });
-        setOpportunities(res.opportunities);
-        setTotal(res.total);
-      }
-
-      // Fetch user matches to associate fit scores
-      try {
-        const userMatches = await api.listMatches();
-        const matchMap: Record<number, MatchSummaryItem> = {};
-        userMatches.forEach((m) => {
-          matchMap[m.opportunity_id] = m;
-        });
-        setMatches(matchMap);
-      } catch {
-        // Unauthenticated or no matches yet
-      }
-    } catch (err) {
-      console.error("Failed to load opportunities:", err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    setRequest(current => ({ ...current, query: searchQuery.trim(), ...changes }));
+  }
 
   useEffect(() => {
-    fetchOpportunities();
-  }, [page, selectedType, remoteOnly]);
+    let active = true;
+    const fetchOpportunities = async () => {
+      try {
+        if (request.query.length >= 2) {
+          const searchRes = await api.searchOpportunities(request.query);
+          if (!active) return;
+          setOpportunities(searchRes.results);
+          setTotal(searchRes.total);
+        } else {
+          const res: OpportunityListResponse = await api.listOpportunities({
+            page,
+            page_size: 15,
+            opportunity_type: selectedType || undefined,
+            is_remote: remoteOnly ? true : undefined,
+          });
+          if (!active) return;
+          setOpportunities(res.opportunities);
+          setTotal(res.total);
+        }
+
+        // Fetch user matches to associate fit scores
+        try {
+          const userMatches = await api.listMatches();
+          const matchMap: Record<number, MatchSummaryItem> = {};
+          userMatches.forEach((m) => {
+            matchMap[m.opportunity_id] = m;
+          });
+          if (active) setMatches(matchMap);
+        } catch {
+          // Unauthenticated or no matches yet
+        }
+      } catch (err) {
+        console.error("Failed to load opportunities:", err);
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    };
+    void fetchOpportunities();
+    return () => { active = false; };
+  }, [request, page, selectedType, remoteOnly]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setPage(1);
-    fetchOpportunities();
+    refresh({ page: 1 });
   };
 
   const handleInteractiveDiscovery = async (e: React.FormEvent) => {
@@ -97,9 +98,9 @@ export default function OpportunitiesPage() {
         `Discovery complete: ${res.discovered_count} extracted, ${res.new_opportunities_count} updated in radar.`
       );
       setDiscoveryQuery("");
-      fetchOpportunities();
-    } catch (err: any) {
-      setDiscoveryStatus(`Discovery failed: ${err.message}`);
+      refresh();
+    } catch (err) {
+      setDiscoveryStatus(`Discovery failed: ${err instanceof Error ? err.message : "Request failed."}`);
     } finally {
       setIsDiscovering(false);
     }
@@ -133,7 +134,7 @@ export default function OpportunitiesPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => fetchOpportunities()}
+            onClick={() => refresh()}
             className="text-xs border-[#E7E4DC] hover:bg-[#F8F7F3] gap-1.5 self-start md:self-auto"
           >
             <RefreshCw className="w-3.5 h-3.5" />
@@ -200,8 +201,7 @@ export default function OpportunitiesPage() {
             <select
               value={selectedType}
               onChange={(e) => {
-                setSelectedType(e.target.value);
-                setPage(1);
+                refresh({ selectedType: e.target.value, page: 1 });
               }}
               className="bg-[#FCFBF8] border border-[#E7E4DC] text-xs text-[#444444] rounded-xl px-3 py-1.5 focus:outline-none focus:border-[#2563EB]"
             >
@@ -214,8 +214,7 @@ export default function OpportunitiesPage() {
 
             <button
               onClick={() => {
-                setRemoteOnly(!remoteOnly);
-                setPage(1);
+                refresh({ remoteOnly: !remoteOnly, page: 1 });
               }}
               className={`text-xs px-3 py-1.5 rounded-xl border transition-colors flex items-center gap-1.5 ${
                 remoteOnly
@@ -248,9 +247,7 @@ export default function OpportunitiesPage() {
               size="sm"
               onClick={() => {
                 setSearchQuery("");
-                setSelectedType("");
-                setRemoteOnly(false);
-                fetchOpportunities();
+                refresh({ page: 1, selectedType: "", remoteOnly: false, query: "" });
               }}
               className="text-xs bg-[#111111] text-white"
             >
@@ -342,7 +339,7 @@ export default function OpportunitiesPage() {
               variant="outline"
               size="sm"
               disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              onClick={() => refresh({ page: Math.max(1, page - 1) })}
               className="text-xs border-[#E7E4DC]"
             >
               Previous
@@ -354,7 +351,7 @@ export default function OpportunitiesPage() {
               variant="outline"
               size="sm"
               disabled={page >= Math.ceil(total / 15)}
-              onClick={() => setPage((p) => p + 1)}
+              onClick={() => refresh({ page: page + 1 })}
               className="text-xs border-[#E7E4DC]"
             >
               Next

@@ -3,7 +3,7 @@ services:
     image: postgres:15
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-tayo}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tayosecurepass}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set the database password}
       POSTGRES_DB: ${POSTGRES_DB:-tayo_core}
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -29,7 +29,7 @@ services:
       - DB_POSTGRESDB_HOST=postgres
       - DB_POSTGRESDB_PORT=5432
       - DB_POSTGRESDB_USER=${POSTGRES_USER:-tayo}
-      - DB_POSTGRESDB_PASSWORD=${POSTGRES_PASSWORD:-tayosecurepass}
+      - DB_POSTGRESDB_PASSWORD=${POSTGRES_PASSWORD:?Set the database password}
       - N8N_BASIC_AUTH_ACTIVE=true
       - N8N_BASIC_AUTH_USER=${N8N_USER:-admin}
       - N8N_BASIC_AUTH_PASSWORD=${N8N_PASSWORD:-tayon8npass}
@@ -58,7 +58,8 @@ services:
     ports:
       - "127.0.0.1:8000:8000" # Put behind a reverse proxy in production
     environment:
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-tayo}:${POSTGRES_PASSWORD:-tayosecurepass}@postgres:5432/${POSTGRES_DB:-tayo_core}
+      - TAYO_CORS_ORIGINS=${TAYO_CORS_ORIGINS:-}
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-tayo}:${POSTGRES_PASSWORD:?Set the database password}@postgres:5432/${POSTGRES_DB:-tayo_core}
       - AUTO_SEND=false
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - GROQ_API_KEY=${GROQ_API_KEY:-}
@@ -68,8 +69,9 @@ services:
       - FIRECRAWL_API_KEY=${FIRECRAWL_API_KEY:-}
       - OPENALEX_API_KEY=${OPENALEX_API_KEY:-}
       - RESEND_API_KEY=${RESEND_API_KEY:-}
-      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-tayo_prod_secret_key_change_in_env_2026}
-      - ENVIRONMENT=staging
+      - SECRET_KEY=${SECRET_KEY:?Set a unique signing key of at least 32 characters}
+      - APP_ENV=${APP_ENV:-production}
+      - ENVIRONMENT=${APP_ENV:-production}
     volumes:
       - ./app:/app/app
       - ./data:/app/data

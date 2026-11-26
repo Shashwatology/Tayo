@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Navbar } from "@/components/navigation/Navbar";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
-import { api, UserProfileResponse, ResumeUploadResponse } from "@/lib/api";
+import { api, UserProfileResponse } from "@/lib/api";
 import {
   UploadCloud,
   FileText,
@@ -28,7 +28,6 @@ export default function OnboardingPage() {
   
   const [file, setFile] = useState<File | null>(null);
   const [uploadStatus, setUploadStatus] = useState<"IDLE" | "UPLOADING" | "PARSING" | "SUCCESS" | "ERROR">("IDLE");
-  const [uploadResult, setUploadResult] = useState<ResumeUploadResponse | null>(null);
   const [profile, setProfile] = useState<UserProfileResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fetchingExisting, setFetchingExisting] = useState(true);
@@ -85,17 +84,16 @@ export default function OnboardingPage() {
 
     try {
       // Step 1: Upload and trigger parsing
-      const res = await api.uploadResume(file);
-      setUploadResult(res);
+      await api.uploadResume(file);
       setUploadStatus("PARSING");
 
       // Step 2: Fetch structured extracted profile
       const prof = await api.getProfile();
       setProfile(prof);
       setUploadStatus("SUCCESS");
-    } catch (err: any) {
+    } catch (err) {
       setUploadStatus("ERROR");
-      setErrorMessage(err?.message || "Failed to parse CV. Backend AI or extractor returned an error.");
+      setErrorMessage(err instanceof Error && err.message ? err.message : "Failed to parse CV. Backend AI or extractor returned an error.");
     }
   };
 

@@ -47,8 +47,8 @@ export default function SignupPage() {
         role: "MEMBER",
       });
       router.push("/onboarding");
-    } catch (err: any) {
-      setError(err?.message || "Failed to create account. Please try a different email.");
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : "Failed to create account. Please try a different email.");
     } finally {
       setIsLoading(false);
     }

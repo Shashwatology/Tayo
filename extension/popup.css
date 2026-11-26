@@ -1,0 +1,76 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  width: 316px;
+  margin: 0;
+  background: #f7f5ef;
+  color: #1b211f;
+  padding: 22px;
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+}
+header {
+  font:
+    bold 28px/1 Georgia,
+    serif;
+  letter-spacing: -1.6px;
+}
+header span {
+  color: #ae391e;
+}
+h1 {
+  font:
+    30px/1.12 Georgia,
+    serif;
+  letter-spacing: -1px;
+  margin: 17px 0 5px;
+}
+p {
+  color: #535a54;
+  margin: 8px 0 14px;
+}
+label {
+  display: block;
+  font-weight: 550;
+  font-size: 12px;
+  margin: 9px 0;
+}
+input:not([type="checkbox"]) {
+  width: 100%;
+  background: #fffefa;
+  border: 1px solid #c8cbc2;
+  border-radius: 6px;
+  font: 14px/1.4 inherit;
+  padding: 7px;
+  color: #1b211f;
+}
+.remember {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 13px 0;
+}
+button {
+  width: 100%;
+  padding: 10px;
+  background: #202c26;
+  color: white;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+  font-weight: 600;
+}
+button:disabled {
+  opacity: 0.65;
+}
+#status {
+  margin-bottom: 0;
+  color: #323d33;
+}
+input:focus-visible,
+button:focus-visible {
+  outline: 2px solid #aa371d;
+  outline-offset: 2px;
+}
