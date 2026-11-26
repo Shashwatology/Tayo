@@ -69,8 +69,8 @@ try {
       );
       assert.equal(await video.evaluate((media) => media.duration), 16);
       await page.keyboard.press("Escape");
-      assert.equal(await dialog.isVisible(), false);
-      assert.equal(await video.evaluate((media) => media.paused), true);
+      await dialog.waitFor({ state: "hidden" });
+      await page.waitForFunction(() => document.querySelector("dialog video")?.paused);
     }
     assert.deepEqual(errors, []);
     await page.close();
