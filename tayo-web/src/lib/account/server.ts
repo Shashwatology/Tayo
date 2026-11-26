@@ -1,13 +1,11 @@
 import "server-only";
-import { applicationDefault, cert, getApps, initializeApp } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
-import { getFirestore } from "firebase-admin/firestore";
 
 export class AccountError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
 }
 
-function adminApp() {
+async function adminApp() {
+  const { applicationDefault, cert, getApps, initializeApp } = await import("firebase-admin/app");
   const current = getApps().find(app => app.name === "tayo-admin");
   if (current) return current;
   const projectId = process.env.FIREBASE_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
@@ -23,12 +21,18 @@ function adminApp() {
   }, "tayo-admin");
 }
 
-export const adminStore = () => getFirestore(adminApp());
+export async function adminStore() {
+  const app = await adminApp();
+  const { getFirestore } = await import("firebase-admin/firestore");
+  return getFirestore(app);
+}
 
 export async function requireAccount(request: Request) {
   const token = /^Bearer ([^\s]+)$/.exec(request.headers.get("authorization") || "")?.[1];
   if (!token) throw new AccountError(401, "Sign in to continue.");
-  const auth = getAuth(adminApp());
+  const app = await adminApp();
+  const { getAuth } = await import("firebase-admin/auth");
+  const auth = getAuth(app);
   try {
     return await auth.verifyIdToken(token, true);
   } catch {

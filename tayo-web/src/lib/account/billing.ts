@@ -35,7 +35,7 @@ export function appOrigin() {
 }
 
 async function customerFor(uid: string, email?: string) {
-  const db = adminStore();
+  const db = await adminStore();
   const ref = db.collection("billingAccounts").doc(uid);
   const key = randomUUID();
   const state = await db.runTransaction(async tx => {
@@ -68,7 +68,7 @@ export async function currentSubscription(customer: string, checkoutProduct?: st
 }
 
 export async function checkout(uid: string, email?: string) {
-  const db = adminStore();
+  const db = await adminStore();
   const price = await monthlyPrice();
   const origin = appOrigin();
   const customer = await customerFor(uid, email);
@@ -95,7 +95,8 @@ export async function checkout(uid: string, email?: string) {
 }
 
 export async function portal(uid: string) {
-  const customer = (await adminStore().collection("billingAccounts").doc(uid).get()).data()?.customerId;
+  const db = await adminStore();
+  const customer = (await db.collection("billingAccounts").doc(uid).get()).data()?.customerId;
   if (typeof customer !== "string") throw new AccountError(409, "This account has no billing customer yet.");
   const session = await stripeClient().billingPortal.sessions.create({customer, return_url: appOrigin() + "/plans"});
   return session.url;
@@ -105,5 +106,5 @@ export async function applyEvent(event: Stripe.Event) {
   if (!event.type.startsWith("customer.subscription.")) return;
   const subscription = event.data.object as Stripe.Subscription;
   const customer = typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id;
-  await reconcileSubscription(adminStore(), event.id, customer, currentSubscription);
+  await reconcileSubscription(await adminStore(), event.id, customer, currentSubscription);
 }

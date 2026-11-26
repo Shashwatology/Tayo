@@ -28,7 +28,7 @@ export async function POST(
         503,
         "Meeting observer integration is awaiting activation.",
       );
-    const db = adminStore();
+    const db = await adminStore();
     const ref = db.collection("shieldRooms").doc(id);
     const nonce = randomUUID();
     const meeting = await db.runTransaction(async (tx) => {
