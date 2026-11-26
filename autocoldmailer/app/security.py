@@ -15,8 +15,19 @@ import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-# Default secret key (must be overridden in production via SECRET_KEY env)
-SECRET_KEY = os.getenv("SECRET_KEY", "tayo-secret-key-production-strength-2026-audit-gate-token")
+def _session_signing_key() -> str:
+    configured = os.getenv("SECRET_KEY", "").strip()
+    if len(configured) >= 32 and configured not in {
+        "tayo-secret-key-production-strength-2026-audit-gate-token",
+        "replace_with_secure_random_jwt_secret_key_minimum_32_characters",
+    }:
+        return configured
+    if os.getenv("APP_ENV", "").lower() in {"prod", "production", "staging"} or configured:
+        raise RuntimeError("Configure a unique random SECRET_KEY of at least 32 characters.")
+    return secrets.token_urlsafe(48)
+
+
+SECRET_KEY = _session_signing_key()
 ALGORITHM = "HS256"
 DEFAULT_TOKEN_EXPIRE_MINUTES = 60 * 24  # 24 hours default
 DEFAULT_ACCESS_TOKEN_EXPIRE_MINUTES = 60  # 1 hour short-lived session token

@@ -1,0 +1,408 @@
+"use client";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import {
+  ArrowUpRight,
+  BriefcaseBusiness,
+  ChartNoAxesColumn,
+  CircleUserRound,
+  Compass,
+  GraduationCap,
+  Monitor,
+  Route,
+  ShieldCheck,
+  SlidersHorizontal,
+} from "lucide-react";
+import { useTayoAccount } from "@/lib/account/client";
+import {
+  CloudWorkspace,
+  GuestImportNotice,
+} from "@/components/account/CloudWorkspace";
+import {
+  emptyWorkspace,
+  updateApplication,
+  validWorkspace,
+  type Workspace,
+  type Job,
+  type Application,
+} from "@/lib/studio/model";
+import { Profile } from "./Profile";
+import { Discovery } from "./Discovery";
+import { Tracker } from "./Tracker";
+import { Prep } from "./Prep";
+import { Offers } from "./Offers";
+const tabs = [
+  {
+    id: "map",
+    title: "Career map",
+    icon: Route,
+    sub: "Turn your experience into a profile you can use for every application.",
+  },
+  {
+    id: "jobs",
+    title: "Job discovery",
+    icon: Compass,
+    sub: "Find published openings and bring the right ones into your tracker.",
+  },
+  {
+    id: "tracker",
+    title: "Application tracker",
+    icon: BriefcaseBusiness,
+    sub: "Keep each opportunity, document and follow-up in one place.",
+  },
+  {
+    id: "prep",
+    title: "Interview prep",
+    icon: GraduationCap,
+    sub: "Build a study guide and rehearse the rounds ahead.",
+  },
+  {
+    id: "offers",
+    title: "Offer comparison",
+    icon: ChartNoAxesColumn,
+    sub: "Compare the cash, variable pay and equity in two offers.",
+  },
+  {
+    id: "account",
+    title: "Account & data",
+    icon: SlidersHorizontal,
+    sub: "Choose where your candidate workspace is stored.",
+  },
+] as const;
+type Tab = (typeof tabs)[number]["id"];
+type Theme = "system" | "light" | "dark";
+const subscribeToBrowser = () => () => {};
+function readDevice(key: string) {
+  const data = {
+    work: emptyWorkspace,
+    remember: false,
+    theme: "system" as Theme,
+    message: "",
+  };
+  try {
+    const pref = localStorage.getItem("tayo.studio.appearance");
+    if (pref === "light" || pref === "dark") data.theme = pref;
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      const decoded: unknown = JSON.parse(raw);
+      if (validWorkspace(decoded)) {
+        data.work = decoded;
+        data.remember = true;
+      } else data.message = "The saved workspace could not be read.";
+    }
+  } catch {
+    data.message =
+      "Browser storage is unavailable. Your workspace will last for this visit.";
+  }
+  return data;
+}
+function WorkspaceScreen({ scope }: { scope: string }) {
+  const key = "tayo.studio.v1." + scope;
+  const [initial] = useState(() => readDevice(key));
+  const [work, setWork] = useState<Workspace>(initial.work);
+  const [profileRevision, setProfileRevision] = useState(0);
+  const [tab, setTab] = useState<Tab>("map");
+  const [selected, setSelected] = useState("");
+  const [theme, setTheme] = useState<Theme>(initial.theme);
+  const [remember, setRemember] = useState(initial.remember);
+  const [message, setMessage] = useState(initial.message);
+  const [discard, setDiscard] = useState(false);
+  useEffect(() => {
+    if (!remember) return;
+    try {
+      localStorage.setItem(key, JSON.stringify(work));
+    } catch {
+      queueMicrotask(() =>
+        setMessage(
+          "This browser could not save the workspace. Export a cloud copy from Account & data.",
+        ),
+      );
+    }
+  }, [work, remember, key]);
+  function changeRemember(next: boolean) {
+    if (!next) {
+      try {
+        localStorage.removeItem(key);
+      } catch {
+        setMessage("This browser could not clear its saved copy.");
+        return false;
+      }
+    }
+    setRemember(next);
+    return true;
+  }
+  const current = tabs.find((t) => t.id === tab)!;
+  function change(part: Partial<Workspace>) {
+    setWork((w) => ({ ...w, ...part }));
+  }
+  function navigate(id: Tab) {
+    setTab(id);
+    setMessage("");
+    window.scrollTo({ top: 0 });
+  }
+  function clear() {
+    if (!changeRemember(false)) return;
+    setWork(emptyWorkspace);
+    setSelected("");
+    setDiscard(false);
+    setMessage("Local workspace cleared.");
+  }
+  function save(job: Job) {
+    const existing = work.applications.find(
+      (a) => a.id === job.id || (job.url && a.url === job.url),
+    );
+    if (existing) {
+      setSelected(existing.id);
+      navigate("tracker");
+      setMessage("This role is already in your tracker.");
+      return;
+    }
+    if (work.applications.length >= 200) {
+      setMessage("This workspace holds up to 200 roles.");
+      return;
+    }
+    const app: Application = {
+      ...job,
+      stage: "Saved",
+      savedAt: new Date().toISOString(),
+      cvVersion: "",
+      followUp: "",
+    };
+    setWork((w) => ({ ...w, applications: [app, ...w.applications] }));
+    setSelected(app.id);
+    navigate("tracker");
+    setMessage("Role saved. Your application packet is ready.");
+  }
+  function update(id: string, fields: Partial<Application>) {
+    setWork((w) => ({
+      ...w,
+      applications: w.applications.map((a) =>
+        a.id === id ? updateApplication(a, fields) : a,
+      ),
+    }));
+  }
+  return (
+    <div className="stu" data-theme={theme}>
+      <header className="stu-top">
+        <Link href="/" className="stu-logo">
+          Tayo<span>.</span>
+        </Link>
+        <span className="stu-divider">/</span>
+        <span className="stu-product">Candidate studio</span>
+        <div className="stu-top-right">
+          <label className="stu-theme">
+            <Monitor size={15} />
+            <span className="sr-only">Appearance</span>
+            <select
+              aria-label="Appearance"
+              value={theme}
+              onChange={(e) => {
+                const next = e.target.value as Theme;
+                setTheme(next);
+                try {
+                  localStorage.setItem("tayo.studio.appearance", next);
+                } catch {}
+              }}
+            >
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
+          <button
+            className="stu-user"
+            aria-label="Account and data"
+            onClick={() => navigate("account")}
+          >
+            <CircleUserRound size={20} />
+          </button>
+        </div>
+      </header>
+      <div className="stu-shell">
+        <aside className="stu-rail">
+          <span className="stu-rail-title">Workspace</span>
+          <nav aria-label="Candidate workspace">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                aria-current={tab === t.id ? "page" : undefined}
+                onClick={() => navigate(t.id)}
+              >
+                <t.icon size={17} />
+                <span>{t.title}</span>
+              </button>
+            ))}
+          </nav>
+          <div className="stu-rail-end">
+            <ShieldCheck size={17} />
+            <span>
+              {remember ? "Saved on this device" : "Session workspace"}
+            </span>
+          </div>
+        </aside>
+        <main className="stu-main">
+          <GuestImportNotice
+            key={scope}
+            uid={scope}
+            onImport={(data: unknown) => {
+              if (!validWorkspace(data))
+                throw new Error("This workspace could not be imported.");
+              setWork(data);
+              setSelected("");
+              setTab("map");
+              setProfileRevision((r) => r + 1);
+              setMessage(
+                "Guest workspace imported. You can now save a cloud copy in Account & data.",
+              );
+            }}
+          />
+          <header className="stu-heading">
+            <h1>{current.title}</h1>
+            <p>{current.sub}</p>
+          </header>
+          {message && (
+            <div className="stu-status" role="status">
+              <span>{message}</span>
+              <button
+                aria-label="Dismiss notification"
+                onClick={() => setMessage("")}
+              >
+                ×
+              </button>
+            </div>
+          )}
+          {
+            <>
+              {tab === "map" && (
+                <Profile
+                  key={profileRevision}
+                  work={work}
+                  change={change}
+                  discover={() => navigate("jobs")}
+                  notify={setMessage}
+                />
+              )}
+              {tab === "jobs" && (
+                <Discovery work={work} save={save} notify={setMessage} />
+              )}
+              {tab === "tracker" && (
+                <Tracker
+                  work={work}
+                  selected={selected}
+                  setSelected={setSelected}
+                  update={update}
+                  discover={() => navigate("jobs")}
+                  prepare={(id) => {
+                    setSelected(id);
+                    navigate("prep");
+                  }}
+                  notify={setMessage}
+                />
+              )}
+              {tab === "prep" && (
+                <Prep
+                  work={work}
+                  selected={selected}
+                  setSelected={setSelected}
+                  notify={setMessage}
+                />
+              )}
+              {tab === "offers" && <Offers candidate={work.name} />}
+              {tab === "account" && (
+                <>
+                  <section className="stu-panel">
+                    <h2>Device storage</h2>
+                    <p>
+                      Your résumé is read in this browser. Keep a copy here only
+                      on a device you trust.
+                    </p>
+                    <label className="stu-check">
+                      <input
+                        type="checkbox"
+                        checked={remember}
+                        onChange={(e) => changeRemember(e.target.checked)}
+                      />{" "}
+                      Remember this workspace on this device
+                    </label>
+                    <div className="stu-actions">
+                      {discard ? (
+                        <>
+                          <button className="stu-btn" onClick={clear}>
+                            Confirm clear workspace
+                          </button>
+                          <button
+                            className="stu-outline"
+                            onClick={() => setDiscard(false)}
+                          >
+                            Cancel
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          className="stu-outline"
+                          onClick={() => setDiscard(true)}
+                        >
+                          Clear local workspace
+                        </button>
+                      )}
+                    </div>
+                  </section>
+                  <section className="stu-panel">
+                    <CloudWorkspace
+                      value={work}
+                      onRestore={(value: unknown) => {
+                        if (validWorkspace(value)) {
+                          setWork(value);
+                          setSelected("");
+                          setMessage("Cloud workspace restored.");
+                        } else
+                          throw new Error(
+                            "This snapshot is incompatible with the current workspace.",
+                          );
+                      }}
+                      onClearLocal={clear}
+                    />
+                  </section>
+                </>
+              )}
+              {(tab === "jobs" || tab === "account") && (
+                <details className="stu-panel">
+                  <summary>Assisted apply extension</summary>
+                  <p>
+                    Download the extension, unzip it, open Chrome’s Extensions
+                    page, enable Developer mode and choose Load unpacked. Enter
+                    your contact details in the popup, then review each field on
+                    a supported form.
+                  </p>
+                  <a
+                    className="stu-outline"
+                    href="/assisted-apply/tayo-assisted-apply.zip"
+                    download
+                  >
+                    Download extension <ArrowUpRight size={15} />
+                  </a>
+                </details>
+              )}
+            </>
+          }
+        </main>
+      </div>
+    </div>
+  );
+}
+export default function Studio() {
+  const { user, loading } = useTayoAccount();
+  const browser = useSyncExternalStore(
+    subscribeToBrowser,
+    () => true,
+    () => false,
+  );
+  if (loading || !browser)
+    return (
+      <main className="stu stu-wait" role="status">
+        Opening candidate studio…
+      </main>
+    );
+  const scope = user?.uid ?? "guest";
+  return <WorkspaceScreen key={scope} scope={scope} />;
+}

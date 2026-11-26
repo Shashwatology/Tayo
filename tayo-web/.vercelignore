@@ -1,0 +1,12 @@
+node_modules
+.next
+.vercel
+docs
+tests
+scripts
+*.log
+.env*
+!.env.example
+AGENTS.md
+CLAUDE.md
+tree.txt

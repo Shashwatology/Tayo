@@ -29,6 +29,8 @@
 }
 
 :root {
+  --font-geist-sans: "Geist Variable";
+  --font-geist-mono: "Geist Mono Variable";
   /* TAYO MASTER 2.0 LIGHT-FIRST IDENTITY (92% Neutral, 8% Restrained Accent) */
   --background: #F8F7F3;
   --canvas-subtle: #FCFBF8;

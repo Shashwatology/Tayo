@@ -100,6 +100,7 @@ def test_user_signup_and_default_tenant(client: TestClient):
     assert data["token_type"] == "bearer"
     assert data["user"]["email"] == "dr.vance@stanford.edu"
     assert data["user"]["full_name"] == "Dr. Vance"
+    assert data["user"]["role"] == "MEMBER"
     assert data["organization_id"] is not None
 
     # Test duplicate signup prevention
