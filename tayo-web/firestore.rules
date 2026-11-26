@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function plus(uid) {
+      return exists(/databases/$(database)/documents/entitlements/$(uid))
+        && get(/databases/$(database)/documents/entitlements/$(uid)).data.plan == "plus";
+    }
+    function snapshot() {
+      return request.resource.data.keys().hasOnly(["data", "updatedAt"])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() <= 380000
+        && request.resource.data.updatedAt == request.time;
+    }
+    match /users/{uid}/workspace/current {
+      allow get, delete: if owner(uid);
+      allow create, update: if owner(uid) && snapshot();
+    }
+    match /users/{uid}/versions/{id} {
+      allow get, list, delete: if owner(uid);
+      allow create, update: if owner(uid) && plus(uid) && id in ["one", "two", "three"] && snapshot();
+    }
+    match /entitlements/{uid} {
+      allow get: if owner(uid);
+    }
+  }
+}

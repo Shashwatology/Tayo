@@ -14,7 +14,6 @@ import {
 import {
   Sparkles,
   ArrowRight,
-  CheckCircle2,
   AlertCircle,
   FileText,
   Compass,
@@ -23,9 +22,7 @@ import {
   TrendingUp,
   Loader2,
   Search,
-  ExternalLink,
   ShieldAlert,
-  Send,
 } from "lucide-react";
 
 export default function DashboardPage() {
@@ -40,17 +37,13 @@ export default function DashboardPage() {
   const [isDiscovering, setIsDiscovering] = useState(false);
   const [discoveryMessage, setDiscoveryMessage] = useState<string | null>(null);
 
-  const fetchDashboard = async () => {
-    try {
+  const fetchDashboard = React.useCallback(() =>
+    api.getDashboardSummary().then(res => {
       setError(null);
-      const res = await api.getDashboardSummary();
       setData(res);
-    } catch (err: any) {
-      setError(err?.message || "Failed to load dashboard summary.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    }).catch((err: unknown) => {
+      setError(err instanceof Error && err.message ? err.message : "Failed to load dashboard summary.");
+    }).finally(() => setIsLoading(false)), []);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -61,7 +54,7 @@ export default function DashboardPage() {
     if (isAuthenticated) {
       fetchDashboard();
     }
-  }, [isAuthenticated, authLoading, router]);
+  }, [isAuthenticated, authLoading, router, fetchDashboard]);
 
   const handleToggleStep = async (step: ActionPlanStep) => {
     const newStatus = step.status === "COMPLETED" ? "PENDING" : "COMPLETED";
@@ -87,8 +80,8 @@ export default function DashboardPage() {
       );
       setDiscoveryQuery("");
       fetchDashboard();
-    } catch (err: any) {
-      setDiscoveryMessage(`Discovery error: ${err.message}`);
+    } catch (err) {
+      setDiscoveryMessage(`Discovery error: ${err instanceof Error ? err.message : "Request failed."}`);
     } finally {
       setIsDiscovering(false);
     }

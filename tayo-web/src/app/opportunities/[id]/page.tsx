@@ -14,7 +14,6 @@ import {
   ActionPlanStep,
 } from "@/lib/api";
 import {
-  Compass,
   ArrowLeft,
   ArrowRight,
   Sparkles,
@@ -34,10 +33,12 @@ import {
 } from "lucide-react";
 
 export default function OpportunityDetailPage() {
-  const params = useParams();
-  const router = useRouter();
-  const oppId = params?.id as string;
+  const { id } = useParams<{ id: string }>();
+  return <OpportunityDetail key={id} oppId={id} />;
+}
 
+function OpportunityDetail({ oppId }: { oppId: string }) {
+  const router = useRouter();
   const [opp, setOpp] = useState<OpportunityDetailedResponse | null>(null);
   const [match, setMatch] = useState<MatchDetailResponse | null>(null);
   const [gaps, setGaps] = useState<GapItem[]>([]);
@@ -47,42 +48,39 @@ export default function OpportunityDetailPage() {
   const [isDrafting, setIsDrafting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadData = async () => {
-    if (!oppId) return;
-    setIsLoading(true);
-    setError(null);
-    try {
-      // 1. Fetch Opportunity Detail
-      const oppData = await api.getOpportunity(oppId);
-      setOpp(oppData);
-
-      // 2. Try fetching existing match
-      try {
-        const matches = await api.listMatches();
-        const existing = matches.find((m) => m.opportunity_id === Number(oppId));
-        if (existing) {
-          const matchDetail = await api.getMatchDetail(existing.id);
-          setMatch(matchDetail);
-
-          // Fetch gaps & action plan
-          const gapList = await api.getMatchGaps(existing.id);
-          setGaps(gapList);
-
-          const plan = await api.getMatchActionPlan(existing.id);
-          setActionPlan(plan);
-        }
-      } catch {
-        // No match calculated yet
-      }
-    } catch (err: any) {
-      setError(err?.message || "Failed to load opportunity details.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   useEffect(() => {
-    loadData();
+    const loadData = async () => {
+      if (!oppId) return;
+      try {
+        // 1. Fetch Opportunity Detail
+        const oppData = await api.getOpportunity(oppId);
+        setOpp(oppData);
+
+        // 2. Try fetching existing match
+        try {
+          const matches = await api.listMatches();
+          const existing = matches.find((m) => m.opportunity_id === Number(oppId));
+          if (existing) {
+            const matchDetail = await api.getMatchDetail(existing.id);
+            setMatch(matchDetail);
+
+            // Fetch gaps & action plan
+            const gapList = await api.getMatchGaps(existing.id);
+            setGaps(gapList);
+
+            const plan = await api.getMatchActionPlan(existing.id);
+            setActionPlan(plan);
+          }
+        } catch {
+          // No match calculated yet
+        }
+      } catch (err) {
+        setError(err instanceof Error && err.message ? err.message : "Failed to load opportunity details.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    void loadData();
   }, [oppId]);
 
   const handleCalculateMatch = async () => {
@@ -97,8 +95,8 @@ export default function OpportunityDetailPage() {
 
       const plan = await api.getMatchActionPlan(matchDetail.id);
       setActionPlan(plan);
-    } catch (err: any) {
-      setError(err?.message || "Failed to calculate fit score.");
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : "Failed to calculate fit score.");
     } finally {
       setIsMatching(false);
     }
@@ -110,7 +108,7 @@ export default function OpportunityDetailPage() {
     try {
       const updated = await api.updateActionPlanStep(actionPlan.id, step.id, newStatus);
       setActionPlan(updated);
-    } catch (err: any) {
+    } catch (err) {
       console.error("Step toggle failed:", err);
     }
   };
@@ -121,8 +119,8 @@ export default function OpportunityDetailPage() {
     try {
       await api.generateOutreachDraft(match.id, "PROFESSIONAL_ACADEMIC");
       router.push(`/outreach?opportunity_id=${oppId}`);
-    } catch (err: any) {
-      setError(err?.message || "Failed to generate outreach draft.");
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : "Failed to generate outreach draft.");
       setIsDrafting(false);
     }
   };

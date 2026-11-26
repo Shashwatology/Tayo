@@ -4,7 +4,9 @@
  * Connects tayo-web to the FastAPI backend (Auth, Profile, Opportunities, Matches, Action Plans, Outreach, AI & Integration Status).
  */
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ||
+  (process.env.NODE_ENV === "development" ? "http://localhost:8000" : "");
+export const legacyApiAvailable = Boolean(API_BASE_URL);
 
 // ==========================================
 // AUTHENTICATION CONTRACTS
@@ -373,7 +375,7 @@ export interface AIStatus {
   provider_health: Record<string, string>;
   current_model: string;
   cost_mode: string;
-  rate_limit_state: Record<string, any>;
+  rate_limit_state: Record<string, unknown>;
   gemini_state: string;
   groq_state: string;
   openrouter_state: string;
@@ -455,7 +457,7 @@ class TayoApiClient {
 
   async refreshSession(): Promise<AuthTokenResponse | null> {
     const refreshToken = this.getRefreshToken();
-    if (!refreshToken) return null;
+    if (!refreshToken || !this.baseUrl) return null;
 
     try {
       const res = await fetch(`${this.baseUrl}/api/v1/auth/refresh`, {
@@ -479,6 +481,7 @@ class TayoApiClient {
   }
 
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+    if (!this.baseUrl) throw new Error("The research workspace is awaiting server activation.");
     const url = `${this.baseUrl}${endpoint}`;
     const headers: Record<string, string> = {
       ...(options.headers as Record<string, string>),
@@ -570,7 +573,7 @@ class TayoApiClient {
 
   async logout() {
     const refreshToken = this.getRefreshToken();
-    if (refreshToken) {
+    if (refreshToken && this.baseUrl) {
       try {
         await fetch(`${this.baseUrl}/api/v1/auth/logout`, {
           method: "POST",

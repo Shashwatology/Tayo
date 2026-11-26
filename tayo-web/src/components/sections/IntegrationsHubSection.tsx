@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { FadeIn, BeaconDot } from "@/components/motion/MotionPrimitives";
 import {
   Globe,
   Search,
@@ -13,9 +12,6 @@ import {
   Zap,
   Activity,
   Layers,
-  CheckCircle2,
-  AlertCircle,
-  Clock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api, IntegrationProviderStatus } from "@/lib/api";
@@ -113,23 +109,18 @@ const DEFAULT_PROVIDERS: IntegrationProviderStatus[] = [
 
 export function IntegrationsHubSection() {
   const [providers, setProviders] = useState<IntegrationProviderStatus[]>(DEFAULT_PROVIDERS);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [lastCheck, setLastCheck] = useState<string>("Verified via diagnostic probe");
 
-  const fetchIntegrations = async () => {
-    setLoading(true);
-    try {
-      const data = await api.getIntegrationsOverview(false);
+  const fetchIntegrations = React.useCallback(() =>
+    api.getIntegrationsOverview(false).then(data => {
       if (data && data.providers && data.providers.length > 0) {
         setProviders(data.providers);
         setLastCheck(new Date(data.timestamp).toLocaleTimeString());
       }
-    } catch {
+    }).catch(() => {
       // Degrade to verified defaults if backend offline
-    } finally {
-      setLoading(false);
-    }
-  };
+    }).finally(() => setLoading(false)), []);
 
   const handleProbe = async () => {
     setLoading(true);
@@ -145,7 +136,7 @@ export function IntegrationsHubSection() {
 
   useEffect(() => {
     fetchIntegrations();
-  }, []);
+  }, [fetchIntegrations]);
 
   const getStatusBadge = (health: string, configured: boolean) => {
     if (!configured) {
