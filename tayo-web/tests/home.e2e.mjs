@@ -315,7 +315,14 @@ try {
       assert.equal(working.seen, "1");
       const waiting = await rowLine(4, "Turns the role into questions to practise.");
       assert(waiting.high > 8);
-      assert.equal((await rowLine(0, "Sample role")).seen, "1");
+      // The first agent is done: its row now shows what it found instead.
+      assert.equal(
+        await part("agent")
+          .nth(0)
+          .getByText("Sample role")
+          .evaluate((label) => getComputedStyle(label.parentElement).opacity),
+        "1",
+      );
       assert.equal(
         (await rowLine(0, "Finds open roles that match your skills.")).seen,
         "0",
