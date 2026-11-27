@@ -18,6 +18,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - run: npm run test:gate
       - run: npx playwright install --with-deps chromium
       - name: Exercise browser journeys
         env:

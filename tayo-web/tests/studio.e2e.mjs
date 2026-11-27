@@ -34,7 +34,14 @@ try {
   );
   const buffer = await sheet.pdf();
   await sheet.close();
+  // These journeys run where sign-in is not configured: the studio has to stay open and say so.
+  await page.goto(base + "/login");
+  await page.getByRole("link", { name: "Continue on this device" }).click();
+  await page.waitForURL("**/studio");
   await page.goto(base + "/studio");
+  await page
+    .getByText(/Sign-in is (not|only partly) set up on this deployment/)
+    .waitFor();
   await page.getByLabel("Your name").fill("Test Candidate");
   await page.getByLabel("Target role").fill("Software Engineer");
   await page.getByLabel("Choose a résumé file").setInputFiles({
@@ -86,7 +93,35 @@ try {
   };
   assert.match(await file("Export reminder"), /DTSTART;VALUE=DATE:20261201/);
   assert.match(await file("Download ATS text résumé"), /TypeScript/);
+  // Claude is optional and needs the sign-in this deployment lacks: its actions are off, say why, and the standard drafts stay.
+  const claudeOff = async (name) => {
+    const button = page.getByRole("button", { name });
+    assert.ok(await button.isDisabled(), name);
+    assert.match(
+      await button.evaluate(
+        (node) =>
+          document.getElementById(node.getAttribute("aria-describedby"))
+            ?.textContent ?? "",
+      ),
+      /^Claude needs sign-in, which is (not|only partly) set up on this deployment\.$/,
+      name,
+    );
+  };
+  await claudeOff("Write with Claude");
+  assert.match(
+    await page.getByLabel("Edit draft").inputValue(),
+    /applying for the Software Engineer position at Example Co/,
+  );
+  for (const route of ["draft", "tailor", "prep"]) {
+    const reply = await context.request.post(
+      base + "/api/studio/ai/" + route,
+      { data: {} },
+    );
+    assert.ok([401, 501].includes(reply.status()), route + " " + reply.status());
+    assert.equal(typeof (await reply.json()).error, "string");
+  }
   await page.getByRole("button", { name: "Prepare for interview" }).click();
+  await claudeOff("Write guide with Claude");
   const guide = await file("Download guide");
   assert.match(guide, /Example Co/);
   assert.match(guide, /DSA/);
@@ -134,6 +169,11 @@ try {
     await page.getByLabel("Application stage").inputValue(),
     "Interview",
   );
+  await page.getByRole("button", { name: "Agent desk" }).click();
+  await page.getByRole("button", { name: "Résumé Design" }).click();
+  await claudeOff("Tailor with Claude");
+  await page.getByRole("button", { name: "Outreach", exact: true }).click();
+  await claudeOff("Write referral with Claude");
   await page.getByRole("button", { name: "Offer comparison" }).click();
   await page.getByLabel("Annual fixed pay").first().fill("1000000");
   await page.getByLabel("Annual fixed pay").last().fill("1100000");
@@ -194,7 +234,7 @@ try {
   assert.ok(await fallback.getByRole("button",{name:"Download guide",exact:true}).isEnabled());
   await fallback.close();
   console.log(
-    "Studio checks passed for PDF import, tracking, document and video exports, video fallback, exit preparation, persistence, mobile layout and assisted autofill.",
+    "Studio checks passed for the open studio without sign-in configuration, PDF import, tracking, document and video exports, video fallback, exit preparation, persistence, mobile layout, assisted autofill and Claude actions that stay off and say why without sign-in.",
   );
 } finally {
   await browser.close();

@@ -389,7 +389,7 @@ const promises = [
   },
   {
     title: "Your résumé is read on your device.",
-    body: "A text PDF is parsed in your browser. Saving a cloud copy is a separate choice.",
+    body: "A text PDF is parsed in your browser. Saving a cloud copy is a separate choice. Asking Claude to write a draft in Studio sends your name, your résumé text and the role’s details and job description through Tayo’s server to Anthropic, and only when you press that button.",
   },
   {
     title: "The story above is an illustration.",

@@ -1,10 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Download, Mic, Printer, Square } from "lucide-react";
+import { writeWithClaude } from "@/lib/ai/browser";
 import { download, printGuide } from "@/lib/studio/files";
 import { BriefingVideo } from "./BriefingVideo";
+import { ClaudeAction, useClaude } from "./ClaudeAssist";
 import {
   employerBrief,
+  guideNotes,
   match,
   prepGuide,
   trackFor,
@@ -173,8 +176,57 @@ export function Prep({
     source: "",
     notes: "",
   };
-  const guide = prepGuide(work, job, research);
+  const standard = prepGuide(work, job, research);
   const gaps = match(work.source, job.description + " " + job.role).gaps;
+  const claude = useClaude("The standard guide is unchanged.");
+  const [live, setLive] = useState<{ stamp: string; text: string } | null>(
+    null,
+  );
+  const [written, setWritten] = useState<Record<string, string>>({});
+  const [preview, setPreview] = useState(false);
+  const stamp = [job.id, job.role, job.company, job.description].join("\n");
+  const fromClaude = written[stamp];
+  const notes = guideNotes(work, research);
+  const guide =
+    fromClaude === undefined
+      ? standard
+      : fromClaude + (notes ? "\n" + notes : "");
+  async function write() {
+    const started = stamp;
+    setPreview(true);
+    const result = await claude.run((signal) =>
+      writeWithClaude(
+        {
+          path: "prep",
+          body: {
+            resume: work.source,
+            job: {
+              role: job.role,
+              company: job.company,
+              location: job.location,
+              description: job.description,
+            },
+          },
+        },
+        (text) => setLive({ stamp: started, text }),
+        signal,
+      ),
+    );
+    setLive(null);
+    if (!result) return;
+    if (!result.text.trim()) {
+      claude.setNote(
+        "Claude returned an empty guide. The standard guide is unchanged.",
+      );
+      return;
+    }
+    setWritten((guides) => ({ ...guides, [started]: result.text.trim() }));
+    claude.setNote(
+      result.truncated
+        ? "Claude ran out of room, so this guide may be cut off."
+        : "",
+    );
+  }
   return (
     <>
       <section className="stu-panel">
@@ -325,9 +377,68 @@ export function Prep({
             <Printer size={15} /> Print / save PDF
           </button>
         </div>
-        <details>
+        <ClaudeAction
+          claude={claude}
+          label="Write guide with Claude"
+          sends="This sends your résumé text and this role’s details and job description, but not your research notes or STAR stories, through Tayo’s server to Anthropic’s Claude to write the guide."
+          unavailable={
+            !work.source
+              ? "Add your résumé in Career map first."
+              : saved || (role.trim() && company.trim())
+                ? ""
+                : "Enter the practice role and company first."
+          }
+          onStart={() => void write()}
+        />
+        <details
+          open={preview}
+          onToggle={(e) => setPreview(e.currentTarget.open)}
+        >
           <summary>Preview full guide</summary>
-          <pre>{guide}</pre>
+          {live?.stamp === stamp ? (
+            <pre>{live.text}</pre>
+          ) : fromClaude === undefined ? (
+            <pre>{guide}</pre>
+          ) : (
+            <>
+              <label>
+                Guide written by Claude
+                <textarea
+                  rows={16}
+                  value={fromClaude}
+                  onChange={(e) =>
+                    setWritten({ ...written, [stamp]: e.target.value })
+                  }
+                />
+              </label>
+              <p className="stu-mark">
+                Claude wrote this from your résumé and this job description.
+                Check it before you rely on it. It stays here until you leave
+                Interview prep, so download or print it to keep it.{" "}
+                <button
+                  type="button"
+                  className="stu-text"
+                  onClick={() => {
+                    const kept = { ...written };
+                    delete kept[stamp];
+                    setWritten(kept);
+                    claude.setNote("");
+                  }}
+                >
+                  Use the standard guide
+                </button>
+              </p>
+              {notes && (
+                <>
+                  <small>
+                    Added on this device to the download and print, not sent
+                    to Claude:
+                  </small>
+                  <pre>{notes.trim()}</pre>
+                </>
+              )}
+            </>
+          )}
         </details>
       </section>
       <BriefingVideo

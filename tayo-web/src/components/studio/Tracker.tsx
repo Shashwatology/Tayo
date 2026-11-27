@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -9,6 +9,8 @@ import {
   Send,
 } from "lucide-react";
 import { GoogleActions } from "@/components/account/GoogleActions";
+import { writeWithClaude } from "@/lib/ai/browser";
+import { ClaudeAction, useClaude } from "./ClaudeAssist";
 import { PostingFacts } from "./PostingFacts";
 import {
   letter,
@@ -37,11 +39,80 @@ function SubjectPacket({
   const [draftKind, setDraftKind] = useState<
     "cover" | "referral" | "follow-up"
   >("cover");
+  const claude = useClaude("The draft above is unchanged.");
+  const [live, setLive] = useState<string | null>(null);
+  const [earlier, setEarlier] = useState<
+    Partial<Record<typeof draftKind, string>>
+  >({});
+  const editor = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (editor.current)
+      editor.current.scrollTop =
+        live === null ? 0 : editor.current.scrollHeight;
+  }, [live]);
   const recipient = app.recipient ?? "";
   const text = app.role + " " + app.description;
   const comparison = match(work.source, text);
   const excerpts = rankedEvidence(work.source, text);
   const draft = app.drafts?.[draftKind] ?? letter(work, app, draftKind);
+  const claudeKinds = app.claudeDrafts ?? [];
+  async function write() {
+    const kind = draftKind;
+    const own = claudeKinds.includes(kind) ? undefined : app.drafts?.[kind];
+    const result = await claude.run((signal) =>
+      writeWithClaude(
+        {
+          path: "draft",
+          body: {
+            kind,
+            name: work.name,
+            resume: work.source,
+            job: {
+              role: app.role,
+              company: app.company,
+              location: app.location,
+              description: app.description,
+            },
+          },
+        },
+        setLive,
+        signal,
+      ),
+    );
+    setLive(null);
+    if (!result) return;
+    const written = result.text.trim();
+    if (!written) {
+      claude.setNote(
+        "Claude returned an empty draft. The draft above is unchanged.",
+      );
+      return;
+    }
+    if (own !== undefined) setEarlier({ ...earlier, [kind]: own });
+    update({
+      drafts: { ...app.drafts, [kind]: written.slice(0, 9000) },
+      claudeDrafts: [...claudeKinds.filter((k) => k !== kind), kind],
+    });
+    claude.setNote(
+      written.length > 9000
+        ? "Claude’s draft was trimmed to the 9,000-character limit."
+        : result.truncated
+          ? "Claude ran out of room, so this draft may be cut off."
+          : "",
+    );
+  }
+  function restore() {
+    const drafts = { ...app.drafts };
+    const previous = earlier[draftKind];
+    if (previous === undefined) delete drafts[draftKind];
+    else drafts[draftKind] = previous;
+    update({
+      drafts,
+      claudeDrafts: claudeKinds.filter((k) => k !== draftKind),
+    });
+    setEarlier({ ...earlier, [draftKind]: undefined });
+    claude.setNote("");
+  }
   const cv = [
     work.name || "Candidate résumé",
     app.role + " · " + app.company,
@@ -120,8 +191,10 @@ function SubjectPacket({
             Draft type
             <select
               value={draftKind}
+              disabled={claude.busy}
               onChange={(e) => {
                 setDraftKind(e.target.value as typeof draftKind);
+                claude.setNote("");
               }}
             >
               <option value="cover">Cover letter</option>
@@ -142,14 +215,36 @@ function SubjectPacket({
         <label>
           Edit draft
           <textarea
+            ref={editor}
             rows={7}
-            value={draft}
+            value={live ?? draft}
+            readOnly={claude.busy}
             maxLength={9000}
             onChange={(e) =>
               update({ drafts: { ...app.drafts, [draftKind]: e.target.value } })
             }
           />
         </label>
+        {claudeKinds.includes(draftKind) && !claude.busy && (
+          <p className="stu-mark">
+            Written by Claude from your résumé and this job description. Check
+            every fact before you send it.{" "}
+            <button type="button" className="stu-text" onClick={restore}>
+              {earlier[draftKind] === undefined
+                ? "Use the standard draft"
+                : "Bring back my earlier draft"}
+            </button>
+          </p>
+        )}
+        <ClaudeAction
+          claude={claude}
+          label="Write with Claude"
+          sends="This sends your name, your résumé text and this role’s details and job description through Tayo’s server to Anthropic’s Claude to write the draft."
+          unavailable={
+            work.source ? "" : "Add your résumé in Career map first."
+          }
+          onStart={() => void write()}
+        />
         <div className="stu-actions">
           <button
             className="stu-outline"

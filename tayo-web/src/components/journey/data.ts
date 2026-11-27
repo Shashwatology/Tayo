@@ -66,7 +66,7 @@ export const agents: Agent[] = [
     tools: ["GitHub", "Your PDF"],
     status: "partial",
     today:
-      "On-device PDF reading, skill evidence, and a role-specific résumé you edit and save as an A4 PDF in Studio. Studio can read a public GitHub repository once you confirm your part in it. The GitHub lookup runs live on this page.",
+      "On-device PDF reading, skill evidence, and a role-specific résumé you edit and save as an A4 PDF in Studio. Studio can read a public GitHub repository once you confirm your part in it. Where Claude is switched on and you are signed in, you can ask it to tailor the summary and bullets to one role. The GitHub lookup runs live on this page.",
     next: "Pulling GitHub projects into the draft without retyping, and a choice of page designs.",
     approval: "You edit the draft and download it yourself.",
     icon: FileText,
@@ -81,7 +81,7 @@ export const agents: Agent[] = [
     tools: ["Gmail"],
     status: "partial",
     today:
-      "Where Google sign-in is enabled, Studio sends the email from your own Gmail when you press Approve and send.",
+      "Where Google sign-in is enabled, Studio sends the email from your own Gmail when you press Approve and send. Where Claude is switched on and you are signed in, you can ask it to write the draft from your résumé and the job description.",
     next: "Finding the right contact and timed follow-ups.",
     approval: "Every email needs your click. There is no auto-send.",
     icon: Mail,
@@ -112,9 +112,10 @@ export const agents: Agent[] = [
     tools: ["Study file"],
     status: "live",
     today:
-      "A role-specific interview guide you can download or print from Studio.",
+      "A role-specific interview guide you can download or print from Studio. Where Claude is switched on and you are signed in, you can ask it to write one instead, which sends your résumé text and the job description to Anthropic.",
     next: "Mock interviews with feedback.",
-    approval: "The guide is built on your device.",
+    // One short promise: it is shown on the card in the story as well.
+    approval: "The guide is built on your device, unless you ask Claude to write it.",
     icon: ListChecks,
   },
 ];
