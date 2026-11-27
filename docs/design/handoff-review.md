@@ -2,13 +2,13 @@
 
 The Next.js homepage follows one fictional student’s résumé from his hands into the Studio and down onto a hiring desk. Aman remains standing. The hiring manager lifts the revised sheet, reads it and physically stamps “Selected.” The outcome belongs to the fictional reviewer.
 
-Scroll in either direction, choose a chapter or focus the chapter buttons and use the arrow keys, Home or End. The skip link leads to the workspace and a text transcript. Reduced motion uses direct chapter selection. The legacy review address redirects to the homepage.
+Play the 18-second handoff, scroll in either direction or choose a chapter. Scrolling, touch gestures and navigation keys pause playback. The chapter buttons support arrow keys, Home and End. Reduced motion offers direct chapter selection. A skip link leads to the workspace and a text transcript. The rewrite displays Aman’s original project line alongside the revision backed by his files. The legacy review address redirects to the homepage.
 
 ## Motion and artwork
 
 GSAP ScrollTrigger drives a reversible timeline. A single subdivided A4 surface is projected through a perspective camera, with curvature, twist, lighting and a changing cast shadow. Source-photo corner coordinates register the sheet and finger occlusion at both ends. The intake masks material below its slot and changes the texture inside the machine. Elbow rotations keep the two grips attached during pickup. The overhead shot registers the stamp pad to the impression. Scrolling back removes the impression at the contact frame.
 
-The loader projects three hinged paper panels in 3D while the scene loads. The illustrations of the people are based on the original ImageGen photographs. Registered clean plates, arm and grip layers, and a separate stamp hand allow actual movement of the paper. This revision used zero additional Flow credits. Instrument Serif is bundled under the SIL Open Font License.
+The loader projects three hinged paper panels in 3D while the scene loads. The illustrations of the people are based on the original ImageGen photographs. The intake uses a generated product photograph registered to the measured paper slot. Registered clean plates, arm and grip layers, and a separate stamp hand allow actual movement of the paper. This revision used zero additional Flow credits. Instrument Serif is bundled under the SIL Open Font License.
 
 Aman’s full-size A4 is available at `/sample-resume`. The sample uses synthetic campus help-desk exports. Its two Python examples and output CSV are linked in the source section, and the browser’s print view produces a selectable one-page résumé.
 

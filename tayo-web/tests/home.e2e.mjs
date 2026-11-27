@@ -66,6 +66,23 @@ try {
     );
     const nav = page.getByRole("navigation", { name: "Story chapters" });
     if (!reduced) {
+      const transport = page.locator(".hf-transport");
+      await transport.click();
+      await page.waitForFunction(() => {
+        const progress = Number(
+          document.querySelector(".hf-canvas").dataset.progress,
+        );
+        return progress > 0.025 && progress < 0.18;
+      });
+      await transport.getByText("Pause story").click();
+      const paused = await page.evaluate(() => scrollY);
+      await page.waitForTimeout(160);
+      assert.equal(await page.evaluate(() => scrollY), paused);
+      await transport.click();
+      await page.waitForFunction((y) => scrollY > y + 4, paused);
+      await page.mouse.wheel(0, -85);
+      await transport.getByText("Play the handoff").waitFor();
+      await seek(page, 0);
       const hashes = [];
       for (const p of [0, 0.13, 0.28, 0.39, 0.53, 0.732, 0.85, 0.965, 1]) {
         await seek(page, p);
@@ -108,6 +125,14 @@ try {
           .evaluate((el) => getComputedStyle(el).opacity),
         "0",
       );
+      const transport = page.locator(".hf-transport");
+      await transport.getByText("Next chapter").click();
+      await page.waitForFunction(
+        () =>
+          document.querySelector(".hf-track [aria-current]")?.textContent ===
+          "Inside Tayo",
+      );
+      await nav.getByRole("button", { name: "First draft" }).click();
     }
     await nav.getByRole("button", { name: "First draft" }).focus();
     await page.keyboard.press("ArrowRight");
@@ -135,6 +160,11 @@ try {
       assert.equal(await menu.getAttribute("aria-expanded"), "false");
     }
     await nav.getByRole("button", { name: "The rewrite" }).click();
+    await page.getByText("“Helped with reporting.”", { exact: true }).waitFor();
+    await page
+      .locator(".hf-revision dd")
+      .filter({ hasText: "three campus help desks" })
+      .waitFor();
     await page.getByRole("link", { name: "Inspect the résumé" }).click();
     await page.waitForURL("**/sample-resume");
     await page.goto(origin + "/studio?tab=agents");
