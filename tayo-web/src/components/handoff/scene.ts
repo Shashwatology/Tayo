@@ -9,6 +9,7 @@ import {
 } from "./paper";
 
 const urls = {
+  intake: "/handoff/plates/intake.webp",
   student: "/handoff/plates/student.webp",
   studentFingers: "/handoff/plates/student-fingers.webp",
   reader: "/handoff/plates/reader-base.webp",
@@ -85,104 +86,74 @@ function floatPose(
     };
   }) as Quad;
 }
-function polygon(
-  c: CanvasRenderingContext2D,
-  points: number[][],
-  color: string | CanvasGradient,
-) {
-  c.beginPath();
-  points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
-  c.closePath();
-  c.fillStyle = color;
-  c.fill();
+// The slot is measured on the square intake photograph. Fit its housing
+// across the frame, extending only the wall and desk on unusually tall screens.
+function intakeFrame(width: number, height: number) {
+  const size = Math.max(width, Math.min(height, width * 1.12));
+  const x = (width - size) / 2;
+  const slot = height * 0.615;
+  return { size, x, y: slot - size * 0.638, slot, center: x + size * 0.4964 };
 }
-function round(
-  c: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-  color: string | CanvasGradient,
-) {
-  c.fillStyle = color;
-  c.beginPath();
-  c.roundRect(x, y, w, h, r);
-  c.fill();
-}
-function machine(c: CanvasRenderingContext2D, w: number, h: number) {
-  const s = Math.min(w / 660, h / 570),
-    cx = w * 0.5,
-    slot = h * 0.59;
-  const bg = c.createLinearGradient(0, 0, w, h);
-  bg.addColorStop(0, "#c9c9af");
-  bg.addColorStop(0.53, "#e8e4ce");
-  bg.addColorStop(1, "#c9c5ad");
-  c.fillStyle = bg;
-  c.fillRect(0, 0, w, h);
-  c.save();
-  c.translate(cx, slot);
-  c.scale(s, s);
-  c.save();
-  c.shadowBlur = 30 * s;
-  c.shadowColor = "rgba(41,49,31,.35)";
-  c.fillStyle = "rgba(59,62,41,.23)";
-  c.beginPath();
-  c.ellipse(15, 93, 194, 23, 0.06, 0, Math.PI * 2);
-  c.fill();
-  c.restore();
-  const top = c.createLinearGradient(0, -72, 0, 9);
-  top.addColorStop(0, "#9da28a");
-  top.addColorStop(0.94, "#747e64");
-  top.addColorStop(1, "#4d5846");
-  polygon(
-    c,
-    [
-      [-161, -68],
-      [164, -68],
-      [194, 14],
-      [-194, 14],
-    ],
-    top,
-  );
-  // Feed rollers behind the throat, on the sloped top of the housing.
-  for (let i = 0; i < 5; i++) {
-    const yy = -52 + i * 6;
-    polygon(
-      c,
-      [
-        [-130, yy],
-        [132, yy],
-        [133, yy + 1],
-        [-131, yy + 1],
-      ],
-      "#626e59",
-    );
+
+type Pose = [
+  time: number,
+  corners: Quad,
+  bend: number,
+  twist: number,
+  lift: number,
+];
+
+// Carry velocity through the airborne poses. Hands, the intake rollers and
+// the reading pose keep their exact registered positions and stop times.
+function airborneQuad(poses: Pose[], i: number, p: number): Quad {
+  const [a, b] = [poses[i - 1], poses[i]];
+  const duration = b[0] - a[0];
+  const t = Math.max(0, Math.min(1, (p - a[0]) / duration));
+  const corners = blend(a[1], b[1], t * t * (3 - 2 * t));
+  for (const [index, weight] of [
+    [i - 1, t * (1 - t) * (1 - t)],
+    [i, t * t * (t - 1)],
+  ]) {
+    const time = poses[index][0];
+    if (!(
+      (time > 0.022 && time < 0.371) ||
+      (time > 0.408 && time < 0.535) ||
+      (time > 0.535 && time < 0.731)
+    ))
+      continue;
+    const prev = poses[index - 1],
+      next = poses[index + 1];
+    const factor = (weight * duration) / (next[0] - prev[0]);
+    for (let corner = 0; corner < 4; corner++) {
+      corners[corner].x += (next[1][corner].x - prev[1][corner].x) * factor;
+      corners[corner].y += (next[1][corner].y - prev[1][corner].y) * factor;
+    }
   }
-  round(c, -142, -4, 284, 10, 5, "#29312a");
-  round(c, -139, -2, 278, 5, 2, "#171f1b");
-  const front = c.createLinearGradient(0, 11, 0, 88);
-  front.addColorStop(0, "#58634d");
-  front.addColorStop(0.05, "#485642");
-  front.addColorStop(1, "#344436");
-  round(c, -194, 11, 388, 77, 6, front);
-  c.fillStyle = "#b7bca0";
-  c.fillRect(-191, 13, 382, 1.4);
-  round(c, -178, 87, 36, 7, 2, "#30362b");
-  round(c, 144, 87, 36, 7, 2, "#30362b");
-  c.fillStyle = "#eee9cb";
-  c.font = "italic 33px Georgia";
-  c.fillText("Tayo", -160, 63);
-  c.font = "9px Arial";
-  c.fillStyle = "#ced1bc";
-  c.fillText("RÉSUMÉ STUDIO", -79, 60);
-  for (let i = 0; i < 11; i++)
-    round(c, 70 + i * 7, 39, 3.2, 22, 1.5, "#28372a");
-  c.fillStyle = "#ddd9ac";
-  c.beginPath();
-  c.arc(164, 51, 3, 0, Math.PI * 2);
-  c.fill();
-  c.restore();
+  return corners;
+}
+
+function stampImpression() {
+  const texture = document.createElement("canvas");
+  texture.width = 436;
+  texture.height = 120;
+  const ink = texture.getContext("2d")!;
+  ink.lineWidth = 8;
+  ink.strokeStyle = ink.fillStyle = "#933420";
+  ink.strokeRect(6, 8, 424, 104);
+  ink.font = "bold 73px Georgia, serif";
+  ink.textAlign = "center";
+  ink.textBaseline = "middle";
+  ink.fillText("SELECTED", 218, 64);
+  const pixels = ink.getImageData(0, 0, texture.width, texture.height);
+  // Dry spots remain in exactly the same place when the film is rewound.
+  let seed = 761;
+  for (let i = 3; i < pixels.data.length; i += 4) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const grain = seed / 4294967296;
+    pixels.data[i] *= grain < 0.12 ? 0.18 : 0.75 + 0.25 * grain;
+  }
+  ink.putImageData(pixels, 0, 0);
+  return texture;
 }
 
 export function createScene(canvas: HTMLCanvasElement, photos: Images) {
@@ -191,6 +162,7 @@ export function createScene(canvas: HTMLCanvasElement, photos: Images) {
   const c = ctx;
   const rough = paperTexture(false),
     designed = paperTexture(true);
+  const impression = stampImpression();
   // At the overhead camera angle the ink can be registered in desk space.
   let w = 1,
     h = 1,
@@ -215,6 +187,7 @@ export function createScene(canvas: HTMLCanvasElement, photos: Images) {
     const student = photoFrame(w, h, 0.295),
       reader = photoFrame(w, h, 0.579),
       top = photoFrame(w, h, 0.52);
+    const intake = intakeFrame(w, h);
     const input = ramp(p, 0.152, 0.206),
       arrival = ramp(p, 0.605, 0.667),
       closeup = ramp(p, 0.872, 0.927);
@@ -244,7 +217,22 @@ export function createScene(canvas: HTMLCanvasElement, photos: Images) {
     if (input > 0 && arrival < 1) {
       c.save();
       c.globalAlpha = input;
-      machine(c, w, h);
+      const { x, y, size } = intake;
+      const image = photos.intake;
+      if (y > 0) c.drawImage(image, 0, 0, image.width, 1, x, 0, size, y + 1);
+      if (y + size < h)
+        c.drawImage(
+          image,
+          0,
+          image.height - 1,
+          image.width,
+          1,
+          x,
+          y + size - 1,
+          size,
+          h - y - size + 1,
+        );
+      c.drawImage(image, x, y, size, size);
       c.restore();
     }
     if (arrival > 0 && closeup < 1) {
@@ -254,8 +242,7 @@ export function createScene(canvas: HTMLCanvasElement, photos: Images) {
     }
     if (closeup > 0) overlay(photos.desk, top, closeup);
 
-    const scale = Math.min(w / 660, h / 570),
-      slot = h * 0.59;
+    const slot = intake.slot;
     const natural = Math.min(w * 0.39, h * 0.48);
     const hand = aligned(student, [
       [0.275, 0.37],
@@ -264,7 +251,7 @@ export function createScene(canvas: HTMLCanvasElement, photos: Images) {
       [0.243, 0.624],
     ]);
     const above = floatPose(
-      w * 0.5,
+      intake.center,
       slot - natural * 0.65,
       natural * 0.8,
       0.22,
@@ -272,7 +259,7 @@ export function createScene(canvas: HTMLCanvasElement, photos: Images) {
       -0.035,
     );
     const inside = floatPose(
-      w * 0.5,
+      intake.center,
       slot + natural * 0.61,
       natural * 0.78,
       0.2,
@@ -297,12 +284,12 @@ export function createScene(canvas: HTMLCanvasElement, photos: Images) {
       [0.722, 0.891],
       [0.312, 0.954],
     ]);
-    const poses: [number, Quad, number, number, number][] = [
+    const poses: Pose[] = [
       [0.022, hand, 0, 0, 0],
       [
         0.128,
-        floatPose(w * 0.58, h * 0.43, natural * 0.8, -0.34, 0.56, -0.25),
-        0.54,
+        floatPose(w * 0.67, h * 0.44, natural * 0.68, -0.34, 0.56, -0.22),
+        0.38,
         0.19,
         1,
       ],
@@ -356,7 +343,7 @@ export function createScene(canvas: HTMLCanvasElement, photos: Images) {
     const a = poses[i - 1],
       b = poses[i],
       t = ramp(p, a[0], b[0]);
-    const quad = blend(a[1], b[1], t);
+    const quad = airborneQuad(poses, i, p);
     if (p > 0.749 && p < 0.837) {
       // Bind each side of the lifting sheet to the rotating fingertips.
       for (const [upper, lower, fraction, source, pivot, angle] of [
@@ -376,7 +363,7 @@ export function createScene(canvas: HTMLCanvasElement, photos: Images) {
     if (p >= 0.262 && p <= 0.494) {
       // Only the material above the mouth of the machine is visible.
       c.beginPath();
-      c.rect(0, 0, w, slot + 1 * scale);
+      c.rect(0, 0, w, slot + intake.size * 0.003);
       c.clip();
     }
     if (p < 0.37 || p > 0.409)
@@ -412,18 +399,13 @@ export function createScene(canvas: HTMLCanvasElement, photos: Images) {
         c.rotate(-0.11);
         const unit = top.width / 1672;
         c.scale(unit, unit);
-        c.strokeStyle = "#a73827";
-        c.fillStyle = "#a73827";
-        c.lineWidth = 5;
-        c.strokeRect(-106, -27, 212, 54);
-        c.font = "bold 37px Georgia";
-        c.textAlign = "center";
-        c.textBaseline = "middle";
-        c.fillText("SELECTED", 0, 3);
+        c.drawImage(impression, -109, -30, 218, 60);
         c.restore();
       }
       c.save();
       c.translate(position.x, position.y);
+      const pressure = ramp(p, 0.958, 0.968) * (1 - ramp(p, 0.973, 0.985));
+      c.scale(1, 1 - pressure * 0.035);
       c.rotate(-0.65 * (down - release * 0.59));
       c.translate(-home.x, -home.y);
       overlay(photos.stamp, top, closeup);

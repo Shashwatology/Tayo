@@ -5,12 +5,14 @@ import Link from "next/link";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
-  ArrowDown,
   BookOpen,
   ChevronLeft,
   ChevronRight,
   FileText,
   Menu,
+  Pause,
+  Play,
+  RotateCcw,
   X,
 } from "lucide-react";
 import { drawFold, ramp } from "./paper";
@@ -27,7 +29,7 @@ const chapters = [
     lead: "Your first résumé",
     italic: "starts in class.",
     description:
-      "A course project. A few lines of Python. A problem you helped solve. Follow Aman’s first résumé from his hands to a hiring desk.",
+      "Aman wrote “helped with reporting” on his first résumé. Follow the paper from his hands to the project evidence behind that line.",
     caption: "Aman Kumar",
     credit: "Final-year student · Pune",
   },
@@ -39,7 +41,7 @@ const chapters = [
     lead: "Start with",
     italic: "what happened.",
     description:
-      "“Helped with reporting” leaves out the work. Aman’s project files show how he combined three campus help-desk exports and checked the result.",
+      "Three campus help desks kept separate CSVs. Aman’s Python script combined them into one weekly report. Those files give Tayo a place to start.",
     caption: "The Studio intake",
     credit: "Source material · First draft",
   },
@@ -48,10 +50,9 @@ const chapters = [
     stop: 0.535,
     start: 0.412,
     eyebrow: "The revised résumé",
-    lead: "Give the work",
-    italic: "its own line.",
-    description:
-      "Two project entries name what Aman built, how he checked it and where a reviewer can find the source. Read the same résumé at full size.",
+    lead: "One project.",
+    italic: "A clearer line.",
+    description: "",
     caption: "Aman’s revised résumé",
     credit: "One A4 page · Two documented projects",
   },
@@ -60,10 +61,10 @@ const chapters = [
     stop: 0.732,
     start: 0.65,
     eyebrow: "At the hiring desk",
-    lead: "A page for",
-    italic: "a person.",
+    lead: "On the",
+    italic: "hiring desk.",
     description:
-      "The revised sheet settles on the desk. The hiring manager picks it up and reads Aman’s project work.",
+      "Aman’s résumé lands on the desk. The reviewer picks it up to read what he built.",
     caption: "The hiring desk",
     credit: "Fictional review · Human reader",
   },
@@ -75,14 +76,15 @@ const chapters = [
     lead: "The final mark",
     italic: "is hers.",
     description:
-      "In this story, the hiring manager reads the résumé and stamps it “Selected.” She makes the decision. You can take your own first draft into the Studio.",
+      "The hiring manager stamps Aman’s résumé “Selected.” This is her decision in a fictional hiring story.",
     caption: "Selected",
     credit: "Fictional decision by the hiring manager",
   },
 ];
 const chapterFor = (p: number) => chapters.findLastIndex((ch) => p >= ch.start);
 type SceneController = { draw: (p: number) => void; resize: () => void };
-type Controls = { seek: (p: number) => void };
+type Controls = { seek: (p: number) => void; togglePlay: () => void };
+const STORY_SECONDS = 18;
 
 function Logo() {
   return (
@@ -102,18 +104,29 @@ export default function Handoff() {
   const run = useRef<Controls | null>(null);
   const [chapter, setChapter] = useState(0),
     [open, setOpen] = useState(false),
-    [reading, setReading] = useState(false);
+    [reading, setReading] = useState(false),
+    [playing, setPlaying] = useState(false),
+    [atEnd, setAtEnd] = useState(false),
+    [available, setAvailable] = useState(false);
   const current = chapters[chapter];
   useEffect(() => {
     const section = story.current!,
       surface = canvas.current!,
       frame = film.current!;
-    const meter = section.querySelector<HTMLElement>(".hf-meter")!;
+    const segments = section.querySelectorAll<HTMLElement>(".hf-track button");
     let active = true,
       progress = 0,
       scene: SceneController | undefined,
       trigger: ScrollTrigger | undefined;
     let shutter: gsap.core.Timeline | undefined;
+    let playback: gsap.core.Tween | undefined;
+    let fallback = false;
+    function stopPlayback() {
+      if (!playback) return;
+      playback.kill();
+      playback = undefined;
+      setPlaying(false);
+    }
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const shortViewport = window.matchMedia("(max-height:570px)");
     function paint(p: number) {
@@ -123,15 +136,23 @@ export default function Handoff() {
         "--team-alpha",
         String(ramp(progress, 0.3, 0.37) * (1 - ramp(progress, 0.408, 0.47))),
       );
-      meter.style.transform = `scaleX(${progress})`;
+      segments.forEach((segment, i) => {
+        const start = chapters[i].start,
+          end = chapters[i + 1]?.start ?? 1;
+        segment.style.setProperty(
+          "--played",
+          String(Math.max(0, Math.min(1, (progress - start) / (end - start)))),
+        );
+      });
       setChapter(chapterFor(progress));
       setReading(progress >= 0.814);
+      setAtEnd(progress >= 0.9999);
     }
     function setup() {
       trigger?.animation?.kill();
       trigger?.kill();
       trigger = undefined;
-      const paged = reduced.matches || shortViewport.matches;
+      const paged = reduced.matches || shortViewport.matches || fallback;
       section.dataset.motion = paged ? "reduced" : "scroll";
       if (paged) {
         paint(0);
@@ -167,25 +188,92 @@ export default function Handoff() {
     });
     observer.observe(frame);
     const changePreference = () => {
+      stopPlayback();
       shutter?.kill();
       frame.dataset.loading = "false";
       setup();
     };
     reduced.addEventListener("change", changePreference);
     shortViewport.addEventListener("change", changePreference);
+    function position(p: number) {
+      if (!trigger) {
+        paint(p);
+        return;
+      }
+      window.scrollTo({
+        top: Math.round(trigger.start + (trigger.end - trigger.start) * p),
+        behavior: "instant",
+      });
+      ScrollTrigger.update();
+    }
     run.current = {
       seek(p) {
-        if (reduced.matches || !trigger) {
-          paint(p);
+        stopPlayback();
+        position(p);
+      },
+      togglePlay() {
+        if (!trigger) {
+          const next = (chapterFor(progress) + 1) % chapters.length;
+          position(chapters[next].stop);
           return;
         }
-        window.scrollTo({
-          top: Math.round(trigger.start + (trigger.end - trigger.start) * p),
-          behavior: "instant",
+        if (playback) {
+          stopPlayback();
+          return;
+        }
+        const from = progress >= 0.9999 ? 0 : progress;
+        if (from === 0) position(0);
+        const cursor = { value: from };
+        setPlaying(true);
+        playback = gsap.to(cursor, {
+          value: 1,
+          ease: "none",
+          duration: STORY_SECONDS * (1 - from),
+          onUpdate: () => position(cursor.value),
+          onComplete: () => {
+            playback = undefined;
+            setPlaying(false);
+          },
         });
-        ScrollTrigger.update();
       },
     };
+    const interrupt = (event: Event) => {
+      if (
+        event instanceof KeyboardEvent &&
+        ![
+          "Tab",
+          "ArrowUp",
+          "ArrowDown",
+          "PageUp",
+          "PageDown",
+          "Home",
+          "End",
+          "Escape",
+          " ",
+        ].includes(event.key)
+      )
+        return;
+      if (
+        event.type === "pointerdown" &&
+        (event.target as Element)?.closest?.(".hf-transport")
+      )
+        return;
+      if (
+        event instanceof KeyboardEvent &&
+        event.key === " " &&
+        (event.target as Element)?.closest?.(".hf-transport")
+      )
+        return;
+      stopPlayback();
+    };
+    const onVisibility = () => {
+      if (document.hidden) stopPlayback();
+    };
+    window.addEventListener("wheel", interrupt, { passive: true });
+    window.addEventListener("pointerdown", interrupt, { passive: true });
+    window.addEventListener("touchmove", interrupt, { passive: true });
+    window.addEventListener("keydown", interrupt);
+    document.addEventListener("visibilitychange", onVisibility);
     const loader = fold.current!,
       ctx = loader.getContext("2d");
     const showLoader = !reduced.matches && progress < 0.02 && ctx;
@@ -213,6 +301,7 @@ export default function Handoff() {
         scene = createScene(surface, photos);
         scene.draw(progress);
         frame.dataset.ready = "true";
+        setAvailable(true);
         if (!shutter?.isActive() || reduced.matches || progress > 0.02)
           frame.dataset.loading = "false";
       })
@@ -220,6 +309,10 @@ export default function Handoff() {
         if (active) {
           frame.dataset.loading = "false";
           frame.dataset.fallback = "true";
+          fallback = true;
+          setAvailable(true);
+          stopPlayback();
+          setup();
         }
       });
     return () => {
@@ -227,6 +320,12 @@ export default function Handoff() {
       trigger?.animation?.kill();
       trigger?.kill();
       shutter?.kill();
+      playback?.kill();
+      window.removeEventListener("wheel", interrupt);
+      window.removeEventListener("pointerdown", interrupt);
+      window.removeEventListener("touchmove", interrupt);
+      window.removeEventListener("keydown", interrupt);
+      document.removeEventListener("visibilitychange", onVisibility);
       observer.disconnect();
       reduced.removeEventListener("change", changePreference);
       shortViewport.removeEventListener("change", changePreference);
@@ -340,10 +439,9 @@ export default function Handoff() {
                     <small>{current.credit}</small>
                   </div>
                 </div>
-                <figcaption className="hf-figline">
-                  <span className="hf-caption-dot" />
+                <figcaption className="sr-only">
                   {chapter < 2 ? "The handoff" : current.caption}
-                  <span className="hf-fig-sep" />
+                  {" · "}
                   {chapter < 2 ? "An interactive résumé story" : current.credit}
                 </figcaption>
               </figure>
@@ -353,59 +451,81 @@ export default function Handoff() {
                   {current.eyebrow}
                 </p>
                 <h1 id="story-title" tabIndex={-1}>
-                  {current.lead}
-                  <em>{current.italic}</em>
+                  {chapter === 3 && reading ? "She checks" : current.lead}
+                  <em>
+                    {chapter === 3 && reading ? "the work." : current.italic}
+                  </em>
                 </h1>
-                <p className="hf-deck">{current.description}</p>
+                {chapter === 2 ? (
+                  <dl className="hf-revision">
+                    <div>
+                      <dt>First draft</dt>
+                      <dd>“{sampleResume.roughLine}”</dd>
+                    </div>
+                    <div>
+                      <dt>Revised line</dt>
+                      <dd>{sampleResume.projects[0].bullets[0]}</dd>
+                    </div>
+                  </dl>
+                ) : (
+                  <p className="hf-deck">
+                    {chapter === 3 && reading
+                      ? "Each ticket keeps its original desk and ID. The reviewer can trace Aman’s work back to the files behind his résumé."
+                      : current.description}
+                  </p>
+                )}
                 <div className="hf-actions">
-                  {chapter === 0 && (
-                    <button className="hf-key" onClick={() => go(1)}>
-                      <ArrowDown size={17} aria-hidden="true" />
-                      Follow the paper
-                    </button>
-                  )}
-                  {chapter === 1 && (
-                    <Link className="hf-key" href="/sample-resume#evidence">
-                      <BookOpen size={16} />
-                      Read the evidence
-                    </Link>
-                  )}
-                  {chapter === 2 && (
-                    <Link className="hf-key" href="/sample-resume">
-                      <FileText size={16} />
+                  <button
+                    type="button"
+                    className="hf-key hf-transport"
+                    disabled={!available}
+                    aria-busy={!available}
+                    onClick={() => run.current?.togglePlay()}
+                  >
+                    <span className="hf-motion-label">
+                      {playing ? (
+                        <Pause
+                          size={16}
+                          fill="currentColor"
+                          aria-hidden="true"
+                        />
+                      ) : atEnd ? (
+                        <RotateCcw size={16} aria-hidden="true" />
+                      ) : (
+                        <Play
+                          size={16}
+                          fill="currentColor"
+                          aria-hidden="true"
+                        />
+                      )}
+                      {!available
+                        ? "Loading handoff…"
+                        : playing
+                          ? "Pause story"
+                          : atEnd
+                            ? "Replay the handoff"
+                            : "Play the handoff"}
+                    </span>
+                    <span className="hf-stepped-label">
+                      {chapter === 4 ? "Back to first draft" : "Next chapter"}
+                    </span>
+                  </button>
+                  {chapter === 2 || chapter === 3 ? (
+                    <Link className="hf-textlink" href="/sample-resume">
                       Inspect the résumé
                     </Link>
-                  )}
-                  {chapter === 3 && (
-                    <button
-                      className="hf-key"
-                      onClick={() => run.current?.seek(reading ? 1 : 0.851)}
+                  ) : chapter === 1 ? (
+                    <Link
+                      className="hf-textlink"
+                      href="/sample-resume#evidence"
                     >
-                      <BookOpen size={16} />
-                      {reading ? "See the decision" : "See the review"}
-                    </button>
-                  )}
-                  {chapter === 4 && (
-                    <Link className="hf-key" href="/studio">
-                      Start my résumé
+                      Read the evidence
+                    </Link>
+                  ) : (
+                    <Link className="hf-textlink" href="/studio">
+                      Build my résumé
                     </Link>
                   )}
-                  <Link
-                    className="hf-textlink"
-                    href={
-                      chapter === 0 || chapter === 4
-                        ? "/studio?tab=agents"
-                        : chapter === 2
-                          ? "/sample-resume#evidence"
-                          : "/sample-resume"
-                    }
-                  >
-                    {chapter === 0 || chapter === 4
-                      ? "Meet the agents"
-                      : chapter === 2
-                        ? "Project sources"
-                        : "Full-size A4"}
-                  </Link>
                 </div>
               </div>
             </div>
@@ -451,7 +571,7 @@ export default function Handoff() {
                     aria-current={i === chapter ? "step" : undefined}
                     onClick={() => go(i)}
                   >
-                    <span className="hf-step">
+                    <span className="hf-step" aria-hidden="true">
                       <span />
                     </span>
                     <span>{item.label}</span>
@@ -477,9 +597,6 @@ export default function Handoff() {
                 </button>
               </div>
             </div>
-          </div>
-          <div className="hf-progress" aria-hidden="true">
-            <i className="hf-meter" />
           </div>
         </div>
       </section>
