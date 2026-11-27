@@ -1,0 +1,7 @@
+desk,ticket_id,status
+Library,L-01,closed
+Library,L-02,open
+IT lab,I-01,open
+IT lab,I-02,closed
+IT lab,I-03,open
+Student office,S-01,closed

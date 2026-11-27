@@ -1,10 +1,23 @@
-import { boards, safeUrl, type Board } from "@/lib/studio/model";
+import { boards, safeUrl } from "@/lib/studio/model";
 
 /**
- * A small, cacheable summary of the employer boards Career Studio reads, for
- * the landing page. It takes no input from the visitor: nothing about their
- * résumé or target role is sent anywhere.
+ * A small, cacheable summary of six of the employer boards Career Studio
+ * reads, for the landing page. It takes no input from the visitor: nothing
+ * about their résumé or target role is sent anywhere.
+ *
+ * Studio reads many more sources than these. The landing page keeps to six,
+ * all Greenhouse or Lever, so one visit costs six requests and the panel
+ * stays short.
  */
+const landingBoards = [
+  "groww",
+  "meesho",
+  "zscaler",
+  "stripe",
+  "grafana",
+  "spotify",
+] as const satisfies readonly (keyof typeof boards)[];
+type Board = (typeof landingBoards)[number];
 type Role = { role: string; company: string; location: string; url: string };
 type GreenhouseRow = {
   title?: string;
@@ -53,7 +66,7 @@ async function readBoard(id: Board): Promise<Role[]> {
 }
 
 export async function GET() {
-  const ids = Object.keys(boards) as Board[];
+  const ids: readonly Board[] = landingBoards;
   const settled = await Promise.allSettled(ids.map(readBoard));
   const summary = ids.map((id, index) => {
     const result = settled[index];

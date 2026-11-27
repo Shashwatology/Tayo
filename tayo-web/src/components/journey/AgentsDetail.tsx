@@ -51,7 +51,7 @@ function useCountUp(target: number | null) {
   return shown;
 }
 
-/** Live numbers from the employer boards the Research agent already reads. */
+/** Live numbers from six of the employer boards the Research agent already reads. */
 function RolesPulse() {
   const host = useRef<HTMLDivElement>(null);
   const [pulse, setPulse] = useState<Pulse | "loading" | "error" | null>(null);
@@ -94,7 +94,7 @@ function RolesPulse() {
         <i className={s.pulse} data-on={ready ? "true" : undefined} /> Live ·
         Research agent
       </p>
-      <h3>Open roles on the boards it reads</h3>
+      <h3>Open roles on six of the boards it reads</h3>
       <div aria-live="polite">
         {!ready && pulse !== "error" && (
           <p className={s.muted}>Reading the employer boards…</p>

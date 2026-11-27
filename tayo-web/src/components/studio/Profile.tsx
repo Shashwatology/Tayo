@@ -8,6 +8,7 @@ import {
   type Workspace,
 } from "@/lib/studio/model";
 import { readResume } from "@/lib/studio/files";
+import { GitHubEvidence } from "./GitHubEvidence";
 
 export function Profile({
   work,
@@ -110,6 +111,12 @@ export function Profile({
               onChange={(e) => setSource(e.target.value)}
             />
           </label>
+          <GitHubEvidence add={line => {
+            const updated = [source.trim(), line].filter(Boolean).join("\n\n");
+            if (source.includes(line) || updated.length > 60000) return false;
+            setSource(updated);
+            return true;
+          }} />
           <button className="stu-btn" disabled={busy || !source.trim()}>
             Build career map <ArrowRight size={16} />
           </button>

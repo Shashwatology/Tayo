@@ -1,0 +1,41 @@
+"""Check a weekly report against the three original synthetic exports.
+
+Run: python check-report.py.txt weekly.csv
+Keep the accompanying weekly-report.py.txt in this directory.
+"""
+
+import csv
+import io
+import runpy
+import sys
+from collections import Counter
+from pathlib import Path
+
+
+def check_report(report_path, exports):
+    with report_path.open(encoding="utf-8-sig", newline="") as report:
+        actual = Counter((row["desk"], row["ticket_id"]) for row in csv.DictReader(report))
+
+    expected = Counter(
+        (desk, row["ticket_id"])
+        for desk, export in exports.items()
+        for row in csv.DictReader(io.StringIO(export))
+    )
+    for desk in exports:
+        source_count = sum(n for (name, _), n in expected.items() if name == desk)
+        report_count = sum(n for (name, _), n in actual.items() if name == desk)
+        print(f"{desk}: {source_count} source rows, {report_count} report rows")
+
+    if actual != expected:
+        print(f"Missing records: {dict(expected - actual)}")
+        print(f"Unexpected records: {dict(actual - expected)}")
+        return 1
+    print("Every desk and ticket ID reconciles.")
+    return 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit("Usage: python check-report.py.txt weekly.csv")
+    exports = runpy.run_path(str(Path(__file__).with_name("weekly-report.py.txt")))["EXPORTS"]
+    sys.exit(check_report(Path(sys.argv[1]), exports))

@@ -1,6 +1,6 @@
-# Tayo design direction
+# Landing journey and the earlier editorial direction
 
-The concept image preceded implementation. Warm paper, black type, a vermilion ribbon and a serif headline tie the two product surfaces together. The landing page uses the brand mark from the repository.
+The homepage is the [landing journey](#landing-journey) described below. The handoff, which was the homepage before it, is at `/handoff` and is documented in [The handoff](../../../docs/design/handoff-review.md). The rest of this directory records the earlier editorial design. The concept image preceded implementation. Warm paper, black type, a vermilion ribbon and a serif headline tie the two product surfaces together. The landing page uses the brand mark from the repository.
 
 Built-in ImageGen produced both images. The homepage used a compressed WebP version of the paper sculpture until the landing journey below replaced it; the file is still at `../../public/editorial/paper-steps.webp`. The reference image includes illustrative interface copy. Use the application for current features.
 
@@ -59,9 +59,9 @@ Positions are in pixels of the 1024 x 1536 illustration. If the illustration cha
 
 ### What the page claims
 
-`data.ts` holds each agent's status. "Live in Studio", "Live in part" and "In build" describe the code at commit `cff9b0f`. Change a label when the feature ships. The lead agent that passes work from agent to agent is not built.
+`data.ts` holds each agent's status. "Live in Studio", "Live in part" and "In build" describe the code after `main` was merged in at `1b0094b`, which brought the Studio agent desk, the wider list of job sources and the daily research run. Change a label when the feature ships. The lead agent that passes work from agent to agent is not built.
 
-Two panels show live data. `/api/landing/pulse` counts open roles on the employer boards Career Studio already reads. The GitHub panel calls GitHub's public API from the visitor's browser and keeps the result in memory for that tab.
+Two panels show live data. `/api/landing/pulse` counts open roles on six of the employer boards Career Studio reads. The GitHub panel calls GitHub's public API from the visitor's browser and keeps the result in memory for that tab.
 
 ## Concept prompt
 

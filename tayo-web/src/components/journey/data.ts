@@ -50,8 +50,8 @@ export const agents: Agent[] = [
     tools: ["Greenhouse", "Lever"],
     status: "live",
     today:
-      "Six employer boards through Greenhouse and Lever, matched to your skills in your browser.",
-    next: "A scheduled daily search across more hiring sites, each through its official API or feed.",
+      "47 employer boards through Greenhouse, Lever and Ashby, plus Freelancer projects and We Work Remotely, matched to your skills in your browser. A daily run records what each feed returned.",
+    next: "Sites with no open feed, such as LinkedIn and Fiverr. Today you paste those links in yourself.",
     approval: "It never applies for you.",
     icon: Search,
   },
@@ -66,8 +66,8 @@ export const agents: Agent[] = [
     tools: ["GitHub", "Your PDF"],
     status: "partial",
     today:
-      "On-device PDF reading, skill evidence and a role-specific draft in Studio. The GitHub lookup runs live on this page.",
-    next: "GitHub projects inside the Studio draft, and designed PDF layouts.",
+      "On-device PDF reading, skill evidence, and a role-specific résumé you edit and save as an A4 PDF in Studio. Studio can read a public GitHub repository once you confirm your part in it. The GitHub lookup runs live on this page.",
+    next: "Pulling GitHub projects into the draft without retyping, and a choice of page designs.",
     approval: "You edit the draft and download it yourself.",
     icon: FileText,
   },
@@ -123,7 +123,8 @@ export const leadAgent = {
   name: "Tayo lead agent",
   short: "Reads the sheet and hands out the work.",
   status: "build" as AgentStatus,
-  today: "In Studio today you start each step yourself.",
+  today:
+    "In Studio the agent desk groups the tools and you choose which one to run.",
   next: "One run that passes the work from agent to agent.",
 };
 

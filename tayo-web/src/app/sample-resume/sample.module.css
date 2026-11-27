@@ -1,0 +1,287 @@
+.viewer {
+  --ink: #213632;
+  --muted: #53645e;
+  --rule: #c3cdc7;
+  background: #e8ece7;
+  color: var(--ink);
+  font:
+    1rem/1.6 "Geist Variable",
+    Arial,
+    sans-serif;
+  padding: 0 max(1rem, calc((100vw - 210mm) / 2)) 5rem;
+}
+
+.toolbar,
+.actions,
+.home,
+.print,
+.education,
+.footer,
+.files li {
+  align-items: center;
+  display: flex;
+}
+
+.toolbar {
+  min-height: 74px;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.65rem 1.6rem;
+}
+.home {
+  flex-shrink: 0;
+  font-weight: 600;
+  gap: 0.55rem;
+}
+.toolbar a,
+.print {
+  font-size: 0.9rem;
+}
+.toolbar a,
+.files a {
+  text-underline-offset: 0.24em;
+}
+.toolbar a:hover,
+.files a:hover {
+  text-decoration: underline;
+}
+.print {
+  background: var(--ink);
+  color: white;
+  border-radius: 4px;
+  border: 1px solid var(--ink);
+  cursor: pointer;
+  gap: 0.55rem;
+  padding: 0.55rem 0.85rem;
+}
+
+.viewer :focus-visible {
+  outline: 3px solid #9d412a;
+  outline-offset: 4px;
+}
+.sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 210mm;
+  min-height: 297mm;
+  background: #fffefb;
+  border: 1px solid #cdd3ca;
+  padding: clamp(2rem, 6vw, 17mm);
+  box-shadow: 0 12px 38px #25352c13;
+}
+
+.header {
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 1.3rem;
+}
+.eyebrow,
+.section h2 {
+  font-family: "Geist Mono Variable", ui-monospace, monospace;
+  font-size: 0.81rem;
+  font-weight: 550;
+  letter-spacing: 0.105em;
+  text-transform: uppercase;
+}
+
+.header h1,
+.project h3,
+.education h3,
+.evidence h2,
+.evidence blockquote {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.header h1 {
+  font-size: clamp(2.9rem, 7vw, 4.8rem);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.065em;
+  margin: 0.4rem 0 0.2rem;
+}
+.role {
+  color: var(--ink);
+  font-size: 1.22rem;
+}
+.contact,
+.meta,
+.education span {
+  color: var(--muted);
+  font-size: 0.94rem;
+}
+.contact {
+  margin-top: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.contact span {
+  margin-inline: 0.5rem;
+}
+.section {
+  padding-top: 1.55rem;
+}
+.section h2 {
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.42rem;
+  border-bottom: 1px solid var(--rule);
+}
+.project + .project {
+  margin-top: 1.15rem;
+}
+.project h3,
+.education h3 {
+  font-size: 1.45rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.project ul {
+  list-style: disc;
+  padding-left: 1.15rem;
+  margin-top: 0.45rem;
+}
+.project li {
+  margin-top: 0.2rem;
+  padding-left: 0.15rem;
+}
+.education,
+.footer,
+.files li {
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.education {
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.footer {
+  border-top: 1px solid var(--rule);
+  margin-top: auto;
+  padding-top: 0.6rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.sheet section:last-of-type {
+  padding-bottom: 2.5rem;
+}
+.evidence {
+  max-width: 210mm;
+  margin: 3rem auto 0;
+  padding: 1.5rem clamp(0.5rem, 4vw, 3rem);
+  scroll-margin-top: 1.5rem;
+}
+.evidence h2 {
+  font-size: clamp(1.8rem, 5vw, 2.7rem);
+  line-height: 1.16;
+  letter-spacing: -0.045em;
+}
+.evidence blockquote {
+  font-size: 1.32rem;
+  border-left: 2px solid #9d412a;
+  padding-left: 1rem;
+  margin: 1.2rem 0 0.8rem;
+}
+.intro {
+  color: var(--muted);
+}
+.files {
+  margin-top: 1.3rem;
+}
+.files li {
+  border-top: 1px solid #b8c3ba;
+  padding: 0.7rem 0;
+}
+.files a {
+  font-weight: 560;
+  text-decoration: underline;
+}
+.files span {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+@media (max-width: 690px) {
+  .viewer {
+    padding-inline: 0.65rem;
+  }
+  .sheet {
+    min-height: 0;
+    padding: clamp(1.15rem, 5vw, 2rem);
+  }
+  .header h1 {
+    font-size: clamp(2.65rem, 10vw, 4rem);
+  }
+  .toolbar {
+    padding: 0.7rem 0.25rem;
+    min-height: 60px;
+    gap: 0.35rem;
+  }
+  .home {
+    gap: 0.25rem;
+  }
+  .actions {
+    gap: 0.4rem 0.65rem;
+  }
+  .actions a,
+  .home,
+  .print {
+    font-size: 0.82rem;
+  }
+  .print {
+    padding: 0.5rem;
+  }
+  .footer {
+    align-items: flex-start;
+  }
+}
+
+@page {
+  size: A4 portrait;
+  margin: 15mm 17mm;
+}
+@media print {
+  .viewer {
+    padding: 0;
+    background: white;
+    color: #111;
+    font-size: 10.5pt;
+    line-height: 1.48;
+  }
+  .toolbar,
+  .evidence {
+    display: none;
+  }
+  .sheet {
+    padding: 0;
+    display: block;
+    max-width: none;
+    min-height: 0;
+    border: 0;
+    box-shadow: none;
+    background: white;
+  }
+  .header h1 {
+    font-size: 42pt;
+  }
+  .header {
+    padding-bottom: 10pt;
+  }
+  .section {
+    padding-top: 14pt;
+  }
+  .section h2 {
+    margin-bottom: 6pt;
+  }
+  .section,
+  .project {
+    break-inside: avoid;
+  }
+  .project + .project {
+    margin-top: 9pt;
+  }
+  .sheet section:last-of-type {
+    padding-bottom: 16pt;
+  }
+}
