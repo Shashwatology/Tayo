@@ -280,18 +280,18 @@ export function Journey() {
               <i className={s.shadow} data-j="shadow" />
               <Sheet profile={profile} live />
               <Image
-                className={s.handStudent}
-                data-j="hand-student"
-                src="/landing/journey/hand-student.webp"
+                className={s.thumbStudent}
+                data-j="thumb-student"
+                src="/landing/journey/thumb-student.webp"
                 width={248}
                 height={152}
                 alt=""
                 unoptimized
               />
               <Image
-                className={s.handReader}
-                data-j="hand-hr"
-                src="/landing/journey/hand-hr.webp"
+                className={s.thumbReader}
+                data-j="thumb-hr"
+                src="/landing/journey/thumb-hr.webp"
                 width={344}
                 height={232}
                 alt=""
@@ -369,8 +369,8 @@ export function Journey() {
             <div className={s.plane + " " + s.actors} aria-hidden="true">
               <Sheet profile={profile} className={s.sheetRead} />
               <Image
-                className={s.handReader}
-                src="/landing/journey/hand-hr.webp"
+                className={s.thumbReader}
+                src="/landing/journey/thumb-hr.webp"
                 width={344}
                 height={232}
                 alt=""

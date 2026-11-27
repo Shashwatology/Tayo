@@ -213,7 +213,7 @@ try {
     await goTo(0.86, "read");
     assert.equal(
       await stage
-        .locator('[data-j="hand-hr"]')
+        .locator('[data-j="thumb-hr"]')
         .evaluate((node) => Number(node.style.opacity)),
       1,
     );

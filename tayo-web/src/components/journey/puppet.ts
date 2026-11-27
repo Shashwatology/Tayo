@@ -42,7 +42,7 @@ export type Puppet = {
   dispose(): void;
 };
 
-const MAX_BONES = 4;
+const MAX_BONES = 5;
 
 const VERTEX = `
 attribute vec2 aPos;

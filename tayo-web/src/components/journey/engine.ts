@@ -27,38 +27,52 @@ const SH = 107;
 const EM = 4.75;
 const PERSPECTIVE = 640;
 
-/** Sheet centre while the student holds it. Mirrored in journey.module.css. */
-const HOLD = { x: 418, y: 201.5, rx: 4, ry: -14, rz: -5 };
+/**
+ * Sheet centre while the student holds it, pinched by its lower-left corner:
+ * his thumb in front of the page, his fingers behind. Mirrored in journey.module.css.
+ */
+const HOLD = { x: 415.7, y: 197.4, rx: 4, ry: -14, rz: -5 };
 /** Sheet centre lying on the desk. */
 const DESK = { x: 560, y: 1353 };
-/** Where the sheet's lower-right corner sits in the interviewer's fingers. */
-const GRIP = { x: 566, y: 1222 };
+/** Where the interviewer pinches the sheet's lower-right corner. */
+const GRIP = { x: 601, y: 1224 };
+/**
+ * A sheet held by one corner leans to its free side. `cx`/`cy` take the centre
+ * back from the pinched corner and `left`/`up` are how far the sheet reaches,
+ * all per unit of scale. Mirrored in journey.module.css (.sheetRead).
+ */
+const HELD = { rz: -3, cx: 40.75, cy: 51.44, left: 81.5, up: 106.9 };
 /** Where the calendar note appears beside the student in the closing shot. */
 const NOTE = { x: 300, y: 150 };
 
-/** The student from the waist up: his outstretched arm, his head, and his breath. */
+/** The student from the waist up: his thumb, his outstretched arm, his head, and his breath. */
 const BOY: Rig = {
   rect: [100, 80, 350, 350],
   bones: [
+    { a: [380, 243], b: [397, 240.5], ra: 4.5, rb: 3.5, feather: 2.5, pivot: [375, 245.5] },
     { a: [262, 238], b: [408, 250], ra: 20, rb: 16, feather: 12, pivot: [242, 230] },
     { a: [214, 160], b: [214, 160], ra: 46, rb: 46, feather: 16, pivot: [214, 204] },
     { a: [205, 160], b: [210, 320], ra: 62, rb: 62, feather: 34, pivot: [208, 240] },
   ],
 };
-/** The interviewer: her raised hand, its forearm, her head, and her breath. */
+/** The interviewer: her thumb, her raised hand, its forearm, her head, and her breath. */
 const READER: Rig = {
   rect: [520, 1100, 410, 300],
   bones: [
+    { a: [603, 1211.5], b: [581, 1204.5], ra: 5.5, rb: 4, feather: 2.5, pivot: [606, 1213] },
     { a: [583, 1222], b: [583, 1222], ra: 38, rb: 38, feather: 12, pivot: [622, 1241] },
     { a: [690, 1276], b: [585, 1224], ra: 14, rb: 24, feather: 10, pivot: [712, 1282] },
     { a: [815, 1172], b: [815, 1172], ra: 50, rb: 50, feather: 16, pivot: [804, 1226] },
     { a: [812, 1170], b: [800, 1300], ra: 64, rb: 64, feather: 30, pivot: [806, 1240] },
   ],
 };
+const [BOY_THUMB, BOY_ARM] = BOY.bones;
+const [READER_THUMB, READER_HAND, READER_ARM] = READER.bones;
 const BOY_HEAD = { x: 214, y: 162 };
 const READER_HEAD = { x: 815, y: 1175 };
-/** Top-left corner of the interviewer's hand cut-out. Mirrored in journey.module.css. */
-const READER_HAND_AT = { x: 544, y: 1194 };
+/** Top-left corners of the two thumb cut-outs. Mirrored in journey.module.css. */
+const BOY_THUMB_AT = { x: 358, y: 230 };
+const READER_THUMB_AT = { x: 544, y: 1194 };
 
 /** What each of them says when hovered or tapped, by how far the story has got. */
 const LINES: Record<"boy" | "reader", [number, string[]][]> = {
@@ -109,6 +123,8 @@ type Pose = Point & {
   alt: number;
   /** 0 when held or pinned, 1 in free flight. Scales the paper's own movement. */
   loose: number;
+  /** How far a sheet held by one corner bows under its own weight, in degrees. */
+  hang?: number;
 };
 
 const clamp = (value: number, min = 0, max = 1) =>
@@ -196,8 +212,8 @@ export function createJourney(root: HTMLElement): () => void {
   const strips = all("strip");
   const cast = pick("cast");
   const stamper = pick("stamper");
-  const handStudent = pick("hand-student");
-  const handReader = pick("hand-hr");
+  const thumbStudent = pick("thumb-student");
+  const thumbReader = pick("thumb-hr");
   const shadow = pick("shadow");
   const wash = pick("wash");
   const sideCard = pick("sidecard");
@@ -335,7 +351,7 @@ export function createJourney(root: HTMLElement): () => void {
     // Reading size: big enough to read, inside the stage, and clear of the copy
     // card that sits above it on tall screens and beside it on wide ones.
     const visibleTop = -camDesk.ty / camDesk.z;
-    let room = (GRIP.y + 6 - (visibleTop + 14 / camDesk.z)) / SH;
+    let room = (GRIP.y - (visibleTop + 14 / camDesk.z)) / HELD.up;
     let cardBottom = 0;
     for (const card of chapters) {
       if (card.dataset.ch !== "desk" && card.dataset.ch !== "selected") continue;
@@ -344,14 +360,12 @@ export function createJourney(root: HTMLElement): () => void {
       room = Math.min(
         room,
         portrait
-          ? (GRIP.y +
-              6 -
+          ? (GRIP.y -
               (box.bottom - stageBox.top + 16 - camDesk.ty) / camDesk.z) /
-              SH
-          : (GRIP.x +
-              4 -
+              HELD.up
+          : (GRIP.x -
               (box.right - stageBox.left + 14 - camDesk.tx) / camDesk.z) /
-              SW,
+              HELD.left,
       );
     }
     const wanted = portrait
@@ -403,14 +417,15 @@ export function createJourney(root: HTMLElement): () => void {
 
   function readPose(): Pose {
     return {
-      x: GRIP.x - (SW * readScale) / 2 + 4,
-      y: GRIP.y - (SH * readScale) / 2 + 6,
+      x: GRIP.x - HELD.cx * readScale,
+      y: GRIP.y - HELD.cy * readScale,
       s: readScale,
       rx: 0,
       ry: 0,
-      rz: 3,
+      rz: HELD.rz,
       alt: 26,
       loose: 0.04,
+      hang: 4,
     };
   }
 
@@ -431,6 +446,7 @@ export function createJourney(root: HTMLElement): () => void {
         rz: lerp(HOLD.rz, lifted.rz, up) - sink * 5,
         alt: lerp(22, 34, up),
         loose: lerp(0.1, 1, up),
+        hang: 5 * (1 - up),
       };
     }
 
@@ -547,8 +563,10 @@ export function createJourney(root: HTMLElement): () => void {
   const paper = {
     bend: 0,
     bendSpeed: 0,
+    bendGoal: 0,
     lean: 0,
     leanSpeed: 0,
+    leanGoal: 0,
     ripple: 0,
     phase: 0,
     x: 0,
@@ -568,8 +586,11 @@ export function createJourney(root: HTMLElement): () => void {
     if (seconds <= 0) return;
     const pace = clamp(Math.hypot(vx, vy) / 520);
     // Falling paper bows against the air; sideways movement makes it lean.
-    const bendTarget = (clamp(vy / 16, -30, 30) + 9) * pose.loose;
+    const bendTarget =
+      (clamp(vy / 16, -30, 30) + 9) * pose.loose + (pose.hang ?? 0);
     const leanTarget = clamp(vx / 22, -15, 15) * pose.loose;
+    paper.bendGoal = bendTarget;
+    paper.leanGoal = leanTarget;
     const stiffness = 90;
     const damping = 8;
     paper.bendSpeed +=
@@ -586,9 +607,9 @@ export function createJourney(root: HTMLElement): () => void {
     paper.phase += seconds * (6.5 + pace * 7);
   }
   const paperMoving = () =>
-    Math.abs(paper.bend) > 0.05 ||
+    Math.abs(paper.bend - paper.bendGoal) > 0.05 ||
     Math.abs(paper.bendSpeed) > 0.4 ||
-    Math.abs(paper.lean) > 0.05 ||
+    Math.abs(paper.lean - paper.leanGoal) > 0.05 ||
     Math.abs(paper.leanSpeed) > 0.4 ||
     paper.ripple > 0.015;
 
@@ -606,8 +627,15 @@ export function createJourney(root: HTMLElement): () => void {
     j.speed += (70 * (to - j.value) - 13 * j.speed) * seconds;
     j.value += j.speed * seconds;
   };
-  const boy = { arm: joint(), head: joint() };
-  const reader = { arm: joint(), hand: joint(), head: joint() };
+  const boy = { thumb: joint(), arm: joint(), head: joint() };
+  const reader = {
+    thumb: joint(),
+    hand: joint(),
+    arm: joint(),
+    head: joint(),
+  };
+  let marksSeen = 0;
+  let ticked = -10;
   const greeted = { boy: -10, reader: -10 };
   const said = { boy: -10, reader: -10 };
   const bubbleWidth = { boy: 0, reader: 0 };
@@ -656,6 +684,14 @@ export function createJourney(root: HTMLElement): () => void {
       return clamp((to.y - head.y) / 190, -1, 1) * 3 * ahead * facing;
     };
     const liftBy = seg(p, BEATS.lift[0], BEATS.lift[1]);
+    // His thumb presses the page to his fingers, opens to let it go, then rests.
+    const opened = easeOut(seg(liftBy, 0.2, 0.55));
+    const rested = seg(p, 0.06, 0.1);
+    ease(
+      boy.thumb,
+      5 * (1 - opened) - 16 * opened * (1 - rested) - 3 * rested,
+      seconds,
+    );
     // His arm sinks with the weight, follows the sheet up as it leaves, then relaxes.
     ease(
       boy.arm,
@@ -684,12 +720,22 @@ export function createJourney(root: HTMLElement): () => void {
     const waiting = 1 - seg(p, 0.7, BEATS.pick[0]);
     const reach = Math.sin(seg(p, BEATS.pick[0], 0.795) * Math.PI);
     const knock = bump(nodded, 0.45);
+    // Her thumb is open until the page is in her hand, then closes on it.
+    const gripped = seg(p, 0.785, 0.805);
+    ease(reader.thumb, 10 * (1 - gripped) - 5 * gripped, seconds);
+    // She reads down the page, and each mark she makes comes with a small nod.
+    const reading = seg(p, BEATS.read[0], BEATS.read[1]);
+    const marks = Math.floor(reading * 3 + 0.001);
+    if (marks > marksSeen) ticked = clock;
+    marksSeen = marks;
+    const decided = seg(p, BEATS.hit + 0.012, BEATS.hit + 0.03);
     // With the page in her hand she only shifts it a little when greeted.
     const hello =
       bump(greeted.reader, 0.7) * (1 - 0.6 * seg(p, 0.775, 0.805));
+    // Once she has decided she lifts the page a little and looks up.
     ease(
       reader.arm,
-      -4 * waiting - 7 * reach + hello * 4 - knock * 2,
+      -4 * waiting - 7 * reach + hello * 4 - knock * 2 + decided * 2.5,
       seconds,
     );
     ease(
@@ -707,11 +753,14 @@ export function createJourney(root: HTMLElement): () => void {
         -1,
         p >= 0.7 && p < BEATS.pick[0] + 0.02
           ? DESK
-          : p >= BEATS.pick[0]
-            ? pose
-            : null,
+          : decided > 0
+            ? { x: READER_HEAD.x - 300, y: READER_HEAD.y - 600 }
+            : p >= BEATS.pick[0]
+              ? { x: pose.x, y: pose.y + (reading * 0.34 - 0.1) * SH * pose.s }
+              : null,
       ) -
-        knock * 3.5,
+        knock * 3.5 -
+        bump(ticked, 0.38) * 1.7,
       seconds,
     );
     const seen = (rig: Rig) =>
@@ -722,12 +771,19 @@ export function createJourney(root: HTMLElement): () => void {
     castSeen = boySeen || readerSeen;
     if (boySeen)
       puppets.boy?.draw([
+        { angle: boy.thumb.value },
         { angle: boyArm },
         { angle: boy.head.value },
-        { y: -Math.sin(clock * 1.55) * 1.1 },
+        // A deeper breath just before he lets go.
+        {
+          y:
+            -Math.sin(clock * 1.55) *
+            (1.1 + 1.3 * Math.sin(clamp(liftBy / 0.4) * Math.PI)),
+        },
       ]);
     if (readerSeen)
       puppets.reader?.draw([
+        { angle: reader.thumb.value },
         { angle: reader.hand.value },
         { angle: reader.arm.value },
         { angle: reader.head.value },
@@ -739,14 +795,14 @@ export function createJourney(root: HTMLElement): () => void {
       const turnBy = boyArm * boyHolds;
       Object.assign(
         pose,
-        carry(pose, [{ pivot: BOY.bones[0].pivot, angle: turnBy }]),
+        carry(pose, [{ pivot: BOY_ARM.pivot, angle: turnBy }]),
       );
       pose.rz += turnBy;
     }
     const readerHolds = seg(p, 0.775, 0.805);
     const readerSteps = [
-      { pivot: READER.bones[0].pivot, angle: reader.hand.value * readerHolds },
-      { pivot: READER.bones[1].pivot, angle: reader.arm.value * readerHolds },
+      { pivot: READER_HAND.pivot, angle: reader.hand.value * readerHolds },
+      { pivot: READER_ARM.pivot, angle: reader.arm.value * readerHolds },
     ];
     if (readerHolds > 0) {
       Object.assign(pose, carry(pose, readerSteps));
@@ -877,26 +933,35 @@ export function createJourney(root: HTMLElement): () => void {
       lerp(1.3, 1, easeOut(seg(p, BEATS.hit, BEATS.hit + 0.018))).toFixed(4),
     );
 
-    // Hands sit above the sheet only while it is in them.
-    put(handStudent, "opacity", (1 - seg(p, 0.026, 0.046)).toFixed(3));
-    put(handStudent, "transform", "rotate(" + boyArm.toFixed(2) + "deg)");
-    put(handReader, "opacity", seg(p, 0.76, 0.795).toFixed(3));
+    // A thumb is drawn again in front of the sheet while the sheet is under
+    // it, so the page reads as pinched: thumb in front, fingers behind. Each
+    // copy turns about the same joints as the thumb in the picture.
     {
-      // About the wrist first, then about the elbow, like the hand itself.
-      const about = (pivot: [number, number], angle: number) => {
-        const x = ((pivot[0] - READER_HAND_AT.x) * z0).toFixed(2);
-        const y = ((pivot[1] - READER_HAND_AT.y) * z0).toFixed(2);
+      const about = (corner: Point, pivot: [number, number], angle: number) => {
+        const x = ((pivot[0] - corner.x) * z0).toFixed(2);
+        const y = ((pivot[1] - corner.y) * z0).toFixed(2);
         return (
           "translate(" + x + "px," + y + "px) rotate(" + angle.toFixed(2) +
           "deg) translate(" + -x + "px," + -y + "px)"
         );
       };
+      put(thumbStudent, "opacity", (1 - seg(p, 0.024, 0.04)).toFixed(3));
       put(
-        handReader,
+        thumbStudent,
         "transform",
-        about(READER.bones[1].pivot, reader.arm.value) +
+        about(BOY_THUMB_AT, BOY_ARM.pivot, boyArm) +
           " " +
-          about(READER.bones[0].pivot, reader.hand.value),
+          about(BOY_THUMB_AT, BOY_THUMB.pivot, boy.thumb.value),
+      );
+      put(thumbReader, "opacity", seg(p, 0.785, 0.8).toFixed(3));
+      put(
+        thumbReader,
+        "transform",
+        about(READER_THUMB_AT, READER_ARM.pivot, reader.arm.value) +
+          " " +
+          about(READER_THUMB_AT, READER_HAND.pivot, reader.hand.value) +
+          " " +
+          about(READER_THUMB_AT, READER_THUMB.pivot, reader.thumb.value),
       );
     }
     if (shadow) {

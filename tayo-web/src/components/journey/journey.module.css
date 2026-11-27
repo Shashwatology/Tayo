@@ -190,7 +190,7 @@
   --read: 0;
   --stamp: 0;
   --stamp-s: 1;
-  transform: translate(29.6875cqw, 4.0039cqw) perspective(62.5cqw)
+  transform: translate(29.4629cqw, 3.6035cqw) perspective(62.5cqw)
     rotateX(4deg) rotateY(-14deg) rotateZ(-5deg) scale(0.33333);
   transform-style: preserve-3d;
   -webkit-text-size-adjust: 100%;
@@ -201,7 +201,7 @@
   --wipe: 1;
   --read: 3;
   --stamp: 1;
-  transform: translate(35.9961cqw, 92.2314cqw) rotateZ(3deg) scale(0.76667);
+  transform: translate(38.4058cqw, 92.3037cqw) rotateZ(-3deg) scale(0.76667);
 }
 /* The shadow the sheet throws on whatever is behind it. */
 .cast {
@@ -209,12 +209,12 @@
   background: #2a1b0c;
   opacity: 0.29;
   filter: blur(15px);
-  transform: translate(30.7617cqw, 5.83cqw) rotateZ(-5deg) scale(0.33333);
+  transform: translate(30.5371cqw, 5.4297cqw) rotateZ(-5deg) scale(0.33333);
 }
 .still .cast {
   opacity: 0.28;
   filter: blur(7px);
-  transform: translate(37.2656cqw, 94.3896cqw) rotateZ(3deg) scale(0.76667);
+  transform: translate(39.6753cqw, 94.4619cqw) rotateZ(-3deg) scale(0.76667);
 }
 /* The sheet is a chain of strips, each hinged to the one above it. */
 .strip {
@@ -509,27 +509,29 @@
   width: 0;
   height: 0;
 }
-/* Mirrored: hand cut-outs at 358/230 (62 wide) and 544/1194 (86 wide). */
-.handStudent,
-.handReader {
+/*
+ * Mirrored: thumb cut-outs at 358/230 (62 wide) and 544/1194 (86 wide). They
+ * sit in front of the sheet, with a little shadow, so it reads as pinched.
+ */
+.thumbStudent,
+.thumbReader {
   position: absolute;
   height: auto;
+  transform-origin: 0 0;
+  filter: drop-shadow(0.04cqw 0.1cqw 0.09cqw #2a1b0c8c);
 }
-/* Each turns about the joint it hangs from: his shoulder, her wrist and elbow. */
-.handStudent {
+.thumbStudent {
   left: 34.9609cqw;
   top: 22.4609cqw;
   width: 6.0547cqw;
-  transform-origin: -11.3281cqw 0;
 }
-.handReader {
+.thumbReader {
   left: 53.125cqw;
   top: 116.6016cqw;
   width: 8.3984cqw;
   opacity: 0;
-  transform-origin: 0 0;
 }
-.still .handReader {
+.still .thumbReader {
   opacity: 1;
 }
 .shadow {

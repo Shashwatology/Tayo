@@ -39,7 +39,7 @@ Where things are is a function of scroll progress in `engine.ts`, so scrolling b
 ### Artwork
 
 - `../../public/landing/journey/building.webp` is a 2x Lanczos upscale of a 1024 x 1536 illustration the founder supplied on 27 November 2026. Its generator, model, prompt and licence terms were not supplied with it and still need to be recorded here.
-- `hand-student.webp` and `hand-hr.webp` are cut from the same illustration by colour, so the sheet can sit behind the fingers. `og.jpg` is a 1200 x 630 crop.
+- `thumb-student.webp` and `thumb-hr.webp` are the two thumbs, cut from the same illustration. Each is drawn again in front of the sheet so the page reads as pinched between thumb and fingers. `og.jpg` is a 1200 x 630 crop.
 - `resume-original.webp` is page one of Shashwat Upadhyay's résumé dated 28 October 2026, rendered from the PDF he supplied. The email address and phone number were removed before rendering. The rest of the page, including co-authors' names, is readable in the image file.
 - The rebuilt page, flowchart, pinned notes, pen marks, stamp and stamp tool are HTML, CSS and inline SVG. Every line on the rebuilt page is taken from that résumé; `data.ts` holds them. The role on it, the interview time and the stamp are illustrative.
 
@@ -52,8 +52,8 @@ The header and footer use a text wordmark: "Tayo" in Georgia semibold with a cor
 Positions are in pixels of the 1024 x 1536 illustration. If the illustration changes, update these together:
 
 - `engine.ts`: `HOLD` (sheet in the student's hand), `DESK` (sheet on the desk), `GRIP` (the interviewer's fingers), and the blank wall at x 345 to 850 that the flowchart is pinned to.
-- `engine.ts`: the `BOY` and `READER` rigs (the patch each puppet redraws, and the capsule and pivot of every joint) and `READER_HAND_AT`.
-- `journey.module.css`: `.sheet`, `.sheetRead`, `.cast`, `.puppetBoy`, `.puppetReader`, `.handStudent` and `.handReader`, in comments marked "Mirrored".
+- `engine.ts`: the `BOY` and `READER` rigs (the patch each puppet redraws, and the capsule and pivot of every joint), `HELD`, `BOY_THUMB_AT` and `READER_THUMB_AT`.
+- `journey.module.css`: `.sheet`, `.sheetRead`, `.cast`, `.puppetBoy`, `.puppetReader`, `.thumbStudent` and `.thumbReader`, in comments marked "Mirrored".
 - `data.ts`: `ownerPicks`, the three lines the agents mark on the scanned résumé. They were measured from the PDF and must be measured again if the résumé changes.
 
 ### What the page claims
