@@ -1,6 +1,6 @@
 # Tayo — The handoff
 
-The page at `/handoff` follows one fictional student’s résumé from his hands into the Studio and down onto a hiring desk. It was the homepage until the landing journey took its place; that page is described in [the landing journey notes](../../tayo-web/docs/design/README.md#landing-journey). Aman remains standing. The hiring manager lifts the revised sheet, reads it and physically stamps “Selected.” The outcome belongs to the fictional reviewer.
+The page at `/handoff` follows one fictional student’s résumé from his hands into the Studio and down onto a hiring desk. It was the homepage until the landing story took its place; that page is described in [the landing journey notes](../../tayo-web/docs/design/README.md#landing-journey). Aman remains standing. The hiring manager lifts the revised sheet, reads it and physically stamps “Selected.” The outcome belongs to the fictional reviewer.
 
 Play the 24-second handoff, scroll in either direction or choose a chapter. Scrolling, touch gestures and navigation keys pause playback. The chapter buttons support arrow keys, Home and End. Reduced motion offers direct chapter selection. A skip link leads to the workspace and a text transcript. The rewrite displays Aman’s original project line alongside the revision backed by his files. The legacy review address redirects to `/handoff`.
 

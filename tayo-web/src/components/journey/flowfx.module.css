@@ -709,3 +709,82 @@
     transition: none !important;
   }
 }
+
+/* ---------- A card can be pointed at and pressed ---------- */
+/* The whole card is the button. */
+.turn {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.turn:focus-visible {
+  outline: 2px solid var(--hot);
+  outline-offset: 3px;
+}
+.live .agent:hover,
+.live .agent:focus-within {
+  z-index: 5;
+  border-color: var(--ink);
+  opacity: 1;
+}
+.live .agents:has(.agent:hover),
+.live .agents:focus-within {
+  z-index: 7;
+}
+/* What this agent does, as a small drawing, with the one promise it keeps. */
+.peek {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 50%;
+  z-index: 6;
+  display: grid;
+  gap: 7px;
+  width: 196px;
+  padding: 8px 8px 9px;
+  border: 1px solid #1b201e33;
+  border-radius: 6px;
+  background: var(--card);
+  box-shadow: 0 22px 40px -18px #2a1b0cd9;
+  opacity: 0;
+  translate: -50% 6px;
+  scale: 0.96;
+  transform-origin: 50% 0;
+  pointer-events: none;
+  transition:
+    opacity 0.18s ease,
+    translate 0.28s cubic-bezier(0.2, 1.2, 0.3, 1),
+    scale 0.28s cubic-bezier(0.2, 1.2, 0.3, 1);
+}
+.peek em {
+  color: var(--soft);
+  font-size: 11px;
+  font-style: normal;
+  line-height: 1.3;
+}
+.live .agent:hover .peek,
+.live .agent:focus-within .peek {
+  opacity: 1;
+  translate: -50% 0;
+  scale: 1;
+}
+/* The last two open theirs towards the middle, so it stays on the stage. */
+.live .agent:nth-child(n + 4) .peek {
+  right: 0;
+  left: auto;
+  translate: 0 6px;
+}
+.live .agent:nth-child(n + 4):hover .peek,
+.live .agent:nth-child(n + 4):focus-within .peek {
+  translate: 0 0;
+}
+@media (hover: none) {
+  .peek {
+    display: none;
+  }
+}

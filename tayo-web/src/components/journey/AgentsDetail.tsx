@@ -8,7 +8,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { ArrowDown, ArrowUpRight, Star } from "lucide-react";
+import { ArrowDown, ArrowUpRight, ChevronDown, Star } from "lucide-react";
 import home from "@/components/editorial/home.module.css";
 import {
   agents,
@@ -475,24 +475,33 @@ export function AgentsDetail() {
               </div>
             </div>
             <p className={s.does}>{agent.does}</p>
-            <dl className={s.facts}>
-              <div>
-                <dt>Reads</dt>
-                <dd>{agent.reads}</dd>
-              </div>
-              <div>
-                <dt>Works today</dt>
-                <dd>{agent.today}</dd>
-              </div>
-              <div>
-                <dt>In build</dt>
-                <dd>{agent.next}</dd>
-              </div>
-              <div>
-                <dt>Your call</dt>
-                <dd>{agent.approval}</dd>
-              </div>
-            </dl>
+            <div className={s.facts}>
+              <p className={s.call}>
+                <span>Your call</span>
+                {agent.approval}
+              </p>
+              {/* The fine print is one press away, not in the way. */}
+              <details className={s.fine}>
+                <summary>
+                  How it works today
+                  <ChevronDown size={14} strokeWidth={1.8} aria-hidden="true" />
+                </summary>
+                <dl>
+                  <div>
+                    <dt>Reads</dt>
+                    <dd>{agent.reads}</dd>
+                  </div>
+                  <div>
+                    <dt>Works today</dt>
+                    <dd>{agent.today}</dd>
+                  </div>
+                  <div>
+                    <dt>In build</dt>
+                    <dd>{agent.next}</dd>
+                  </div>
+                </dl>
+              </details>
+            </div>
           </li>
         ))}
       </ol>

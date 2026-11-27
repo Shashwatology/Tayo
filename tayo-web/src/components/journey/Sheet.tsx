@@ -1,8 +1,11 @@
 import { ownerPicks, type SheetProfile } from "./data";
 import s from "./journey.module.css";
 
-/** How many hinged strips the sheet is cut into so it can bow like paper. */
-export const STRIPS = 8;
+/**
+ * How many hinged strips the sheet is cut into. Nine, so that the hinges
+ * after the third and sixth fold it into three like a letter.
+ */
+export const STRIPS = 9;
 
 /**
  * Both sides of the story's résumé: the page the student starts with and the

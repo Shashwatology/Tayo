@@ -22,7 +22,7 @@ Open [localhost:3000](http://localhost:3000). The local candidate workflow works
 
 | Route | Working surface |
 | --- | --- |
-| `/` | Scroll-driven landing journey: one résumé from a student's hand, through five agents, to a hiring desk, with live open roles and a GitHub lookup |
+| `/` | Scroll-driven landing story: one résumé from a student's desk, through five agents in the Tayo system, to a hiring manager's screen, with live open roles and a GitHub lookup |
 | `/handoff` | The handoff: the earlier scroll story with a standing student, paper intake and human review. `/handoff/index.html` redirects here |
 | `/sample-resume` | Inspectable, printable A4 candidate sample with runnable project evidence |
 | `/studio?tab=agents` | Outreach, live job research, résumé PDF design, Google Calendar and GitHub evidence. See the [agent and motion handoff](docs/design/handoff-review.md). |
