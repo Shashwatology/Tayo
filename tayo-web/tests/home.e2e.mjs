@@ -101,27 +101,37 @@ try {
       await page.mouse.wheel(0, -85);
       await transport.getByText("Play the handoff").waitFor();
       await seek(page, 0);
-      const hashes = [];
-      for (const p of [0, 0.13, 0.28, 0.39, 0.53, 0.732, 0.85, 0.965, 1]) {
+      const hashes = new Map();
+      for (const p of [
+        0, 0.13, 0.28, 0.39, 0.53, 0.699, 0.732, 0.776, 0.85, 0.909, 0.947,
+        0.969, 1,
+      ]) {
         await seek(page, p);
-        hashes.push(await snapshot(page));
+        hashes.set(p, await snapshot(page));
+        assert.equal(
+          await page.locator(".hf-canvas").getAttribute("data-stamped"),
+          String(p >= 0.965),
+          "Ink transfers only at full stamp contact",
+        );
         if (p === 0.39)
           assert.equal(
             await page.locator(".hf-canvas").getAttribute("data-paper"),
             "inside",
           );
       }
-      assert.equal(new Set(hashes).size, hashes.length);
+      assert.equal(new Set(hashes.values()).size, hashes.size);
       assert.equal(
         await page.locator(".hf-canvas").getAttribute("data-stamped"),
         "true",
       );
-      await seek(page, 0.85);
-      assert.equal(
-        await snapshot(page),
-        hashes[6],
-        "Reversing restores the reading pose",
-      );
+      for (const p of [0.969, 0.947, 0.909, 0.85, 0.776, 0.732, 0.699]) {
+        await seek(page, p);
+        assert.equal(
+          await snapshot(page),
+          hashes.get(p),
+          "Desk pose rewinds to its exact frame at " + p,
+        );
+      }
       assert.equal(
         await page.locator(".hf-canvas").getAttribute("data-stamped"),
         "false",
@@ -129,7 +139,7 @@ try {
       await seek(page, 0);
       assert.equal(
         await snapshot(page),
-        hashes[0],
+        hashes.get(0),
         "Rewind restores the handoff registration",
       );
     } else {

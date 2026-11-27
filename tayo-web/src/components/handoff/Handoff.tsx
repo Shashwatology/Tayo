@@ -59,7 +59,7 @@ const chapters = [
   {
     label: "The desk",
     stop: 0.732,
-    start: 0.65,
+    start: 0.61,
     eyebrow: "At the hiring desk",
     lead: "On the",
     italic: "hiring desk.",
@@ -71,7 +71,7 @@ const chapters = [
   {
     label: "Decision",
     stop: 1,
-    start: 0.915,
+    start: 0.922,
     eyebrow: "A fictional hiring decision",
     lead: "The final mark",
     italic: "is hers.",
@@ -84,7 +84,13 @@ const chapters = [
 const chapterFor = (p: number) => chapters.findLastIndex((ch) => p >= ch.start);
 type SceneController = { draw: (p: number) => void; resize: () => void };
 type Controls = { seek: (p: number) => void; togglePlay: () => void };
-const STORY_SECONDS = 18;
+// Preserve the opening pace and give the physical desk actions time to read.
+const DESK_START = 0.6;
+const DESK_TIME = DESK_START * 18;
+const storyTime = (p: number) =>
+  Math.min(p, DESK_START) * 18 + Math.max(0, p - DESK_START) * 33;
+const storyProgress = (seconds: number) =>
+  Math.min(seconds, DESK_TIME) / 18 + Math.max(0, seconds - DESK_TIME) / 33;
 
 function Logo() {
   return (
@@ -223,13 +229,13 @@ export default function Handoff() {
         }
         const from = progress >= 0.9999 ? 0 : progress;
         if (from === 0) position(0);
-        const cursor = { value: from };
+        const cursor = { seconds: storyTime(from) };
         setPlaying(true);
         playback = gsap.to(cursor, {
-          value: 1,
+          seconds: storyTime(1),
           ease: "none",
-          duration: STORY_SECONDS * (1 - from),
-          onUpdate: () => position(cursor.value),
+          duration: storyTime(1) - cursor.seconds,
+          onUpdate: () => position(storyProgress(cursor.seconds)),
           onComplete: () => {
             playback = undefined;
             setPlaying(false);
