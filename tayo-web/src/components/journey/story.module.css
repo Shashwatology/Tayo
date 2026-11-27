@@ -1,0 +1,1325 @@
+/*
+ * The résumé's journey, told sideways.
+ *
+ * Three scenes sit in a row: his desk, the Tayo system, her office. The third
+ * sits higher than the others, so the page travels right and then up, never
+ * down. The scroll engine (story-engine.ts) slides the row under the stage; what
+ * travels between the scenes (the page, the envelope) lives above the row, in
+ * stage space.
+ *
+ * Each picture is a 16:9 box that covers its view. Things placed "in the
+ * picture" are children of that box and use percentages of it, so they stay
+ * put however the picture is cropped. The numbers marked "mirrored" are also
+ * in story-engine.ts.
+ */
+.story {
+  --wallpaper: #e7dcc8;
+}
+.story .stage {
+  background:
+    radial-gradient(60% 80% at 50% 40%, #f1e8d6 0, transparent 70%),
+    var(--wallpaper);
+}
+
+/* ---------- The row of scenes ---------- */
+.strip {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+.scene {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Mirrored: where each scene sits in the row, with a gap between them. */
+.sceneTayo {
+  left: 106%;
+}
+.sceneOffice {
+  top: -62%;
+  left: 212%;
+}
+/* In the closing view each scene is a picture on the wall. */
+.view {
+  transition:
+    border-radius 0.5s ease,
+    box-shadow 0.5s ease;
+}
+.story[data-phase="wide"] .view {
+  border-radius: 34px;
+  box-shadow: 0 60px 120px -50px #2a1b0c;
+}
+/* Before the engine starts, and without it, only his desk is on the stage. */
+.story:not([data-live]) .sceneTayo,
+.story:not([data-live]) .sceneOffice,
+.story:not([data-live]) .actors,
+.story:not([data-live]) .route {
+  display: none;
+}
+
+/* The part of a scene its picture fills. */
+.view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+}
+/* Mirrored: the picture is 2752 × 1536. */
+.shot {
+  --w: max(100cqw, 100cqh * 1.79167);
+  position: absolute;
+  top: calc((100cqh - var(--w) / 1.79167) * var(--fy, 0.5));
+  left: calc((100cqw - var(--w)) * var(--fx, 0.5));
+  width: var(--w);
+  aspect-ratio: 2752 / 1536;
+  container-type: inline-size;
+}
+.shot > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sceneDesk .shot {
+  --fx: 0.62;
+}
+.sceneOffice .shot {
+  --fx: 0.5;
+}
+/*
+ * The two people are alive: each is a stack of short looping clips laid over
+ * the picture and cut to the figure by a soft mask, so only they move and the
+ * room stays the still picture. Mirrored: each box is where that person's
+ * clips sit in their 2752 × 1536 picture, as a share of it. The numbers come
+ * from the script that fits the clips (see docs/design/README.md).
+ */
+.actor {
+  position: absolute;
+  pointer-events: none;
+  -webkit-mask: center / 100% 100% no-repeat;
+  mask: center / 100% 100% no-repeat;
+}
+.story:not([data-live]) .actor {
+  display: none;
+}
+.actorHim {
+  top: 10.4167%;
+  left: 42.3692%;
+  width: 27.0712%;
+  height: 86.3932%;
+  -webkit-mask-image: url("/landing/story/him-mask.webp");
+  mask-image: url("/landing/story/him-mask.webp");
+}
+.actorHer {
+  top: 17.5781%;
+  left: 49.6366%;
+  width: 39.8256%;
+  height: 67.3828%;
+  -webkit-mask-image: url("/landing/story/her-mask.webp");
+  mask-image: url("/landing/story/her-mask.webp");
+}
+.actor video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  opacity: 0;
+}
+/* The clip that is leaving stays whole underneath while the next fades in. */
+.actor video[data-under] {
+  opacity: 1;
+}
+.actor video[data-on] {
+  z-index: 1;
+  opacity: 1;
+  transition: opacity 0.45s ease;
+}
+/* Slow leaf-light across his wall. */
+.leaves {
+  position: absolute;
+  inset: -6%;
+  pointer-events: none;
+  background:
+    radial-gradient(30% 16% at 16% 34%, #fff1cf 0, transparent 70%),
+    radial-gradient(22% 12% at 30% 62%, #fff1cf 0, transparent 70%),
+    radial-gradient(18% 10% at 88% 22%, #ffe9c2 0, transparent 70%);
+  mix-blend-mode: soft-light;
+  opacity: 0.7;
+}
+.story[data-live] .leaves {
+  animation: drift 13s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  to {
+    transform: translate3d(1.6%, 1%, 0);
+  }
+}
+/* The scene steps back while the page is folded in front of it. */
+.dim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #1c1309;
+  opacity: 0;
+}
+/* A wash under the opening lines, which sit on his empty wall. */
+.wash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--paper) 88%, transparent) 0,
+    color-mix(in srgb, var(--paper) 62%, transparent) 24%,
+    transparent 46%
+  );
+}
+
+/*
+ * Mirrored: the page on his laptop, laid over the screen by the engine. The
+ * bars hide its last lines and draw back as he types them.
+ */
+.typing,
+.onMonitor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100px;
+  height: 141px;
+  transform-origin: 0 0;
+  visibility: hidden;
+}
+.story[data-live] .typing,
+.story[data-live] .onMonitor {
+  visibility: visible;
+}
+.typing i {
+  position: absolute;
+  left: 7%;
+  width: 86%;
+  height: 2.4%;
+  border-left: 1.6px solid #1b201e;
+  background: #e7e8e8;
+  transform-origin: 100% 50%;
+  transform: scaleX(0);
+}
+.typing i:nth-child(1) {
+  top: 86.4%;
+  --d: 0.8s;
+}
+.typing i:nth-child(2) {
+  top: 89.3%;
+  --d: 3.6s;
+}
+.typing i:nth-child(3) {
+  top: 92.2%;
+  --d: 6.4s;
+}
+.typing i:nth-child(4) {
+  top: 95.1%;
+  --d: 9.2s;
+}
+/* Each line is hidden until its turn, appears a few letters at a time, and stays. */
+.typing[data-on] i {
+  animation: type 2.3s steps(20, end) var(--d) both;
+}
+@keyframes type {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+/* Mirrored: the page on her monitor, laid over the screen by the engine. */
+.onMonitor {
+  background: #f2f4f6;
+  opacity: 0;
+}
+.onMonitor > * {
+  position: absolute;
+  left: 9%;
+  height: 3%;
+  background: #1b201e59;
+}
+.onMonitor > i:nth-child(1) {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 5%;
+  background: #2f3d33;
+}
+.onMonitor > b {
+  top: 10%;
+  width: 52%;
+  height: 8%;
+  background: #1b201e;
+}
+.onMonitor > i:nth-child(3) {
+  top: 22%;
+  width: 70%;
+}
+.onMonitor > i:nth-child(4) {
+  top: 28%;
+  width: 82%;
+  height: 1%;
+  background: #1b201e;
+}
+.onMonitor > em {
+  top: 34%;
+  width: 82%;
+  height: 20%;
+  border-left: 3px solid #d65330;
+  background: #e6dcc6;
+}
+.onMonitor > i:nth-child(6) {
+  top: 60%;
+  width: 60%;
+}
+.onMonitor > i:nth-child(7) {
+  top: 67%;
+  width: 74%;
+}
+.onMonitor > strong {
+  top: 78%;
+  left: 34%;
+  width: 56%;
+  height: 12%;
+  border: 2px solid var(--ok);
+  background: none;
+  color: var(--ok);
+  font: 700 8px/15px var(--font-geist-mono), Consolas, monospace;
+  letter-spacing: 0.1em;
+  text-align: center;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: rotate(-5deg);
+}
+.onMonitor[data-chosen] > strong {
+  opacity: 1;
+}
+/*
+ * Mirrored: the envelope as it lies on his desk, 1716–2052 × 1086–1198 in the
+ * picture. The moving envelope takes over from this one when it is picked up.
+ */
+.restEnvelope {
+  position: absolute;
+  left: 62.4%;
+  top: 70.7%;
+  width: 12.2%;
+  height: 7.3%;
+  background: linear-gradient(170deg, #f6ecd6, #e4d5b7);
+  clip-path: polygon(0 10%, 66% 0, 100% 80%, 24% 100%);
+  filter: drop-shadow(0 0.3cqw 0.35cqw #3a240f8c);
+}
+.restEnvelope::after {
+  content: "";
+  position: absolute;
+  left: 39%;
+  top: 30%;
+  width: 14%;
+  height: 26%;
+  border-radius: 50%;
+  background: #e2603a;
+}
+
+/* ---------- Copy ---------- */
+/* Without the engine the opening lines are the only words on the stage. */
+.story:not([data-live]) .stage .scene .hero.hero {
+  display: grid;
+}
+/*
+ * The opening lines stand on the clear wall to his left, with nothing behind
+ * them, so they are placed against the picture. Mirrored: in the 2752-wide
+ * picture the top of his chair is 790 down, and at that height his back is
+ * 1150 across; above it he leans away. So the first part (down to the end
+ * of the paragraph) sits on a line just above the chair and its paragraph
+ * stops short of his back, and the button hangs below that line, where it
+ * may cross the chair. `--pic` is how wide the picture is drawn; 62 is where
+ * `--fx` pins it.
+ */
+.sceneDesk {
+  container-type: size;
+}
+.hero {
+  --pic: max(100cqw, 100cqh * 1.79167);
+  --line: calc(50cqh + var(--pic) * 0.008 - 6px);
+  top: 12px;
+  left: 5%;
+  display: grid;
+  /* On a stage too short for it the first part takes the room it needs. */
+  grid-template-rows: minmax(min-content, calc(var(--line) - 12px)) auto;
+  width: min(38%, 560px);
+}
+.heroTop {
+  align-self: end;
+}
+.hero h1 {
+  margin: 22px 0 20px;
+  font-size: clamp(44px, min(5.2vw, 10.5cqh), 92px);
+  line-height: 0.93;
+  letter-spacing: -0.045em;
+}
+.hero .heroLede {
+  max-width: min(440px, calc(57cqw - var(--pic) * 0.2021 - 20px));
+  text-wrap: pretty;
+}
+/* The two parts arrive as one run of lines. */
+.hero .heroTail > :nth-child(1) {
+  --n: 3;
+}
+.hero .heroTail > :nth-child(2) {
+  --n: 4;
+}
+/* A few words said out loud at each step at his desk. */
+.step {
+  top: 13%;
+  left: 5%;
+  width: 36%;
+  color: var(--paper);
+  font-size: clamp(42px, 6.3vw, 112px);
+  text-shadow: 0 3px 34px #2a1b0ca6;
+}
+/* Said over the wall while the page is on its way to her. It stays put. */
+.aloft {
+  top: 14%;
+  left: 6%;
+  z-index: 3;
+  color: var(--ink);
+  font-size: clamp(44px, 7vw, 124px);
+}
+
+/*
+ * The Tayo system is a sorting room with five desks, one for each agent.
+ * By default the picture simply fills the scene behind the chart. On a wide
+ * stage (further down) it is as wide as the stage and stands on its bottom
+ * edge, so that the cards can line up with the desks.
+ */
+.sceneTayo {
+  container-type: size;
+  /* Mirrored: the five desks stand under five brass pipes in the picture,
+     and the five cards stand above the same pipes. In hundredths of its
+     width; the lamps are this far down it. */
+  --c1: 38.3;
+  --c2: 51.4;
+  --c3: 64.5;
+  --c4: 77.6;
+  --c5: 90.7;
+  --k1: 38.3;
+  --k2: 51.4;
+  --k3: 64.5;
+  --k4: 77.6;
+  --k5: 90.7;
+  --lamp: 0.625;
+  --d1: calc(var(--c1) * 1%);
+  --d2: calc(var(--c2) * 1%);
+  --d3: calc(var(--c3) * 1%);
+  --d4: calc(var(--c4) * 1%);
+  --d5: calc(var(--c5) * 1%);
+  --s1: calc(var(--k1) * 1%);
+  --s2: calc(var(--k2) * 1%);
+  --s3: calc(var(--k3) * 1%);
+  --s4: calc(var(--k4) * 1%);
+  --s5: calc(var(--k5) * 1%);
+  /* The picture's height once it is as wide as the stage. */
+  --ph: calc(100cqw / 1.79167);
+}
+.sceneTayo .view {
+  background: #cfc1b3;
+}
+.room,
+.lights {
+  position: absolute;
+  inset: 0;
+}
+.lights {
+  pointer-events: none;
+}
+.room > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 100%;
+}
+/* The room steps back so the cards and the lit desks stand out. */
+.hush {
+  position: absolute;
+  inset: 0;
+  background: #2a1b0c;
+  opacity: 0.4;
+  mix-blend-mode: multiply;
+}
+/* A desk whose agent is working is lit; once done it keeps a low light. */
+.station {
+  position: absolute;
+  top: calc(var(--lamp) * 100% + 7%);
+  display: none;
+  width: 17%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    #fff0c9e0 0,
+    #ffc97a80 42%,
+    #ffb05c00 72%
+  );
+  mix-blend-mode: screen;
+  opacity: 0;
+  translate: -50% -50%;
+  scale: 0.78;
+  transition:
+    opacity 0.5s ease,
+    scale 0.7s cubic-bezier(0.2, 1.2, 0.3, 1);
+}
+.station::after {
+  content: "";
+  position: absolute;
+  inset: 22%;
+  border: 2px solid #fff3d6;
+  border-radius: 50%;
+  opacity: 0;
+}
+.station[data-station="research"] {
+  left: var(--s1);
+}
+.station[data-station="resume"] {
+  left: var(--s2);
+}
+.station[data-station="outreach"] {
+  left: var(--s3);
+}
+.station[data-station="scheduler"] {
+  left: var(--s4);
+}
+.station[data-station="prep"] {
+  left: var(--s5);
+}
+.station[data-state="done"] {
+  opacity: 0.55;
+  scale: 0.9;
+}
+.station[data-state="active"],
+.story[data-peek="research"] .station[data-station="research"],
+.story[data-peek="resume"] .station[data-station="resume"],
+.story[data-peek="outreach"] .station[data-station="outreach"],
+.story[data-peek="scheduler"] .station[data-station="scheduler"],
+.story[data-peek="prep"] .station[data-station="prep"] {
+  opacity: 1;
+  scale: 1;
+}
+.station[data-state="active"]::after {
+  animation: lit 1.7s ease-out infinite;
+}
+@keyframes lit {
+  from {
+    opacity: 0.9;
+    scale: 0.45;
+  }
+  to {
+    opacity: 0;
+    scale: 1.3;
+  }
+}
+/* The dotted lines only exist where the cards line up with the desks. */
+.drops {
+  display: none;
+}
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  border-bottom: 1px solid currentColor;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 550;
+  text-decoration: none;
+}
+.caption {
+  display: none;
+}
+.agents {
+  inset: 0;
+}
+.story[data-live] .agents[data-on] {
+  pointer-events: none;
+}
+/* The cards can be pointed at and pressed. */
+.agents[data-on] .board [data-j="agent"] {
+  pointer-events: auto;
+}
+.sideCard {
+  position: absolute;
+  top: 50%;
+  left: 4%;
+  width: min(27%, 380px);
+  min-width: 250px;
+  padding: clamp(18px, 2vw, 28px);
+  translate: 0 -50%;
+}
+.agents[data-on] .sideCard {
+  pointer-events: auto;
+}
+.board {
+  position: absolute;
+  top: 50%;
+  right: 3%;
+  left: max(34%, 300px);
+  container-type: inline-size;
+  translate: 0 -50%;
+}
+.board > div {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+/*
+ * Her office: her screen fills the empty wall beside her and the words sit
+ * above her monitor. On a tall screen they stack instead (see below).
+ */
+.column {
+  display: contents;
+}
+.words {
+  position: absolute;
+  top: 5%;
+  left: 35.5%;
+  display: grid;
+  width: min(26%, 390px);
+}
+.words > article {
+  position: relative;
+  grid-area: 1 / 1;
+  align-self: start;
+  padding: clamp(14px, 1.5vw, 22px);
+}
+.words h2 {
+  font-size: clamp(26px, 2.5vw, 40px);
+}
+/* The last card stays where it is while the view pulls back behind it. */
+.closing {
+  top: 5%;
+  left: 35.5%;
+  z-index: 5;
+  width: min(26%, 390px);
+  padding: clamp(14px, 1.5vw, 22px);
+}
+.closing h2 {
+  font-size: clamp(26px, 2.5vw, 40px);
+}
+
+/* ---------- Her screen ---------- */
+.screen {
+  position: absolute;
+  top: 5%;
+  bottom: 5%;
+  left: 3.5%;
+  display: flex;
+  flex-direction: column;
+  width: min(30%, 440px);
+  min-width: 250px;
+  overflow: hidden;
+  border: 1px solid #10161499;
+  border-radius: 10px;
+  background: #f3f1ea;
+  box-shadow:
+    0 30px 70px -30px #000c,
+    0 0 0 1px #ffffff14 inset;
+  opacity: 0;
+  transform: translate3d(8%, 3%, 0) scale(0.72);
+  transform-origin: 100% 55%;
+  transition:
+    transform 0.3s ease,
+    opacity 0.25s ease;
+}
+.screen[data-on] {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 0.7s cubic-bezier(0.2, 1.2, 0.3, 1),
+    opacity 0.3s ease;
+}
+.screenBar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #1b201e1f;
+  background: #e9e6dc;
+  color: var(--soft);
+  font-family: var(--font-geist-mono), Consolas, monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.screenBar i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #1b201e33;
+}
+.screenBar span {
+  margin-left: 6px;
+}
+.screenBar b {
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--hot);
+  color: #fff;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.applicant {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #1b201e1f;
+}
+.applicant > span {
+  min-width: 0;
+  margin-right: auto;
+}
+.applicant strong,
+.applicant small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.applicant strong {
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.applicant small {
+  color: var(--soft);
+  font-size: 11px;
+}
+.pass,
+.select {
+  flex: none;
+  padding: 7px 11px;
+  border: 1px solid #1b201e33;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+}
+.pass {
+  color: var(--soft);
+}
+.select {
+  border-color: var(--ok);
+  background: var(--ok);
+  color: #fff;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.3s ease;
+}
+.screen[data-chosen] .select {
+  box-shadow: 0 0 0 4px #2e7d5240;
+  transform: scale(0.96);
+}
+.screen[data-chosen] .pass {
+  opacity: 0.4;
+}
+/* Where the page sits on her screen. The engine reads this box. */
+.dock {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 12px;
+}
+/* The moment she chooses, her screen takes a small knock. */
+.story[data-hit] .screen {
+  animation: thump 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes thump {
+  12% {
+    transform: translate3d(0, 5px, 0) scale(0.992);
+  }
+  40% {
+    transform: translate3d(0, -2px, 0);
+  }
+}
+/* Her monitor lights up when the page arrives. */
+.glow {
+  position: absolute;
+  left: 34%;
+  top: 28%;
+  width: 22%;
+  height: 46%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #dff3ffb8, transparent);
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- What travels: the page, the envelope ---------- */
+.actors {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+/* The page keeps its own look; here it only loses its old resting place. */
+.actors .page {
+  font-size: 12px;
+  transform: none;
+  visibility: hidden;
+}
+.actors .shadow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 16em;
+  height: 22.5263em;
+  border-radius: 0.3em;
+  background: #2a1b0c;
+  opacity: 0;
+  filter: blur(14px);
+}
+/* Mirrored: the printer's body, 2180/872 in the picture and 572 wide. */
+.printer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 572px;
+  height: auto;
+  transform-origin: 0 0;
+  opacity: 0;
+}
+
+/*
+ * The envelope is two layers with the page between them: the back, and the
+ * pocket with its flap. 1em is a twenty-fourth of its width.
+ */
+.envBack,
+.envFront {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 24em;
+  height: 11.6em;
+  font-size: 10px;
+  opacity: 0;
+  transform-style: preserve-3d;
+}
+.envBack {
+  border-radius: 0.35em;
+  background: linear-gradient(180deg, #d9c8a6, #e8dbc0 60%);
+  box-shadow: 0 1.4em 2.6em -1.2em #2a1b0cc7;
+}
+/* The inside of the flap, seen while it stands open. */
+.envBack::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: 6.4em;
+  background: #decdaa;
+  clip-path: polygon(0 100%, 50% 0, 100% 100%);
+  opacity: var(--open, 0);
+}
+.envPocket {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.35em;
+  background:
+    linear-gradient(26deg, transparent 49.6%, #c9b68f55 50%, transparent 50.6%) 0 100% / 50% 62% no-repeat,
+    linear-gradient(-26deg, transparent 49.6%, #c9b68f55 50%, transparent 50.6%) 100% 100% / 50% 62% no-repeat,
+    linear-gradient(175deg, #f8efdb, #eadcc0);
+  clip-path: polygon(0 0, 50% 46%, 100% 0, 100% 100%, 0 100%);
+}
+.envFlap {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 6.4em;
+  background: linear-gradient(180deg, #f4e9d2, #e6d7b8);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  filter: drop-shadow(0 0.15em 0.2em #2a1b0c40);
+  transform-origin: 50% 0;
+  transform: rotateX(var(--flap, 0deg));
+  backface-visibility: hidden;
+}
+.envSeal {
+  position: absolute;
+  top: 4.75em;
+  left: 50%;
+  display: grid;
+  width: 3.3em;
+  height: 3.3em;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #f07a52, #d2502b 70%);
+  box-shadow:
+    0 0.25em 0.5em -0.1em #6a1f08a6,
+    0 0 0 0.16em #c2431f inset;
+  color: #fff3e6;
+  opacity: var(--seal, 0);
+  transform: translate(-50%, 0) scale(calc(1.6 - var(--seal, 0) * 0.6));
+}
+.envSeal i {
+  font: 600 1.8em/1 Georgia, "Times New Roman", serif;
+  letter-spacing: -0.06em;
+}
+.envTo {
+  position: absolute;
+  right: 1.6em;
+  bottom: 1.2em;
+  color: #4b3d2a;
+  font: 500 1.05em/1.35 var(--font-geist-mono), Consolas, monospace;
+  letter-spacing: 0.1em;
+  text-align: right;
+  text-transform: uppercase;
+  opacity: var(--seal, 0);
+}
+.envTo b {
+  display: block;
+  font: 400 2.1em/1 var(--serif);
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+
+/* Her pointer on the screen. */
+.cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 18px;
+  height: 18px;
+  opacity: 0;
+  filter: drop-shadow(0 2px 2px #0006);
+}
+.cursor::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border: 2px solid var(--ok);
+  border-radius: 50%;
+  opacity: 0;
+}
+.cursor[data-click]::after {
+  animation: click 0.6s ease-out;
+}
+@keyframes click {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+/* The dotted line the page has travelled, drawn in the closing wide view. */
+.route {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  overflow: visible;
+  pointer-events: none;
+  opacity: 0;
+}
+.route path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* What is drawn so far. The engine winds this out along the line. */
+.route [data-j="route-mask"] {
+  stroke: #fff;
+  stroke-width: 60;
+}
+/* A pale bed under the dots, so they read on wood, plaster and paper alike. */
+.routeBed {
+  stroke: #fff6e6;
+  stroke-width: 26;
+  opacity: 0.62;
+}
+/* Sizes are in row pixels: the closing view shows the row at about a third. */
+.routeDots {
+  stroke: #d65330;
+  stroke-width: 12;
+  stroke-dasharray: 0.1 36;
+  animation: travel 1.3s linear infinite paused;
+}
+.story[data-phase="wide"] .routeDots {
+  animation-play-state: running;
+}
+@keyframes travel {
+  to {
+    stroke-dashoffset: -36.1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .routeDots {
+    animation: none;
+  }
+}
+
+/* ---------- Reading-order version ---------- */
+.stillOffice {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  aspect-ratio: 16 / 10;
+  box-shadow: 0 30px 60px -34px #2a1b0cc7;
+}
+.stillOffice img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 50%;
+}
+.stillOffice .stillScreen {
+  position: absolute;
+  top: 6%;
+  bottom: 6%;
+  left: 4%;
+  width: 34%;
+  min-width: 0;
+  opacity: 1;
+  transform: none;
+}
+.stillScreen .dock {
+  container-type: size;
+}
+.stillScreen .dock > div {
+  --wipe: 1;
+  --read: 3;
+  --stamp: 1;
+  top: 0;
+  left: 50%;
+  font-size: calc(100cqh / 22.5263);
+  transform: translateX(-50%);
+  visibility: visible;
+}
+
+/* ---------- Tall screens: copy above, picture below ---------- */
+@media (max-aspect-ratio: 1/1) {
+  .sceneDesk .view {
+    top: auto;
+    height: 54%;
+  }
+  .sceneDesk .shot {
+    --fx: 0.97;
+  }
+  .wash {
+    display: none;
+  }
+  /* Here the words are above the picture, not beside him. */
+  .story:not([data-live]) .stage .scene .hero.hero,
+  .hero {
+    top: 20px;
+    right: 5%;
+    left: 5%;
+    display: block;
+    width: auto;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: clamp(34px, 10.4vw, 60px);
+  }
+  .hero .heroLede {
+    max-width: 480px;
+  }
+  .step {
+    top: 26px;
+    right: 5%;
+    left: 5%;
+    width: auto;
+    color: var(--ink);
+    font-size: clamp(38px, 12vw, 84px);
+    text-shadow: none;
+  }
+  .aloft {
+    top: 30%;
+  }
+  .sideCard {
+    top: 14px;
+    right: 4%;
+    left: 4%;
+    width: auto;
+    translate: none;
+  }
+  .board {
+    top: auto;
+    right: 4%;
+    bottom: 14px;
+    left: 4%;
+    translate: none;
+  }
+  .sceneOffice .view {
+    top: auto;
+    height: 36%;
+  }
+  .sceneOffice .shot {
+    --fx: 0.66;
+  }
+  /* Her screen takes the top; the words sit over the foot of the picture. */
+  .screen {
+    top: 12px;
+    right: 4%;
+    bottom: calc(36% + 10px);
+    left: 4%;
+    width: auto;
+    min-width: 0;
+  }
+  .words {
+    top: auto;
+    right: 4%;
+    bottom: 12px;
+    left: 4%;
+    width: auto;
+  }
+  .words > article {
+    align-self: end;
+    padding: 12px 14px;
+  }
+  .words h2,
+  .closing h2 {
+    margin: 6px 0 4px;
+    font-size: clamp(24px, 6.4vw, 34px);
+  }
+  .closing {
+    top: auto;
+    right: 4%;
+    bottom: 12px;
+    left: 4%;
+    width: auto;
+    padding: 12px 14px;
+  }
+  .stillOffice {
+    aspect-ratio: 4 / 5;
+  }
+  .stillOffice img {
+    object-position: 70% 50%;
+  }
+  .stillOffice .stillScreen {
+    position: absolute;
+    top: 4%;
+    bottom: 44%;
+    left: 5%;
+    flex: none;
+    width: 60%;
+  }
+}
+/*
+ * Wide stages: the sorting room is as wide as the stage and stands on its
+ * bottom edge. The page hangs on the empty wall on the left; the lead agent
+ * and the five cards run along the top right, each card above its own desk,
+ * with a dotted line dropping from the card to the desk's lamp.
+ */
+@media (min-aspect-ratio: 6/5) and (min-width: 1040px) {
+  .sceneTayo {
+    /* Where the row of cards starts, under the lead agent. */
+    --row-top: calc(5cqh + 70px);
+  }
+  .room,
+  .lights {
+    inset: auto 0 0;
+    aspect-ratio: 2752 / 1536;
+  }
+  /* A stage taller than the picture shows plain ceiling above it. */
+  .room {
+    -webkit-mask-image: linear-gradient(#0000, #000 10%);
+    mask-image: linear-gradient(#0000, #000 10%);
+  }
+  .room > img {
+    object-fit: fill;
+  }
+  .station {
+    display: block;
+  }
+  .sideCard {
+    top: 5%;
+    left: 4%;
+    width: min(25cqw, 360px);
+    min-width: 0;
+    padding: clamp(14px, 1.5cqw, 22px);
+    translate: none;
+  }
+  .sideCard h2 {
+    margin: 8px 0 6px;
+    font-size: clamp(26px, 2.5cqw, 40px);
+  }
+  /* What is happening is said on the rail of the belt instead. */
+  .sideCard [data-j="status"],
+  .sideCard .more {
+    display: none;
+  }
+  .caption {
+    position: absolute;
+    bottom: calc(var(--ph) * 0.03);
+    left: 50%;
+    display: block;
+    margin: 0;
+    padding: 7px 13px;
+    border: 1px solid #fff3df40;
+    border-radius: 4px;
+    background: #24160bd9;
+    color: #fff3df;
+    font:
+      500 10.5px/1.3 var(--font-geist-mono),
+      Consolas,
+      monospace;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    translate: -50% 0;
+  }
+  .board {
+    inset: 0;
+    translate: none;
+    /* The page is as tall as the wall allows. */
+    --page-w: min(20.5cqw, 34cqh);
+    --note-w: min(11.6cqw, 196px);
+  }
+  .board > div {
+    position: static;
+    display: block;
+    max-width: none;
+    margin: 0;
+  }
+  .board [data-j="hub"] {
+    position: absolute;
+    top: 5%;
+    left: var(--d3);
+    width: min(28cqw, 340px);
+    translate: -50% 0;
+  }
+  .board [data-j="agents"] {
+    position: absolute;
+    top: var(--row-top);
+    /* Five equal columns whose middles are the five desks. */
+    right: calc(100% - var(--d5) - (var(--d2) - var(--d1)) / 2 + 5px);
+    left: calc(var(--d1) - (var(--d2) - var(--d1)) / 2 + 5px);
+    width: auto;
+    margin: 0;
+  }
+  /* The run that used to join the five to the page is not needed here. */
+  .board [data-j="agents"]::after,
+  .board [data-j="agent"]::after,
+  .board [data-j="bench"]::before {
+    display: none;
+  }
+  .board [data-j="bench"] {
+    position: static;
+    height: 0;
+  }
+  .board [data-j="bench"] > i {
+    display: none;
+  }
+  .board [data-j="slot"] {
+    top: calc(5% + clamp(150px, 22cqh, 205px));
+    left: 6%;
+    width: var(--page-w);
+    height: calc(var(--page-w) * 1.40789);
+    translate: none;
+  }
+  /* What each agent leaves is pinned under its own card. */
+  .board [data-j="art"] {
+    top: calc(var(--row-top) + 168px);
+    right: auto;
+    bottom: auto;
+    width: var(--note-w);
+  }
+  .board [data-j="art"][data-art="0"] {
+    left: calc(var(--d1) - var(--note-w) / 2);
+  }
+  .board [data-j="art"][data-art="2"] {
+    left: calc(var(--d3) - var(--note-w) / 2);
+  }
+  .board [data-j="art"][data-art="3"] {
+    left: calc(var(--d4) - var(--note-w) / 2);
+  }
+  /* The last one leans in, so it stays on the stage. */
+  .board [data-j="art"][data-art="4"] {
+    left: min(calc(var(--d5) - var(--note-w) / 2), calc(100% - var(--note-w) - 14px));
+  }
+  .drops {
+    position: absolute;
+    inset: 0;
+    display: block;
+    pointer-events: none;
+  }
+  /* Each line runs from under a card to the lamp on that agent's desk,
+     straight down where the two line up and on a slant where they do not. */
+  .drops i {
+    --across: calc((var(--to) - var(--from)) * 1cqw);
+    --down: calc(
+      100cqh - var(--ph) * (1 - var(--lamp)) - var(--row-top) - 40px
+    );
+    position: absolute;
+    top: calc(var(--row-top) + 40px);
+    left: calc(var(--from) * 1%);
+    width: 3px;
+    height: hypot(var(--across), var(--down));
+    background: radial-gradient(circle, #fff3d6 0 1.3px, transparent 1.6px) 0 0 / 3px
+      10px repeat-y;
+    opacity: 0.28;
+    transform-origin: 50% 0;
+    translate: -50% 0;
+    rotate: calc(-1 * atan2(var(--across), var(--down)));
+    transition: opacity 0.4s ease;
+  }
+  .drops i[data-station="research"] {
+    --from: var(--c1);
+    --to: var(--k1);
+  }
+  .drops i[data-station="resume"] {
+    --from: var(--c2);
+    --to: var(--k2);
+  }
+  .drops i[data-station="outreach"] {
+    --from: var(--c3);
+    --to: var(--k3);
+  }
+  .drops i[data-station="scheduler"] {
+    --from: var(--c4);
+    --to: var(--k4);
+  }
+  .drops i[data-station="prep"] {
+    --from: var(--c5);
+    --to: var(--k5);
+  }
+  .drops i[data-state="done"] {
+    opacity: 0.6;
+  }
+  /* Work runs down the line while its agent is busy. */
+  .drops i[data-state="active"],
+  .story[data-peek="research"] .drops i[data-station="research"],
+  .story[data-peek="resume"] .drops i[data-station="resume"],
+  .story[data-peek="outreach"] .drops i[data-station="outreach"],
+  .story[data-peek="scheduler"] .drops i[data-station="scheduler"],
+  .story[data-peek="prep"] .drops i[data-station="prep"] {
+    opacity: 1;
+    animation: drip 0.5s linear infinite;
+  }
+  @keyframes drip {
+    to {
+      background-position: 0 10px;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .leaves {
+    animation: none;
+  }
+}

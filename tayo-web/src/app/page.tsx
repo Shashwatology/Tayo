@@ -8,18 +8,18 @@ import {
 } from "@/components/editorial/Interactions";
 import styles from "@/components/editorial/home.module.css";
 import { AgentsDetail } from "@/components/journey/AgentsDetail";
-import { Journey } from "@/components/journey/Journey";
+import { Story } from "@/components/journey/Story";
 import { SmoothScroll } from "@/components/journey/SmoothScroll";
 
 export const metadata: Metadata = {
   title: "Tayo — Your résumé has a long way to travel",
   description:
-    "Follow one résumé from a student’s hand, through five Tayo agents, to the hiring desk. Find roles, rebuild your résumé from real work, approve every email and prepare for the interview.",
+    "Follow one résumé from a student’s desk, through five Tayo agents, to the hiring manager’s screen. Find roles, rebuild your résumé from real work, approve every email and prepare for the interview.",
   openGraph: {
     title: "Tayo — Your résumé has a long way to travel",
     description:
       "A career studio for students and early talent, with five agents that show their sources and wait for your approval.",
-    images: ["/landing/journey/og.jpg"],
+    images: ["/landing/story/og.jpg"],
   },
 };
 
@@ -61,7 +61,7 @@ export default function Home() {
         </div>
       </div>
 
-      <Journey />
+      <Story />
 
       <div className={styles.shell}>
         <AgentsDetail />

@@ -6,7 +6,6 @@ import {
   ArrowRight,
   Check,
   ChevronRight,
-  CirclePlay,
   FileText,
   Layers,
   ListChecks,
@@ -63,66 +62,6 @@ export function MobileMenu() {
         </nav>
       )}
     </div>
-  );
-}
-
-export function FilmButton() {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const video = useRef<HTMLVideoElement>(null);
-  const titleId = useId();
-  return (
-    <>
-      <button
-        className={styles.watch}
-        onClick={() => {
-          dialog.current?.showModal();
-          video.current?.play().catch(() => {});
-        }}
-      >
-        <CirclePlay size={20} strokeWidth={1.5} /> Watch film
-      </button>
-      <dialog
-        className={styles.film}
-        data-lenis-prevent=""
-        ref={dialog}
-        aria-labelledby={titleId}
-        onClose={() => video.current?.pause()}
-        onClick={(e) => {
-          if (e.target === dialog.current) dialog.current?.close();
-        }}
-      >
-        <div className={styles.filmHead}>
-          <h2 id={titleId}>Inside Tayo</h2>
-          <button
-            aria-label="Close film"
-            onClick={() => dialog.current?.close()}
-          >
-            <X size={19} />
-          </button>
-        </div>
-        <video
-          ref={video}
-          controls
-          playsInline
-          preload="none"
-          poster="/editorial/film-poster.jpg"
-          width="1280"
-          height="720"
-        >
-          <source src="/editorial/inside-tayo.mp4" type="video/mp4" />
-          <track
-            kind="captions"
-            srcLang="en"
-            label="English"
-            src="/editorial/inside-tayo.vtt"
-          />
-        </video>
-        <p>
-          Silent product film. A résumé becomes a career map, a tailored
-          application and an interview plan.
-        </p>
-      </dialog>
-    </>
   );
 }
 
