@@ -34,7 +34,14 @@ try {
   );
   const buffer = await sheet.pdf();
   await sheet.close();
+  // These journeys run where sign-in is not configured: the studio has to stay open and say so.
+  await page.goto(base + "/login");
+  await page.getByRole("link", { name: "Continue on this device" }).click();
+  await page.waitForURL("**/studio");
   await page.goto(base + "/studio");
+  await page
+    .getByText(/Sign-in is (not|only partly) set up on this deployment/)
+    .waitFor();
   await page.getByLabel("Your name").fill("Test Candidate");
   await page.getByLabel("Target role").fill("Software Engineer");
   await page.getByLabel("Choose a résumé file").setInputFiles({
@@ -194,7 +201,7 @@ try {
   assert.ok(await fallback.getByRole("button",{name:"Download guide",exact:true}).isEnabled());
   await fallback.close();
   console.log(
-    "Studio checks passed for PDF import, tracking, document and video exports, video fallback, exit preparation, persistence, mobile layout and assisted autofill.",
+    "Studio checks passed for the open studio without sign-in configuration, PDF import, tracking, document and video exports, video fallback, exit preparation, persistence, mobile layout and assisted autofill.",
   );
 } finally {
   await browser.close();

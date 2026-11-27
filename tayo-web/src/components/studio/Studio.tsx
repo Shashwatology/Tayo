@@ -13,7 +13,14 @@ import {
   ShieldCheck,
   SlidersHorizontal,
 } from "lucide-react";
-import { useTayoAccount } from "@/lib/account/client";
+import {
+  accountSignOut,
+  endSession,
+  firebaseReady,
+  friendlyAccountError,
+  useTayoAccount,
+} from "@/lib/account/client";
+import { loginPath } from "@/lib/account/gate";
 import {
   CloudWorkspace,
   GuestImportNotice,
@@ -103,7 +110,8 @@ function readDevice(key: string) {
   }
   return data;
 }
-function WorkspaceScreen({ scope }: { scope: string }) {
+type ScreenProps = { scope: string; gated: boolean; signedInAs: string | null };
+function WorkspaceScreen({ scope, gated, signedInAs }: ScreenProps) {
   const key = "tayo.studio.v1." + scope;
   const [initial] = useState(() => readDevice(key));
   const [work, setWork] = useState<Workspace>(initial.work);
@@ -117,6 +125,16 @@ function WorkspaceScreen({ scope }: { scope: string }) {
   const [remember, setRemember] = useState(initial.remember);
   const [message, setMessage] = useState(initial.message);
   const [discard, setDiscard] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  async function signOutHere() {
+    setLeaving(true);
+    try {
+      await accountSignOut();
+    } catch (error) {
+      setMessage(friendlyAccountError(error));
+      setLeaving(false);
+    }
+  }
   useEffect(() => {
     if (!remember) return;
     try {
@@ -251,6 +269,12 @@ function WorkspaceScreen({ scope }: { scope: string }) {
           </div>
         </aside>
         <main className="stu-main">
+          {!gated && (
+            <p className="stu-setup" role="note">
+              Sign-in is {firebaseReady ? "only partly" : "not"} set up on this
+              deployment, so the studio opens without asking for an account.
+            </p>
+          )}
           <GuestImportNotice
             key={scope}
             uid={scope}
@@ -321,6 +345,26 @@ function WorkspaceScreen({ scope }: { scope: string }) {
               {tab === "offers" && <Offers candidate={work.name} />}
               {tab === "account" && (
                 <>
+                  {signedInAs !== null && (
+                    <section className="stu-panel">
+                      <h2>Account</h2>
+                      <p>
+                        Signed in{signedInAs && " as " + signedInAs}.{" "}
+                        {remember
+                          ? "The copy remembered on this device stays here when you sign out."
+                          : "This workspace is not remembered on this device, so signing out clears it."}
+                      </p>
+                      <div className="stu-actions">
+                        <button
+                          className="stu-outline"
+                          disabled={leaving}
+                          onClick={signOutHere}
+                        >
+                          Sign out
+                        </button>
+                      </div>
+                    </section>
+                  )}
                   <section className="stu-panel">
                     <h2>Device storage</h2>
                     <p>
@@ -401,19 +445,53 @@ function WorkspaceScreen({ scope }: { scope: string }) {
     </div>
   );
 }
-export default function Studio() {
+/** `account` is the uid behind the verified server session, or null where this deployment does not require sign-in. */
+export default function Studio({ account }: { account: string | null }) {
   const { user, loading } = useTayoAccount();
   const browser = useSyncExternalStore(
     subscribeToBrowser,
     () => true,
     () => false,
   );
-  if (loading || !browser)
+  const gated = account !== null;
+  const signedOut = gated && browser && !loading && user?.uid !== account;
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    if (!signedOut) return;
+    let current = true;
+    // The server session ends first, so the sign-in page does not send this browser straight back.
+    endSession().then(
+      () => {
+        if (current)
+          window.location.replace(
+            loginPath(window.location.pathname + window.location.search),
+          );
+      },
+      () => {
+        if (current) setStuck(true);
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [signedOut]);
+  if (loading || !browser || signedOut)
     return (
       <main className="stu stu-wait" role="status">
-        Opening candidate studio…
+        {stuck
+          ? "Tayo could not close your session. Check your connection and reload this page."
+          : signedOut
+            ? "Taking you to sign in…"
+            : "Opening candidate studio…"}
       </main>
     );
   const scope = user?.uid ?? "guest";
-  return <WorkspaceScreen key={scope} scope={scope} />;
+  return (
+    <WorkspaceScreen
+      key={scope}
+      scope={scope}
+      gated={gated}
+      signedInAs={user ? user.email || user.displayName || "" : null}
+    />
+  );
 }

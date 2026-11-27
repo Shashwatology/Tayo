@@ -1,4 +1,5 @@
 import "server-only";
+import { adminCredentials } from "./gate";
 
 export class AccountError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
@@ -12,9 +13,7 @@ async function adminApp() {
   if (!projectId) throw new AccountError(503, "Cloud accounts are awaiting activation.");
   const email = process.env.FIREBASE_CLIENT_EMAIL;
   const key = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
-  if ((!email || !key) && !process.env.GOOGLE_APPLICATION_CREDENTIALS && !process.env.K_SERVICE) {
-    throw new AccountError(503, "Cloud accounts are awaiting server credentials.");
-  }
+  if (!adminCredentials(process.env)) throw new AccountError(503, "Cloud accounts are awaiting server credentials.");
   return initializeApp({
     projectId,
     credential: email && key ? cert({ projectId, clientEmail: email, privateKey: key }) : applicationDefault(),
@@ -27,12 +26,21 @@ export async function adminStore() {
   return getFirestore(app);
 }
 
-export async function requireAccount(request: Request) {
-  const token = /^Bearer ([^\s]+)$/.exec(request.headers.get("authorization") || "")?.[1];
-  if (!token) throw new AccountError(401, "Sign in to continue.");
+export async function adminAuth() {
   const app = await adminApp();
   const { getAuth } = await import("firebase-admin/auth");
-  const auth = getAuth(app);
+  return getAuth(app);
+}
+
+export function bearerToken(request: Request) {
+  const token = /^Bearer ([^\s]+)$/.exec(request.headers.get("authorization") || "")?.[1];
+  if (!token) throw new AccountError(401, "Sign in to continue.");
+  return token;
+}
+
+export async function requireAccount(request: Request) {
+  const token = bearerToken(request);
+  const auth = await adminAuth();
   try {
     return await auth.verifyIdToken(token, true);
   } catch {
