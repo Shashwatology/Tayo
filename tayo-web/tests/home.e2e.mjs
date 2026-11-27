@@ -175,11 +175,37 @@ try {
         .evaluate((node, key) => Number(node.style.getPropertyValue(key)), name);
     const shown = (chapter) =>
       stage.locator('[data-ch="' + chapter + '"]').getAttribute("data-on");
+    // How far a cut-out arm has turned about its joint, in degrees.
+    const turned = (name) =>
+      stage.locator('[data-j="' + name + '"]').evaluate((node) => {
+        const found = /rotate\((-?[\d.]+)deg\)/.exec(node.style.transform);
+        return found ? Number(found[1]) : NaN;
+      });
+    // Joints ease into place: wait until the angle is above, below or within a value.
+    const settles = (name, how, value) =>
+      page.waitForFunction(
+        ([selector, mode, limit]) => {
+          const node = document.querySelector(selector);
+          const found = /rotate\((-?[\d.]+)deg\)/.exec(node?.style.transform ?? "");
+          if (!found) return false;
+          const angle = Number(found[1]);
+          if (mode === "above") return angle > limit;
+          if (mode === "below") return angle < limit;
+          return Math.abs(angle) < limit;
+        },
+        ['[data-j="' + name + '"]', how, value],
+      );
 
     // The student holds the page he started with.
     assert.equal(await sheetValue("--wipe"), 0);
     assert.equal(await sheetValue("--stamp"), 0);
     assert.equal(await shown("hero"), "");
+
+    // His arm is a moving part, at rest while he holds the page out.
+    await page.waitForFunction(() =>
+      document.querySelector('[data-j="limbs-boy"]')?.hasAttribute("data-on"),
+    );
+    assert(Math.abs(await turned("arm-student")) < 4);
 
     // He is not a picture: a click gets a small gesture and a thought.
     const thought = stage.locator('[data-j="say-boy"]');
@@ -194,6 +220,8 @@ try {
 
     // On the agents' wall the five light in order and leave their work beside the page.
     await goTo(0.3, "agents");
+    // By now he has let go and lowered his arm.
+    await settles("arm-student", "above", 25);
     assert.equal(await shown("agents"), "");
     assert.equal(await state("agent", 0), "active");
     assert.equal(await state("agent", 4), "idle");
@@ -208,9 +236,22 @@ try {
     assert.equal(await state("art", 3), "on");
     assert.equal(await sheetValue("--wipe"), 1);
 
-    // It lands on the desk, is picked up, read and stamped.
+    // It lands on the desk. She reaches down for it, pinches it, and brings it up.
     await goTo(0.73, "desk");
+    await page.waitForFunction(() =>
+      document.querySelector('[data-j="limbs-reader"]')?.hasAttribute("data-on"),
+    );
+    assert((await turned("arm-hr")) > -25);
+    await goTo(0.774, "pickup");
+    await settles("arm-hr", "below", -55);
+    // On the desk the page is still lying flat.
+    assert(
+      await stage
+        .locator('[data-j="sheet"]')
+        .evaluate((node) => /rotateX\((6|7)\d/.test(node.style.transform)),
+    );
     await goTo(0.86, "read");
+    await settles("arm-hr", "within", 8);
     assert.equal(
       await stage
         .locator('[data-j="thumb-hr"]')

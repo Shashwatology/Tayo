@@ -167,6 +167,72 @@ export function Journey() {
                 data-j="puppet-reader"
                 aria-hidden="true"
               />
+              {/*
+                Each arm again as moving parts: a plate of clean wall over the
+                arm in the picture, then the arm itself, jointed.
+              */}
+              <div className={s.limbs} data-j="limbs-boy" aria-hidden="true">
+                <Image
+                  className={s.plateStudent}
+                  src="/landing/journey/plate-student.webp"
+                  width={350}
+                  height={118}
+                  alt=""
+                  loading="eager"
+                  unoptimized
+                />
+                <div className={s.armStudent} data-j="arm-student">
+                  <Image
+                    className={s.forearmStudent}
+                    data-j="forearm-student"
+                    src="/landing/journey/forearm-student.webp"
+                    width={228}
+                    height={66}
+                    alt=""
+                    loading="eager"
+                    unoptimized
+                  />
+                  <Image
+                    className={s.upperStudent}
+                    src="/landing/journey/upperarm-student.webp"
+                    width={192}
+                    height={108}
+                    alt=""
+                    loading="eager"
+                    unoptimized
+                  />
+                </div>
+              </div>
+              <div className={s.limbs} data-j="limbs-reader" aria-hidden="true">
+                <Image
+                  className={s.plateReader}
+                  src="/landing/journey/plate-hr.webp"
+                  width={338}
+                  height={232}
+                  alt=""
+                  unoptimized
+                />
+                <i className={s.reachShadow} data-j="reach-shadow" />
+                <div className={s.armReader} data-j="arm-hr">
+                  <Image
+                    className={s.forearmReader}
+                    src="/landing/journey/forearm-hr.webp"
+                    width={224}
+                    height={172}
+                    alt=""
+                    unoptimized
+                  />
+                  <Image
+                    className={s.handReader}
+                    data-j="hand-hr"
+                    src="/landing/journey/hand-hr.webp"
+                    width={170}
+                    height={100}
+                    alt=""
+                    unoptimized
+                  />
+                </div>
+              </div>
               <i className={s.light} aria-hidden="true" />
               <svg
                 className={s.trail}
@@ -283,17 +349,18 @@ export function Journey() {
                 className={s.thumbStudent}
                 data-j="thumb-student"
                 src="/landing/journey/thumb-student.webp"
-                width={248}
-                height={152}
+                width={74}
+                height={36}
                 alt=""
+                loading="eager"
                 unoptimized
               />
               <Image
                 className={s.thumbReader}
                 data-j="thumb-hr"
                 src="/landing/journey/thumb-hr.webp"
-                width={344}
-                height={232}
+                width={76}
+                height={46}
                 alt=""
                 unoptimized
               />
@@ -371,8 +438,8 @@ export function Journey() {
               <Image
                 className={s.thumbReader}
                 src="/landing/journey/thumb-hr.webp"
-                width={344}
-                height={232}
+                width={76}
+                height={46}
                 alt=""
                 unoptimized
               />

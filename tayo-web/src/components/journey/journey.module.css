@@ -106,6 +106,89 @@
   width: 40.0391cqw;
   height: 29.2969cqw;
 }
+/*
+ * Mirrored: each arm again as moving parts. A plate of clean wall covers the
+ * arm in the picture and the arm, cut into parts, turns about its joints on
+ * top of it. Boxes and joints are in artwork pixels (1 px = 0.097656cqw):
+ *   student  plate 247/217 (175 wide) · arm box 226/218 (193 × 54), shoulder 248/241
+ *            upper arm 226/218 (96 wide) · forearm 305/234 (114 wide), elbow 318/252
+ *   reader   plate 545/1196 (169 wide) · arm box 549/1199 (169 × 109), elbow 697/1285
+ *            forearm 606/1222 (112 wide) · hand 549/1199 (85 wide), wrist 620/1236
+ * The same joints are in engine.ts. Hidden until every part has loaded, and
+ * always in the reading-order version, where the picture is left as it is.
+ */
+.limbs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+.limbs[data-on] {
+  visibility: visible;
+}
+.world .limbs img {
+  position: absolute;
+  height: auto;
+}
+.world .limbs .plateStudent {
+  left: 24.1211cqw;
+  top: 21.1914cqw;
+  width: 17.0898cqw;
+}
+.armStudent {
+  position: absolute;
+  left: 22.0703cqw;
+  top: 21.2891cqw;
+  width: 18.8477cqw;
+  height: 5.2734cqw;
+  transform-origin: 2.1484cqw 2.2461cqw;
+}
+.world .limbs .upperStudent {
+  left: 0;
+  top: 0;
+  width: 9.375cqw;
+}
+.world .limbs .forearmStudent {
+  left: 7.7148cqw;
+  top: 1.5625cqw;
+  width: 11.1328cqw;
+  transform-origin: 1.2695cqw 1.7578cqw;
+}
+.world .limbs .plateReader {
+  left: 53.2227cqw;
+  top: 116.7969cqw;
+  width: 16.5039cqw;
+}
+.armReader {
+  position: absolute;
+  left: 53.6133cqw;
+  top: 117.0898cqw;
+  width: 16.5039cqw;
+  height: 10.6445cqw;
+  transform-origin: 14.4531cqw 8.3984cqw;
+}
+.world .limbs .forearmReader {
+  left: 5.5664cqw;
+  top: 2.2461cqw;
+  width: 10.9375cqw;
+}
+.world .limbs .handReader {
+  left: 0;
+  top: 0;
+  width: 8.3008cqw;
+  transform-origin: 6.9336cqw 3.6133cqw;
+}
+/* Where her hand comes down on the desk. */
+.reachShadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 7.4cqw;
+  height: 1.5cqw;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #2a140799, transparent);
+  opacity: 0;
+}
 /* Leaf-light that drifts very slowly across the walls. */
 .light {
   position: absolute;
@@ -510,7 +593,7 @@
   height: 0;
 }
 /*
- * Mirrored: thumb cut-outs at 358/230 (62 wide) and 544/1194 (86 wide). They
+ * Mirrored: thumb cut-outs at 367/234 (37 wide) and 575/1199 (38 wide). They
  * sit in front of the sheet, with a little shadow, so it reads as pinched.
  */
 .thumbStudent,
@@ -521,14 +604,14 @@
   filter: drop-shadow(0.04cqw 0.1cqw 0.09cqw #2a1b0c8c);
 }
 .thumbStudent {
-  left: 34.9609cqw;
-  top: 22.4609cqw;
-  width: 6.0547cqw;
+  left: 35.8398cqw;
+  top: 22.8516cqw;
+  width: 3.6133cqw;
 }
 .thumbReader {
-  left: 53.125cqw;
-  top: 116.6016cqw;
-  width: 8.3984cqw;
+  left: 56.1523cqw;
+  top: 117.0898cqw;
+  width: 3.7109cqw;
   opacity: 0;
 }
 .still .thumbReader {
