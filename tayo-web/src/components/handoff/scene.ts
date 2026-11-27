@@ -197,7 +197,7 @@ export function createScene(canvas: HTMLCanvasElement, photos: Images) {
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     const student = photoFrame(w, h, 0.295),
       wide = photoFrame(w, h, 0.555),
-      reader = photoFrame(w, h, 0.579),
+      reader = photoFrame(w, h, mix(0.508, 0.579, ramp(w / h, 0.95, 1.3))),
       top = photoFrame(w, h, 0.52);
     const intake = intakeFrame(w, h);
     const input = ramp(p, 0.152, 0.206),
