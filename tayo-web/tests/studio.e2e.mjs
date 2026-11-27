@@ -93,9 +93,20 @@ try {
   };
   assert.match(await file("Export reminder"), /DTSTART;VALUE=DATE:20261201/);
   assert.match(await file("Download ATS text résumé"), /TypeScript/);
-  // Claude is optional. Signed out, its actions are off and the standard drafts stay.
-  const claudeOff = async (name) =>
-    assert.ok(await page.getByRole("button", { name }).isDisabled(), name);
+  // Claude is optional and needs the sign-in this deployment lacks: its actions are off, say why, and the standard drafts stay.
+  const claudeOff = async (name) => {
+    const button = page.getByRole("button", { name });
+    assert.ok(await button.isDisabled(), name);
+    assert.match(
+      await button.evaluate(
+        (node) =>
+          document.getElementById(node.getAttribute("aria-describedby"))
+            ?.textContent ?? "",
+      ),
+      /^Claude needs sign-in, which is (not|only partly) set up on this deployment\.$/,
+      name,
+    );
+  };
   await claudeOff("Write with Claude");
   assert.match(
     await page.getByLabel("Edit draft").inputValue(),
@@ -223,7 +234,7 @@ try {
   assert.ok(await fallback.getByRole("button",{name:"Download guide",exact:true}).isEnabled());
   await fallback.close();
   console.log(
-    "Studio checks passed for the open studio without sign-in configuration, PDF import, tracking, document and video exports, video fallback, exit preparation, persistence, mobile layout, assisted autofill and Claude actions that stay off while signed out.",
+    "Studio checks passed for the open studio without sign-in configuration, PDF import, tracking, document and video exports, video fallback, exit preparation, persistence, mobile layout, assisted autofill and Claude actions that stay off and say why without sign-in.",
   );
 } finally {
   await browser.close();

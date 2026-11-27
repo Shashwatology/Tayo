@@ -46,13 +46,13 @@ Résumé tailoring adds a check in code. Claude must return, for every bullet, t
 1. Create an API key in the Anthropic Console and set a spend limit on its workspace. Tayo has no per-account quota yet, so every signed-in person can make calls.
 2. Local: add `ANTHROPIC_API_KEY=...` to `tayo-web/.env.local` and restart `npm run dev`.
 3. Production: add `ANTHROPIC_API_KEY` to the Vercel project's environment variables (Production, and Preview if wanted) and redeploy. It is read at request time and never needs the `NEXT_PUBLIC_` prefix.
-4. Sign-in must already work (see [accounts-and-billing.md](accounts-and-billing.md)), because the routes reject signed-out requests.
+4. Sign-in must already be fully set up: the public Firebase values at build time and the Admin credentials on the server (see [Studio sign-in](accounts-and-billing.md#studio-sign-in)). The routes reject signed-out requests, and Studio keeps the buttons off until then. A deployment set up this way also opens Studio only after Google sign-in.
 5. Sign in, press Write with Claude on a saved role, and read the server log. Each call prints `Claude request finished` with its token counts. A second call within five minutes should show `cacheRead` above zero; if it stays at zero, the prompt prefix is changing between calls.
 
 ## Without a key, signed out, or when a call fails
 
 - No key: the routes answer `501` with `{"error": "Claude is not switched on for this site yet.", "code": "claude_not_configured"}`.
-- Signed out: `401`. The buttons are disabled with a line saying to sign in.
+- Signed out: `401`. Where sign-in is set up, Studio opens only after Google sign-in, so the person at the buttons is signed in. Where it is not set up, or only partly, Studio opens without an account and the buttons are disabled with a line saying so.
 - Anthropic rate limit `429`; bad key, billing or model access `503`; network `502` or `504`; overload `503`. Once a reply has started streaming, a failure arrives inside the stream instead.
 - A refusal, or a stream that ends early, discards the partial text.
 
@@ -63,5 +63,5 @@ In every case the page shows one short message and keeps the built-in draft. CI 
 No test calls the Anthropic API.
 
 - `npm test` runs `tests/ai.test.mjs`: input validation and caps, prompt assembly, the tailor result check, error mapping, the stream format and the no-key answer.
-- `tests/studio.e2e.mjs` checks that, signed out and without a key, the Claude buttons are off, the routes answer `501` and the built-in flow is unchanged.
+- `tests/studio.e2e.mjs` checks that, where sign-in is not set up and there is no key, the Claude buttons are off and say why, the routes answer `501` and the built-in flow is unchanged.
 - After `npm run build`, `node --test scripts/test-ai-http.mjs` starts the production bundle and drives the three routes against a local stand-in for the Anthropic API: sign-in checks, streaming, the request Claude receives, refusals, cut-offs, upstream failures, cancellation and log contents. It needs no key and no emulator.

@@ -147,6 +147,16 @@ test("a session opens the studio for that account, sign-out clears the cookie an
   assert.equal((await visit("/login", cookie)).status, 200);
 });
 
+test("the gate is for studio pages: the Claude routes answer for themselves and never redirect to sign-in", async () => {
+  for (const route of ["draft", "tailor", "prep"]) {
+    const response = await fetch(origin+"/api/studio/ai/"+route, {method:"POST", redirect:"manual", headers:{"Content-Type":"application/json"}, body:"{}"});
+    // 501 where no Claude key is set, 401 for this signed-out request where one is.
+    assert.ok([401, 501].includes(response.status), route+" "+response.status);
+    assert.equal(response.headers.get("location"), null);
+    assert.equal(typeof (await response.json()).error, "string");
+  }
+});
+
 test("without the server credentials sign-in is not required and the studio stays open", async () => {
   const saved = ["FIREBASE_CLIENT_EMAIL", "GOOGLE_APPLICATION_CREDENTIALS", "K_SERVICE"].map(name => [name, process.env[name]]);
   for (const [name] of saved) delete process.env[name];

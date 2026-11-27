@@ -1,10 +1,24 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { Sparkles, Square } from "lucide-react";
 import { firebaseReady, useTayoAccount } from "@/lib/account/client";
 import { ClaudeError } from "@/lib/ai/browser";
 
+/**
+ * Whether this deployment requires sign-in: the server's answer, passed down by Studio.
+ * It does so exactly where sign-in is fully set up, which Claude's routes also need to verify an account.
+ */
+export const SignInRequired = createContext(false);
+
 export function useClaude(fallback: string) {
+  const gated = useContext(SignInRequired);
   const { user, loading } = useTayoAccount();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
@@ -39,13 +53,15 @@ export function useClaude(fallback: string) {
     setNote,
     run,
     stop: () => request.current?.abort(),
-    blocked: !firebaseReady
-      ? "Claude needs sign-in, which is not set up on this site yet."
+    blocked: !gated
+      ? "Claude needs sign-in, which is " +
+        (firebaseReady ? "only partly" : "not") +
+        " set up on this deployment."
       : loading
         ? "Checking your account…"
         : user
           ? ""
-          : "Sign in from Account & data to write with Claude.",
+          : "Sign in to write with Claude.",
   };
 }
 

@@ -39,6 +39,7 @@ import { Tracker } from "./Tracker";
 import { Prep } from "./Prep";
 import { Offers } from "./Offers";
 import { AgentDesk } from "./AgentDesk";
+import { SignInRequired } from "./ClaudeAssist";
 const tabs = [
   {
     id: "agents",
@@ -487,11 +488,13 @@ export default function Studio({ account }: { account: string | null }) {
     );
   const scope = user?.uid ?? "guest";
   return (
-    <WorkspaceScreen
-      key={scope}
-      scope={scope}
-      gated={gated}
-      signedInAs={user ? user.email || user.displayName || "" : null}
-    />
+    <SignInRequired.Provider value={gated}>
+      <WorkspaceScreen
+        key={scope}
+        scope={scope}
+        gated={gated}
+        signedInAs={user ? user.email || user.displayName || "" : null}
+      />
+    </SignInRequired.Provider>
   );
 }
