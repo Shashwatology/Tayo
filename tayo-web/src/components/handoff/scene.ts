@@ -12,6 +12,7 @@ const urls = {
   intake: "/handoff/plates/intake.webp",
   student: "/handoff/plates/student.webp",
   studentFingers: "/handoff/plates/student-fingers.webp",
+  wideDesk: "/handoff/assets/desk-place.webp",
   reader: "/handoff/plates/reader-base.webp",
   leftArm: "/handoff/plates/reader-left-arm.webp",
   rightArm: "/handoff/plates/reader-right-arm.webp",
@@ -118,7 +119,7 @@ function airborneQuad(poses: Pose[], i: number, p: number): Quad {
     if (!(
       (time > 0.022 && time < 0.371) ||
       (time > 0.408 && time < 0.535) ||
-      (time > 0.535 && time < 0.731)
+      (time > 0.535 && time < 0.699)
     ))
       continue;
     const prev = poses[index - 1],
@@ -163,6 +164,16 @@ export function createScene(canvas: HTMLCanvasElement, photos: Images) {
   const rough = paperTexture(false),
     designed = paperTexture(true);
   const impression = stampImpression();
+  // The reader sees the printed face. From across the desk, the lifted
+  // sheet shows only the ink that transmits through the stock.
+  const verso = document.createElement("canvas");
+  verso.width = designed.width;
+  verso.height = designed.height;
+  const back = verso.getContext("2d")!;
+  back.fillStyle = "#ece6d7";
+  back.fillRect(0, 0, verso.width, verso.height);
+  back.globalAlpha = 0.13;
+  back.drawImage(designed, 0, 0);
   // At the overhead camera angle the ink can be registered in desk space.
   let w = 1,
     h = 1,
@@ -185,16 +196,24 @@ export function createScene(canvas: HTMLCanvasElement, photos: Images) {
   function draw(p: number) {
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     const student = photoFrame(w, h, 0.295),
+      wide = photoFrame(w, h, 0.555),
       reader = photoFrame(w, h, 0.579),
       top = photoFrame(w, h, 0.52);
     const intake = intakeFrame(w, h);
     const input = ramp(p, 0.152, 0.206),
-      arrival = ramp(p, 0.605, 0.667),
-      closeup = ramp(p, 0.872, 0.927);
-    const pickup = ramp(p, 0.749, 0.837);
-    const reach = ramp(p, 0.707, 0.749);
-    const leftAngle = (mix(-53, -74, reach) * (1 - pickup) * Math.PI) / 180;
-    const rightAngle = (mix(-17, -28, reach) * (1 - pickup) * Math.PI) / 180;
+      arrival = p >= 0.608 ? 1 : 0;
+    const atReader = p >= 0.742 && p < 0.922;
+    const overhead = p >= 0.922;
+    const lower = ramp(p, 0.865, 0.912);
+    const readingTilt = ramp(p, 0.821, 0.843) * (1 - ramp(p, 0.851, 0.869));
+    const leftLift = ramp(p, 0.764, 0.819) * (1 - lower) - 0.019 * readingTilt;
+    const rightLift = ramp(p, 0.772, 0.825) * (1 - lower) - 0.009 * readingTilt;
+    const leftReach = ramp(p, 0.742, 0.763) - ramp(p, 0.914, 0.932);
+    const rightReach = ramp(p, 0.746, 0.772) - ramp(p, 0.913, 0.929);
+    const leftAngle =
+      (mix(-60, -75, leftReach) * (1 - leftLift) * Math.PI) / 180;
+    const rightAngle =
+      (mix(-20, -27, rightReach) * (1 - rightLift) * Math.PI) / 180;
     const leftPivot = reader.at(765 / 1672, 745 / 941),
       rightPivot = reader.at(1348 / 1672, 765 / 941);
     const rotate = (point: Point, pivot: Point, angle: number): Point => {
@@ -210,7 +229,7 @@ export function createScene(canvas: HTMLCanvasElement, photos: Images) {
       c.translate(pivot.x, pivot.y);
       c.rotate(angle);
       c.translate(-pivot.x, -pivot.y);
-      overlay(image, reader, arrival * (1 - closeup));
+      overlay(image, reader);
       c.restore();
     };
     if (input < 1) overlay(photos.student, student);
@@ -235,12 +254,14 @@ export function createScene(canvas: HTMLCanvasElement, photos: Images) {
       c.drawImage(image, x, y, size, size);
       c.restore();
     }
-    if (arrival > 0 && closeup < 1) {
-      overlay(photos.reader, reader, arrival);
+    if (arrival > 0 && !atReader && !overhead)
+      overlay(photos.wideDesk, wide, arrival);
+    if (atReader) {
+      overlay(photos.reader, reader);
       arm(photos.leftArm, leftPivot, leftAngle);
       arm(photos.rightArm, rightPivot, rightAngle);
     }
-    if (closeup > 0) overlay(photos.desk, top, closeup);
+    if (overhead) overlay(photos.desk, top);
 
     const slot = intake.slot;
     const natural = Math.min(w * 0.39, h * 0.48);
@@ -266,18 +287,43 @@ export function createScene(canvas: HTMLCanvasElement, photos: Images) {
       0,
       0,
     );
-    const rest = aligned(reader, [
-      [573 / 1672, 801 / 941],
-      [915 / 1672, 804 / 941],
-      [939 / 1672, 881 / 941],
-      [538 / 1672, 877 / 941],
+    // Page coordinates run from the printed heading to the foot of the
+    // résumé. The heading lands towards the camera, facing the reviewer.
+    const rest = aligned(wide, [
+      [0.576, 0.811],
+      [0.378, 0.754],
+      [0.457, 0.643],
+      [0.632, 0.687],
     ]);
-    const held = aligned(reader, [
-      [477 / 1672, 351 / 941],
-      [769 / 1672, 327 / 941],
-      [953 / 1672, 721 / 941],
-      [688 / 1672, 716 / 941],
-    ]);
+    const approach = 0.677;
+    const landing = (time: number) => {
+      const decay = (end: number, power: number) =>
+        Math.pow(
+          Math.max(0, Math.min(1, (end - time) / (end - approach))),
+          power,
+        );
+      const unit = wide.width / 1672;
+      const slide = decay(0.722, 1.8);
+      const floor = rest.map(({ x, y }) => ({
+        x: x - 69 * unit * slide,
+        y: y - 18 * unit * slide,
+      })) as Quad;
+      // The near corner touches, the leading edge follows, then the last
+      // two corners unroll. A grounded corner has zero clearance throughout
+      // the remaining slide, in both playback directions.
+      const gap = [
+        55 * decay(0.699, 1.48),
+        76 * decay(0.705, 1.44),
+        85 * decay(0.719, 1.66),
+        68 * decay(0.714, 1.57),
+      ];
+      const surface = floor.map(({ x, y }, j) => ({
+        x: x - 0.15 * unit * gap[j],
+        y: y - unit * gap[j],
+      })) as Quad;
+      return { floor, gap, surface };
+    };
+    const landingNow = landing(p);
     const final = aligned(top, [
       [0.25, 0.113],
       [0.612, 0.058],
@@ -319,45 +365,119 @@ export function createScene(canvas: HTMLCanvasElement, photos: Images) {
         0.65,
       ],
       [
-        0.621,
-        floatPose(w * 0.64, h * 0.34, natural * 0.85, -0.62, 0.49, 0.15),
-        -0.37,
-        0.3,
+        0.594,
+        floatPose(w * 0.38, h * 0.36, natural * 0.71, -0.73, 0.52, -0.65),
+        -0.18,
+        0.16,
         1,
       ],
       [
-        0.681,
-        floatPose(w * 0.5, h * 0.51, natural * 0.76, -0.79, -0.22, -0.14),
-        0.3,
-        -0.29,
-        0.75,
+        0.641,
+        floatPose(w * 0.33, h * 0.49, natural * 0.72, -0.99, -0.25, -1.97),
+        0.17,
+        -0.15,
+        0.81,
       ],
-      [0.731, rest, 0, 0, 0],
-      [0.749, rest, 0, 0, 0],
-      [0.837, held, 0, 0, 0.02],
-      [0.863, held, 0, 0, 0.02],
-      [0.925, final, 0, 0, 0],
+      [approach, landing(approach).surface, 0.1, -0.09, 0.38],
+      [0.699, landing(0.699).surface, 0.085, -0.05, 0.11],
+      [0.722, rest, 0, 0, 0],
     ];
     let i = 1;
     while (i < poses.length - 1 && p > poses[i][0]) i++;
     const a = poses[i - 1],
       b = poses[i],
       t = ramp(p, a[0], b[0]);
-    const quad = airborneQuad(poses, i, p);
-    if (p > 0.749 && p < 0.837) {
-      // Bind each side of the lifting sheet to the rotating fingertips.
-      for (const [upper, lower, fraction, source, pivot, angle] of [
-        [0, 3, 0.62, reader.at(607 / 1672, 578 / 941), leftPivot, leftAngle],
-        [1, 2, 0.86, reader.at(927 / 1672, 665 / 941), rightPivot, rightAngle],
+    const quad = overhead
+      ? final
+      : p >= approach
+        ? landingNow.surface
+        : airborneQuad(poses, i, p);
+    let bend = mix(a[2], b[2], t);
+    let twist = mix(a[3], b[3], t);
+    let lift = mix(a[4], b[4], t);
+    if (atReader) {
+      // Each edge waits on the wood until its own fingertips arrive.
+      // Through pickup AND set-down its material grip point stays pinned.
+      const unit = reader.width / 1672;
+      for (const [
+        upper,
+        foot,
+        fraction,
+        source,
+        pivot,
+        flatAngle,
+        raised,
+        endX,
+        endY,
+        flatX,
+      ] of [
+        [
+          1,
+          2,
+          0.62,
+          reader.at(607 / 1672, 578 / 941),
+          leftPivot,
+          -75,
+          leftLift,
+          211,
+          365,
+          30,
+        ],
+        [
+          0,
+          3,
+          0.86,
+          reader.at(927 / 1672, 665 / 941),
+          rightPivot,
+          -27,
+          rightLift,
+          184,
+          394,
+          23,
+        ],
       ] as const) {
-        const grip = rotate(source, pivot, angle);
-        const dx = grip.x - mix(quad[upper].x, quad[lower].x, fraction);
-        const dy = grip.y - mix(quad[upper].y, quad[lower].y, fraction);
-        quad[upper].x += dx;
-        quad[lower].x += dx;
-        quad[upper].y += dy;
-        quad[lower].y += dy;
+        const grip = rotate(
+          source,
+          pivot,
+          (flatAngle * (1 - raised) * Math.PI) / 180,
+        );
+        const angle = (raised * Math.PI) / 2;
+        const dx = unit * (flatX * Math.cos(angle) + endX * Math.sin(angle));
+        const dy = unit * (-61 * Math.cos(angle) + endY * Math.sin(angle));
+        quad[upper] = { x: grip.x - fraction * dx, y: grip.y - fraction * dy };
+        quad[foot] = {
+          x: grip.x + (1 - fraction) * dx,
+          y: grip.y + (1 - fraction) * dy,
+        };
       }
+      lift = (leftLift + rightLift) / 2;
+      bend = 0.09 * Math.sin(lift * Math.PI) + 0.022 * lift;
+      twist = 0.16 * (leftLift - rightLift);
+    }
+    if (arrival > 0 && !atReader && !overhead) {
+      // Project the shadow onto the tabletop, independent of the airborne
+      // silhouette. As the air gap closes, each shadow edge meets its corner.
+      const approachGap = 1 - ramp(p, 0.611, approach);
+      const gap = approachGap + Math.max(...landingNow.gap) / 290;
+      const projected = landingNow.floor.map((point, j) => ({
+        x:
+          point.x +
+          wide.width *
+            (0.0007 - 0.09 * approachGap + landingNow.gap[j] * 0.00019),
+        y:
+          point.y +
+          wide.height *
+            (0.0015 - 0.052 * approachGap + landingNow.gap[j] * 0.00012),
+      }));
+      c.save();
+      c.globalAlpha = arrival * (0.17 + 0.11 * (1 - gap));
+      c.filter = `blur(${dpr * wide.width * (0.0009 + gap * 0.012)}px)`;
+      c.fillStyle = "#372012";
+      c.beginPath();
+      projected.forEach(({ x, y }, j) => (j ? c.lineTo(x, y) : c.moveTo(x, y)));
+      c.closePath();
+      c.fill();
+      c.restore();
     }
     c.save();
     if (p >= 0.262 && p <= 0.494) {
@@ -370,47 +490,63 @@ export function createScene(canvas: HTMLCanvasElement, photos: Images) {
       drawPaper(
         c,
         quad,
-        p < 0.39 ? rough : designed,
-        mix(a[2], b[2], t),
-        mix(a[3], b[3], t),
-        mix(a[4], b[4], t),
+        p < 0.39
+          ? rough
+          : atReader && quad[2].y + quad[3].y > quad[0].y + quad[1].y
+            ? verso
+            : designed,
+        bend,
+        twist,
+        lift,
+        atReader,
+        !atReader && !overhead && arrival === 1,
       );
     c.restore();
     if (p < 0.07)
       overlay(photos.studentFingers, student, 1 - ramp(p, 0.022, 0.065));
-    if (arrival > 0 && closeup < 1) {
+    if (atReader) {
       arm(photos.leftGrip, leftPivot, leftAngle);
       arm(photos.rightGrip, rightPivot, rightAngle);
     }
-    if (closeup > 0) {
-      const down = ramp(p, 0.928, 0.966),
-        release = ramp(p, 0.973, 1);
+    if (overhead) {
+      const carry = ramp(p, 0.924, 0.947),
+        press = ramp(p, 0.949, 0.965),
+        liftPad = ramp(p, 0.974, 0.985),
+        retreat = ramp(p, 0.982, 0.997);
       // Match the wrist to the shoulder while the pad meets the lower sheet.
       const home = top.at(1170 / 1672, 625 / 941),
         contact = top.at(0.531, 0.767);
-      const position: Point = {
-        x: mix(home.x, contact.x, down - release * 0.95),
-        y: mix(home.y, contact.y, down - release * 0.95),
+      const travel = carry * (1 - retreat);
+      const clearance = 37 * carry * (1 - press + liftPad) * (1 - retreat);
+      const unit = top.width / 1672;
+      const position = {
+        x: mix(home.x, contact.x, travel),
+        y: mix(home.y, contact.y, travel) - clearance * unit,
       };
       if (p >= 0.965) {
         c.save();
-        c.globalAlpha = closeup;
-        c.translate(contact.x, contact.y);
+        c.translate(contact.x - 10 * unit, contact.y - 18 * unit);
         c.rotate(-0.11);
-        const unit = top.width / 1672;
         c.scale(unit, unit);
-        c.drawImage(impression, -109, -30, 218, 60);
+        c.drawImage(impression, -94, -22, 188, 44);
         c.restore();
       }
       c.save();
-      c.translate(position.x, position.y);
-      const pressure = ramp(p, 0.958, 0.968) * (1 - ramp(p, 0.973, 0.985));
-      c.scale(1, 1 - pressure * 0.035);
-      c.rotate(-0.65 * (down - release * 0.59));
-      c.translate(-home.x, -home.y);
-      overlay(photos.stamp, top, closeup);
+      c.translate(position.x + 4 * unit, position.y + (clearance + 5) * unit);
+      c.rotate(-0.11);
+      c.fillStyle = `rgba(51,32,16,${0.13 + 0.16 * press * (1 - liftPad)})`;
+      c.filter = `blur(${dpr * unit * (3 + clearance * 0.2)}px)`;
+      c.fillRect(-61 * unit, -16 * unit, 122 * unit, 32 * unit);
       c.restore();
-      overlay(photos.deskHold, top, closeup);
+      c.save();
+      c.translate(position.x, position.y);
+      const pressure = ramp(p, 0.961, 0.969) * (1 - liftPad);
+      c.scale(1, 1 - pressure * 0.035);
+      c.rotate(-0.65 * travel);
+      c.translate(-home.x, -home.y);
+      overlay(photos.stamp, top);
+      c.restore();
+      overlay(photos.deskHold, top);
     }
     canvas.dataset.progress = p.toFixed(4);
     canvas.dataset.stamped = String(p >= 0.965);

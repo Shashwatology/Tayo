@@ -6,7 +6,7 @@ Tayo turns a candidate’s résumé into a career map, a shortlist of employer o
 
 ![Aman holding his first résumé on the Tayo homepage](docs/design/handoff-desktop.jpg)
 
-[Product and engineering handover (PDF)](docs/delivery/Tayo-handover.pdf) · [Pilot guide and competitor research](docs/delivery/PILOT.md) · [18-second handoff film](docs/design/tayo-handoff.mp4) · [Design concept and prompts](tayo-web/docs/design/README.md)
+[Watch the HR desk scene](https://tayo-topaz.vercel.app/handoff/hr-desk.mp4) · [Product and engineering handover (PDF)](docs/delivery/Tayo-handover.pdf) · [Pilot guide and competitor research](docs/delivery/PILOT.md) · [Design concept and prompts](tayo-web/docs/design/README.md)
 
 ## Run locally
 

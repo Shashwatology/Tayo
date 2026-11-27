@@ -149,6 +149,8 @@ export function drawPaper(
   bend: number,
   twist: number,
   lift: number,
+  heldEdges = false,
+  groundShadow = false,
 ) {
   const center = lerpPoint(
     lerpPoint(quad[0], quad[2], 0.5),
@@ -171,7 +173,9 @@ export function drawPaper(
     for (let col = 0; col <= cols; col++) {
       const u = col / cols,
         point = lerpPoint(left, right, u);
-      const z = size * Math.sin(v * Math.PI) * (bend + twist * (u - 0.5));
+      const edge = heldEdges ? Math.sin(u * Math.PI) : 1;
+      const z =
+        size * Math.sin(v * Math.PI) * (bend + twist * (u - 0.5)) * edge;
       const factor = focal / (focal - z);
       grid[row].push({
         x: center.x + (point.x - center.x + z * 0.32) * factor,
@@ -184,7 +188,7 @@ export function drawPaper(
   }
   ctx.save();
   ctx.fillStyle = "#fffdf7";
-  ctx.shadowColor = "rgba(30,27,18,.4)";
+  ctx.shadowColor = groundShadow ? "transparent" : "rgba(30,27,18,.4)";
   ctx.shadowBlur = 2 + lift * 11;
   ctx.shadowOffsetX = 1 + lift * 6;
   ctx.shadowOffsetY = 2 + lift * 10;
