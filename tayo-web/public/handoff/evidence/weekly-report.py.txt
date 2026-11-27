@@ -1,0 +1,28 @@
+"""A runnable, fictional Tayo portfolio example. Python 3, standard library only.
+
+Run: python weekly-report.py.txt > weekly.csv
+Save check-report.py.txt beside the script to verify the result.
+"""
+
+import csv
+import io
+import sys
+
+# Three synthetic source exports, inlined to keep this example self-contained.
+EXPORTS = {
+    "Library": "ticket_id,status\nL-01,closed\nL-02,open\n",
+    "IT lab": "ticket_id,status\nI-01,open\nI-02,closed\nI-03,open\n",
+    "Student office": "ticket_id,status\nS-01,closed\n",
+}
+
+
+def write_report(output):
+    writer = csv.DictWriter(output, fieldnames=["desk", "ticket_id", "status"])
+    writer.writeheader()
+    for desk, export in EXPORTS.items():
+        for ticket in csv.DictReader(io.StringIO(export)):
+            writer.writerow({"desk": desk, **ticket})
+
+
+if __name__ == "__main__":
+    write_report(sys.stdout)

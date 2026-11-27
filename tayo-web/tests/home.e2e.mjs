@@ -1,80 +1,173 @@
-import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { chromium } from "playwright";
 
-const url = process.env.TAYO_TEST_URL || "http://localhost:3211";
+const origin = process.env.TAYO_TEST_URL || "http://localhost:3211";
 const browser = await chromium.launch({
   executablePath: process.env.TAYO_CHROMIUM || undefined,
 });
+const roles = [
+  "Outreach",
+  "Research",
+  "Résumé Design",
+  "Scheduler",
+  "Evidence Check",
+];
+
+async function snapshot(page) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise((done) =>
+      requestAnimationFrame(() => requestAnimationFrame(done)),
+    );
+  });
+  const pixels = await page
+    .locator(".hf-canvas")
+    .evaluate((canvas) => canvas.toDataURL());
+  return createHash("sha256").update(pixels).digest("hex");
+}
+async function seek(page, p) {
+  await page.locator(".hf-story").evaluate((story, progress) => {
+    const travel =
+      story.getBoundingClientRect().height -
+      document.documentElement.clientHeight;
+    scrollTo(0, Math.round(travel * progress));
+  }, p);
+  await page.waitForFunction(
+    (target) =>
+      Math.abs(
+        Number(document.querySelector(".hf-canvas").dataset.progress) - target,
+      ) < 0.001,
+    p,
+  );
+}
+
 try {
-  for (const width of [1440, 390, 320]) {
+  for (const [width, height, reduced] of [
+    [1440, 900, false],
+    [390, 844, false],
+    [390, 844, true],
+    [320, 568, true],
+  ]) {
     const page = await browser.newPage({
-      viewport: { width, height: 900 },
-      reducedMotion: "reduce",
+      viewport: { width, height },
+      reducedMotion: reduced ? "reduce" : "no-preference",
     });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    const response = await page.goto(url, { waitUntil: "networkidle" });
+    const response = await page.goto(origin);
     assert.equal(response.status(), 200);
-    assert.equal(
-      await page
-        .getByRole("heading", { level: 1 })
-        .innerText()
-        .then((text) => text.replace(/\s+/g, " ")),
-      "Your next move.",
+    await page
+      .locator('.hf-frame[data-ready="true"]:not([data-loading="true"])')
+      .waitFor();
+    assert.match(
+      await page.getByRole("heading", { level: 1 }).innerText(),
+      /Your first résumé/,
     );
+    const nav = page.getByRole("navigation", { name: "Story chapters" });
+    if (!reduced) {
+      const hashes = [];
+      for (const p of [0, 0.13, 0.28, 0.39, 0.53, 0.732, 0.85, 0.965, 1]) {
+        await seek(page, p);
+        hashes.push(await snapshot(page));
+        if (p === 0.39)
+          assert.equal(
+            await page.locator(".hf-canvas").getAttribute("data-paper"),
+            "inside",
+          );
+      }
+      assert.equal(new Set(hashes).size, hashes.length);
+      assert.equal(
+        await page.locator(".hf-canvas").getAttribute("data-stamped"),
+        "true",
+      );
+      await seek(page, 0.85);
+      assert.equal(
+        await snapshot(page),
+        hashes[6],
+        "Reversing restores the reading pose",
+      );
+      assert.equal(
+        await page.locator(".hf-canvas").getAttribute("data-stamped"),
+        "false",
+      );
+      await seek(page, 0);
+      assert.equal(
+        await snapshot(page),
+        hashes[0],
+        "Rewind restores the handoff registration",
+      );
+    } else {
+      assert.equal(
+        await page.locator(".hf-story").getAttribute("data-motion"),
+        "reduced",
+      );
+      assert.equal(
+        await page
+          .locator(".hf-fold")
+          .evaluate((el) => getComputedStyle(el).opacity),
+        "0",
+      );
+    }
+    await nav.getByRole("button", { name: "First draft" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(
+      () =>
+        document.querySelector(".hf-track [aria-current]")?.textContent ===
+        "Inside Tayo",
+    );
+    await page.keyboard.press("End");
+    await page.waitForFunction(
+      () => document.querySelector(".hf-canvas")?.dataset.stamped === "true",
+    );
+    assert.match(
+      await page.locator(".hf-eyebrow").first().textContent(),
+      /fictional/i,
+    );
+    await page.keyboard.press("Home");
+    if (width < 781) {
+      const menu = page.getByRole("button", { name: "Open navigation" });
+      await menu.click();
+      await page
+        .getByRole("navigation", { name: "Mobile navigation" })
+        .waitFor();
+      await page.keyboard.press("Escape");
+      assert.equal(await menu.getAttribute("aria-expanded"), "false");
+    }
+    await nav.getByRole("button", { name: "The rewrite" }).click();
+    await page.getByRole("link", { name: "Inspect the résumé" }).click();
+    await page.waitForURL("**/sample-resume");
+    await page.goto(origin + "/studio?tab=agents");
+    const head = page.getByRole("heading", { name: "Tayo Head" });
+    await head.waitFor();
+    const specialists = page.getByRole("list", {
+      name: "Five specialist agents",
+    });
+    assert.equal(await specialists.getByRole("button").count(), 5);
+    const parent = await head.boundingBox();
+    for (const role of roles) {
+      const button = specialists.getByRole("button", {
+        name: role,
+        exact: true,
+      });
+      const bounds = await button.boundingBox();
+      assert(
+        bounds.y >= parent.y + parent.height,
+        "Specialist appears below the Head",
+      );
+      assert(bounds.x >= 0 && bounds.x + bounds.width <= width + 1);
+      await button.click();
+      assert.equal(await button.getAttribute("aria-pressed"), "true");
+    }
     assert.equal(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
       true,
     );
-    const studio = page.getByRole("link", { name: "Start your workspace" });
-    assert.equal(await studio.getAttribute("href"), "/studio");
-    if (width < 761) {
-      const menu = page.getByRole("button", { name: "Open navigation" });
-      await menu.click();
-      assert(
-        await page
-          .getByRole("navigation", { name: "Mobile navigation" })
-          .isVisible(),
-      );
-      await page.keyboard.press("Escape");
-      assert.equal(await menu.getAttribute("aria-expanded"), "false");
-    } else {
-      const tabs = page.getByRole("tablist", { name: "Application stages" });
-      const start = tabs.getByRole("tab", { name: "Career map" });
-      await start.focus();
-      await start.press("ArrowRight");
-      assert.equal(
-        await tabs
-          .getByRole("tab", { name: "Application" })
-          .getAttribute("aria-selected"),
-        "true",
-      );
-      await tabs.getByRole("tab", { name: "Interview", exact: true }).click();
-      assert(
-        await page
-          .getByRole("heading", { name: "Technical interview" })
-          .isVisible(),
-      );
-      await page.getByRole("button", { name: "Watch film" }).click();
-      const dialog = page.getByRole("dialog", { name: "Inside Tayo" });
-      assert(await dialog.isVisible());
-      const video = page.locator("dialog video");
-      await video.evaluate(async (media) => {
-        await media.play();
-      });
-      await page.waitForFunction(
-        () => document.querySelector("video")?.currentTime > 0.1,
-      );
-      assert.equal(await video.evaluate((media) => media.duration), 16);
-      await page.keyboard.press("Escape");
-      await dialog.waitFor({ state: "hidden" });
-      await page.waitForFunction(() => document.querySelector("dialog video")?.paused);
-    }
     assert.deepEqual(errors, []);
     await page.close();
-    console.log("Homepage passed at", width, "px");
+    console.log("Handoff and agent desk passed at", width, "px");
   }
 } finally {
   await browser.close();

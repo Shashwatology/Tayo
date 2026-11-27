@@ -31,7 +31,14 @@ import { Discovery } from "./Discovery";
 import { Tracker } from "./Tracker";
 import { Prep } from "./Prep";
 import { Offers } from "./Offers";
+import { AgentDesk } from "./AgentDesk";
 const tabs = [
+  {
+    id: "agents",
+    title: "Agent desk",
+    icon: Compass,
+    sub: "Run outreach, research, résumé design, scheduling and evidence checks.",
+  },
   {
     id: "map",
     title: "Career map",
@@ -101,7 +108,10 @@ function WorkspaceScreen({ scope }: { scope: string }) {
   const [initial] = useState(() => readDevice(key));
   const [work, setWork] = useState<Workspace>(initial.work);
   const [profileRevision, setProfileRevision] = useState(0);
-  const [tab, setTab] = useState<Tab>("map");
+  const [tab, setTab] = useState<Tab>(() => {
+    const requested = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tab") : null;
+    return tabs.find(item => item.id === requested)?.id || "map";
+  });
   const [selected, setSelected] = useState("");
   const [theme, setTheme] = useState<Theme>(initial.theme);
   const [remember, setRemember] = useState(initial.remember);
@@ -282,6 +292,7 @@ function WorkspaceScreen({ scope }: { scope: string }) {
                   notify={setMessage}
                 />
               )}
+              {tab === "agents" && <AgentDesk work={work} open={navigate} />}
               {tab === "jobs" && (
                 <Discovery work={work} save={save} notify={setMessage} />
               )}

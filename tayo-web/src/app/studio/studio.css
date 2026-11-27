@@ -1,3 +1,31 @@
+.stu-github { display: grid; gap: .65rem; margin: 1rem 0; padding: .9rem; border: 1px solid var(--line); min-width: 0; }
+.stu-github legend { padding: 0 .4rem; font-weight: 650; }
+.stu-agent-tree { --wire:var(--muted); padding:4px 0 26px; }
+.stu-agent-tree .stu-head { display:flex; align-items:center; justify-content:center; gap:12px; margin:0 auto; width:fit-content; padding:14px 25px; position:relative; background:var(--button); color:var(--inverse); border-radius:7px; font-size:26px; }
+.stu-head::after { content:""; position:absolute; width:1px; height:20px; left:50%; top:100%; background:var(--wire); }
+.stu .stu-specialists { display:flex; list-style:none; padding:0; margin:20px 0 0; }
+.stu-specialists li { flex:1; min-width:0; padding:17px 4px 0; position:relative; }
+.stu-specialists li::before,.stu-specialists li::after { content:""; position:absolute; background:var(--wire); }
+.stu-specialists li::before { top:0; left:0; right:0; height:1px; }
+.stu-specialists li:first-child::before { left:50%; }
+.stu-specialists li:last-child::before { right:50%; }
+.stu-specialists li::after { left:50%; top:0; height:17px; width:1px; }
+.stu-specialists button { width:100%; min-height:81px; height:100%; padding:8px 3px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px; border:1px solid var(--line); border-radius:6px; background:var(--paper); color:var(--ink); font-size:14px; font-weight:550; }
+.stu-specialists button[aria-pressed="true"] { box-shadow:inset 0 0 0 1px var(--accent); border-color:var(--accent); color:var(--accent); }
+@media(max-width:630px){
+  .stu-agent-tree { padding-bottom:16px; }
+  .stu-agent-tree .stu-head { margin-left:0; padding:10px 19px; font-size:23px; }
+  .stu-head::after { left:26px; height:10px; }
+  .stu .stu-specialists { flex-direction:column; margin:10px 0 0 26px; }
+  .stu-specialists li { padding:3px 0 3px 22px; }
+  .stu-specialists li::before,.stu-specialists li:first-child::before,.stu-specialists li:last-child::before { width:1px; top:0; bottom:0; left:0; right:auto; height:auto; }
+  .stu-specialists li:last-child::before { bottom:50%; }
+  .stu-specialists li::after { left:0; top:50%; width:22px; height:1px; }
+  .stu-specialists button { min-height:39px; padding:7px 12px; flex-direction:row; justify-content:flex-start; gap:13px; }
+}
+.stu [hidden] { display: none !important; }
+.stu-github .stu-outline { justify-self: start; }
+.stu-github p, .stu-github [role="status"] { margin: 0; overflow-wrap: anywhere; }
 .stu {
   --paper: #f7f5ef;
   --panel: #fffefa;
@@ -682,4 +710,8 @@
   .stu * {
     transition: none !important;
   }
+}
+@media (max-width: 359px) {
+  .stu-top { gap:7px; padding-inline:10px; }
+  .stu-theme { gap:4px; }
 }

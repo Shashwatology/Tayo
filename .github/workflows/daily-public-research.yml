@@ -1,0 +1,39 @@
+name: Daily public job research
+on:
+  schedule:
+    - cron: "17 1 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: daily-public-job-research
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tayo-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: tayo-web/package-lock.json
+      - run: npm ci --no-audit
+      - name: Open the source API on loopback
+        run: |
+          npx next dev --webpack --hostname 127.0.0.1 --port 3322 > "$RUNNER_TEMP/tayo-research.log" 2>&1 &
+          for attempt in {1..45}; do
+            if curl -fsS http://127.0.0.1:3322/studio > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - run: node scripts/research-daily.mjs tayo-openings.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tayo-public-openings
+          path: tayo-web/tayo-openings.json
+          retention-days: 7
