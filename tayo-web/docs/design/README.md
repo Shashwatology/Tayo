@@ -2,7 +2,7 @@
 
 The concept image preceded implementation. Warm paper, black type, a vermilion ribbon and a serif headline tie the two product surfaces together. The landing page uses the brand mark from the repository.
 
-Built-in ImageGen produced both images. The homepage uses a compressed WebP version of the paper sculpture. The reference image includes illustrative interface copy. Use the application for current features.
+Built-in ImageGen produced both images. The homepage used a compressed WebP version of the paper sculpture until the landing journey below replaced it; the file is still at `../../public/editorial/paper-steps.webp`. The reference image includes illustrative interface copy. Use the application for current features.
 
 ## Delivered files
 
@@ -28,7 +28,38 @@ node scripts/render-editorial-film.mjs http://localhost:3211
 node tests/home.e2e.mjs
 ```
 
-Set `TAYO_CHROMIUM` to use a specific Chrome or Chromium executable. The test checks navigation, responsive width, keyboard tabs, the mobile menu, playback, and modal dismissal.
+Set `TAYO_CHROMIUM` to use a specific Chrome or Chromium executable. The test checks navigation, responsive width, keyboard tabs, the mobile menu, playback, and modal dismissal. It also reads the story in its reduced-motion form and scrolls the pinned story forwards and backwards.
+
+## Landing journey
+
+The homepage opens on a scroll story. A student holds a résumé and lets it go. It is pinned under a flowchart of five agents, who mark it, rebuild it and leave their work beside it. The new page falls to an interviewer's desk, where it is picked up, read with a pen and stamped, and the camera pulls back to show the whole building. The code is in `../../src/components/journey`.
+
+Where things are is a function of scroll progress in `engine.ts`, so scrolling back retraces the story. On top of that the sheet bows, leans and ripples on springs fed by its own speed, and copy and pinned notes arrive with timed transitions. Reduced motion, very short screens and browsers without JavaScript get the same story as stacked sections. `SmoothScroll.tsx` adds eased wheel scrolling with Lenis (a dependency added for this page) and lets the sections below the story rise into place; touch scrolling stays native.
+
+### Artwork
+
+- `../../public/landing/journey/building.webp` is a 2x Lanczos upscale of a 1024 x 1536 illustration the founder supplied on 27 November 2026. Its generator, model, prompt and licence terms were not supplied with it and still need to be recorded here.
+- `hand-student.webp` and `hand-hr.webp` are cut from the same illustration by colour, so the sheet can sit behind the fingers. `og.jpg` is a 1200 x 630 crop.
+- `resume-original.webp` is page one of Shashwat Upadhyay's résumé dated 28 October 2026, rendered from the PDF he supplied. The email address and phone number were removed before rendering. The rest of the page, including co-authors' names, is readable in the image file.
+- The rebuilt page, flowchart, pinned notes, pen marks, stamp and stamp tool are HTML, CSS and inline SVG. Every line on the rebuilt page is taken from that résumé; `data.ts` holds them. The role on it, the interview time and the stamp are illustrative.
+
+### Wordmark
+
+The header and footer use a text wordmark: "Tayo" in Georgia semibold with a coral full stop, styled in `home.module.css` (`.brand`). Systems without Georgia fall back to their own serif. The SVG marks in `../../public/brand`, the favicon and the other pages still use the earlier mark.
+
+### Numbers tied to the artwork
+
+Positions are in pixels of the 1024 x 1536 illustration. If the illustration changes, update these together:
+
+- `engine.ts`: `HOLD` (sheet in the student's hand), `DESK` (sheet on the desk), `GRIP` (the interviewer's fingers), and the blank wall at x 345 to 850 that the flowchart is pinned to.
+- `journey.module.css`: `.sheet`, `.sheetRead`, `.cast`, `.handStudent` and `.handReader`, in comments marked "Mirrored".
+- `data.ts`: `ownerPicks`, the three lines the agents mark on the scanned résumé. They were measured from the PDF and must be measured again if the résumé changes.
+
+### What the page claims
+
+`data.ts` holds each agent's status. "Live in Studio", "Live in part" and "In build" describe the code at commit `cff9b0f`. Change a label when the feature ships. The lead agent that passes work from agent to agent is not built.
+
+Two panels show live data. `/api/landing/pulse` counts open roles on the employer boards Career Studio already reads. The GitHub panel calls GitHub's public API from the visitor's browser and keeps the result in memory for that tab.
 
 ## Concept prompt
 

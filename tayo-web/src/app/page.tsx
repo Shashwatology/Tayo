@@ -1,32 +1,33 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUpRight, ShieldCheck } from "lucide-react";
 import {
-  FilmButton,
   MobileMenu,
   Preview,
-  ScrollMotion,
   SignalObject,
 } from "@/components/editorial/Interactions";
 import styles from "@/components/editorial/home.module.css";
+import { AgentsDetail } from "@/components/journey/AgentsDetail";
+import { Journey } from "@/components/journey/Journey";
+import { SmoothScroll } from "@/components/journey/SmoothScroll";
 
 export const metadata: Metadata = {
-  title: "Tayo — Your next move",
+  title: "Tayo — Your résumé has a long way to travel",
   description:
-    "Build a career map from your résumé, find openings and prepare for interviews. Hiring teams can review interview sessions with Tayo InterviewShield.",
+    "Follow one résumé from a student’s hand, through five Tayo agents, to the hiring desk. Find roles, rebuild your résumé from real work, approve every email and prepare for the interview.",
   openGraph: {
-    title: "Tayo — Your next move",
-    description: "A workspace for your job search, from résumé to interview.",
-    images: ["/editorial/paper-steps.webp"],
+    title: "Tayo — Your résumé has a long way to travel",
+    description:
+      "A career studio for students and early talent, with five agents that show their sources and wait for your approval.",
+    images: ["/landing/journey/og.jpg"],
   },
 };
 
+/** The wordmark: a serif "Tayo" closed with a coral full stop. */
 function Brand() {
   return (
     <Link className={styles.brand} href="/" aria-label="Tayo home">
-      <Image src="/brand/tayo-mark.svg" height={39} width={39} alt="" />
-      <span>Tayo</span>
+      Tayo<span aria-hidden="true">.</span>
     </Link>
   );
 }
@@ -37,62 +38,33 @@ export default function Home() {
       <a href="#main-content" className={styles.skip}>
         Skip to content
       </a>
-      <div className={styles.shell}>
-        <header className={styles.header}>
-          <Brand />
-          <nav className={styles.nav} aria-label="Primary navigation">
-            <Link href="/studio">Career studio</Link>
-            <Link href="/shield">InterviewShield</Link>
-            <Link href="/plans">Pricing</Link>
-          </nav>
-          <div className={styles.navActions}>
-            <Link className={styles.signIn} href="/login">
-              Sign in
-            </Link>
-            <Link className={styles.navCta} href="/studio">
-              Open studio <ArrowUpRight size={15} />
-            </Link>
-            <MobileMenu />
-          </div>
-        </header>
-        <section
-          className={styles.hero}
-          id="main-content"
-          aria-labelledby="hero-title"
-        >
-          <div className={styles.heroCopy}>
-            <div className={styles.kicker}>
-              <span className={styles.tick} /> Career studio
-            </div>
-            <h1 id="hero-title">
-              Your next <br />
-              move<span>.</span>
-            </h1>
-            <p>
-              Turn your résumé into a career map. Find relevant roles, shape
-              your application, and walk into each interview prepared.
-            </p>
-            <div className={styles.heroActions}>
-              <Link className={styles.primary} href="/studio">
-                Start your workspace <ArrowUpRight size={18} />
+      <div className={styles.bar}>
+        <div className={styles.shell}>
+          <header className={styles.header}>
+            <Brand />
+            <nav className={styles.nav} aria-label="Primary navigation">
+              <Link href="/studio">Career studio</Link>
+              <a href="#agents">The agents</a>
+              <Link href="/shield">InterviewShield</Link>
+              <Link href="/plans">Pricing</Link>
+            </nav>
+            <div className={styles.navActions}>
+              <Link className={styles.signIn} href="/login">
+                Sign in
               </Link>
-              <FilmButton />
+              <Link className={styles.navCta} href="/studio">
+                Open studio <ArrowUpRight size={15} />
+              </Link>
+              <MobileMenu />
             </div>
-          </div>
-          <figure className={styles.figure}>
-            <div className={styles.photoWrap}>
-              <Image
-                src="/editorial/paper-steps.webp"
-                alt="A vermilion ribbon winds up a staircase built from layers of paper."
-                width={1536}
-                height={1024}
-                sizes="(max-width: 760px) 94vw, 54vw"
-                preload
-                className={styles.heroPhoto}
-              />
-            </div>
-          </figure>
-        </section>
+          </header>
+        </div>
+      </div>
+
+      <Journey />
+
+      <div className={styles.shell}>
+        <AgentsDetail />
         <section
           className={styles.workflow}
           id="inside"
@@ -106,18 +78,21 @@ export default function Home() {
               For hiring teams <ArrowDown size={14} />
             </a>
           </div>
-          <div className={styles.sectionHeading}>
+          <div className={styles.sectionHeading} data-reveal="">
             <h2 id="workflow-title">One role, start to finish.</h2>
             <p>
               Follow a sample application from the first match to interview day.
             </p>
           </div>
-          <Preview />
+          <div data-reveal="">
+            <Preview />
+          </div>
         </section>
         <section
           className={styles.teams}
           id="for-teams"
           aria-labelledby="teams-title"
+          data-reveal=""
         >
           <div className={styles.teamCopy}>
             <div className={styles.kicker}>
@@ -144,6 +119,7 @@ export default function Home() {
           <Brand />
           <nav aria-label="Footer navigation">
             <Link href="/studio">Career studio</Link>
+            <a href="#agents">The agents</a>
             <Link href="/dashboard">Research dashboard</Link>
             <Link href="/shield">InterviewShield</Link>
             <Link href="/plans">
@@ -152,7 +128,7 @@ export default function Home() {
           </nav>
         </footer>
       </div>
-      <ScrollMotion />
+      <SmoothScroll />
     </main>
   );
 }

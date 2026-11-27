@@ -12,6 +12,7 @@
   --hot: #ba411f;
   --serif: "Tayo Editorial", Georgia, serif;
   --sans: var(--font-geist-sans), Arial, sans-serif;
+  --hh: 68px;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--sans);
@@ -45,27 +46,49 @@
   width: min(1480px, 92%);
   margin: 0 auto;
 }
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
 .header {
-  height: 80px;
+  height: var(--hh);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--edge);
   position: relative;
   gap: 16px;
 }
+/* The wordmark. Georgia carries it on Windows, macOS and iOS; other systems fall back to their serif. */
 .brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 35px;
-  line-height: 1;
-  font-weight: 650;
-  letter-spacing: -0.078em;
+  display: inline-block;
+  padding: 2px 0 6px;
   color: var(--ink);
+  font:
+    600 35px/0.9 Georgia,
+    "Times New Roman",
+    serif;
+  letter-spacing: -0.09em;
 }
-.brand img {
-  margin-left: -5px;
+.brand span {
+  margin-left: 0.04em;
+  color: #e2603a;
+}
+/* Sections below the story rise into place as they enter the screen. */
+.home[data-fx] [data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
+  transition:
+    opacity 0.7s ease,
+    transform 0.9s cubic-bezier(0.16, 0.8, 0.2, 1);
+}
+.home[data-fx] [data-reveal][data-in] {
+  opacity: 1;
+  transform: none;
 }
 .nav,
 .navActions,
@@ -121,17 +144,6 @@
 .mobileMenu {
   display: none;
 }
-.hero {
-  display: grid;
-  grid-template-columns: 0.9fr 1.1fr;
-  align-items: center;
-  gap: clamp(32px, 5vw, 90px);
-  padding: clamp(36px, 4.2vw, 68px) 0 clamp(36px, 4.8vw, 76px);
-  border-bottom: 1px solid var(--edge);
-}
-.heroCopy {
-  padding: 5px 0 12px;
-}
 .kicker,
 .sampleLabel,
 .sampleTop small {
@@ -153,7 +165,6 @@
   height: 8px;
   background: #d65330;
 }
-.heroCopy h1,
 .sectionHeading h2,
 .explain h3,
 .teamCopy h2,
@@ -162,33 +173,12 @@
   font-weight: 400;
   margin: 0;
 }
-.heroCopy h1 {
-  font-size: clamp(96px, 9.4vw, 157px);
-  line-height: 0.86;
-  letter-spacing: -0.052em;
-  margin: 28px 0 23px;
-}
-.heroCopy h1 span {
-  color: var(--hot);
-}
-.heroCopy > p,
 .explain p,
 .teamCopy p,
 .sectionHeading > p {
   font-size: clamp(15px, 1.17vw, 18px);
   line-height: 1.6;
   color: var(--soft);
-}
-.heroCopy > p {
-  max-width: 418px;
-  margin: 0;
-}
-.heroActions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 24px;
-  margin-top: 28px;
 }
 .primary,
 .lightButton {
@@ -209,27 +199,6 @@
 .watch:hover {
   color: var(--hot);
 }
-.figure {
-  margin: 0;
-  position: relative;
-  min-width: 0;
-}
-.photoWrap {
-  position: relative;
-  aspect-ratio: 1.33;
-  background: #cdb79e;
-  overflow: hidden;
-  border-radius: 3px;
-}
-.heroPhoto {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 54% 52%;
-}
-
-
 
 .workflow {
   padding: 40px 0 clamp(54px, 6vw, 94px);
@@ -473,7 +442,6 @@
   display: none;
 }
 
-
 .footer {
   margin: 60px 0 0;
   padding: 26px 0 36px;
@@ -538,16 +506,7 @@
   padding: 10px 16px;
   margin: 0;
 }
-@media (min-width: 1660px) {
-  .hero {
-    grid-template-columns: 0.9fr 1.1fr;
-  }
-}
 @media (max-width: 940px) {
-  .hero {
-    grid-template-columns: 0.93fr 1.07fr;
-    gap: 26px;
-  }
   .nav {
     gap: 16px;
     margin-right: 12px;
@@ -555,33 +514,20 @@
   .navActions {
     gap: 14px;
   }
-  .photoWrap {
-    aspect-ratio: 1.1;
-  }
-  .heroActions {
-    gap: 15px;
-  }
-  .heroCopy h1 {
-    font-size: clamp(80px, 10.5vw, 105px);
-  }
   .panel {
     gap: 30px;
     padding: 34px;
   }
 }
 @media (max-width: 760px) {
+  .home {
+    --hh: 60px;
+  }
   .shell {
     width: 91%;
   }
-  .header {
-    height: 64px;
-  }
   .brand {
     font-size: 30px;
-  }
-  .brand img {
-    width: 33px;
-    height: 33px;
   }
   .nav,
   .signIn {
@@ -617,43 +563,9 @@
   .mobileMenu a:hover {
     background: #eef0e9;
   }
-  .hero {
-    grid-template-columns: 1fr;
-    gap: 30px;
-    padding: 35px 0 40px;
-  }
-  .heroCopy {
-    padding: 0;
-  }
-  .heroCopy h1 {
-    font-size: clamp(80px, 15vw, 110px);
-    margin: 17px 0;
-  }
-  .heroCopy h1 br {
-    display: none;
-  }
-  .heroCopy h1 br::after {
-    content: " ";
-  }
-  .heroCopy h1 {
-    max-width: 620px;
-  }
-  .heroCopy > p {
-    max-width: 480px;
-  }
-  .heroActions {
-    margin-top: 21px;
-    gap: 21px;
-  }
   .primary {
     padding: 13px 15px;
     font-size: 13px;
-  }
-  .photoWrap {
-    aspect-ratio: 1.75;
-  }
-  .heroPhoto {
-    object-position: 50% 51%;
   }
 
   .workflow {
@@ -708,12 +620,6 @@
   }
 }
 @media (max-width: 470px) {
-  .heroCopy h1 {
-    font-size: clamp(71px, 19vw, 90px);
-  }
-  .heroCopy > p {
-    font-size: 15px;
-  }
   .tabs button {
     flex-direction: column;
     gap: 5px;
@@ -734,12 +640,6 @@
   }
   .sectionLink {
     font-size: 11px;
-  }
-  .photoWrap {
-    aspect-ratio: 1.45;
-  }
-  .hero {
-    gap: 27px;
   }
   .footer {
     display: block;
