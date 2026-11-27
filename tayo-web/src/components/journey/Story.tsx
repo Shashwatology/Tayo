@@ -403,7 +403,7 @@ export function Story() {
                   />
                   <Actor
                     who="her"
-                    clips={["working"]}
+                    clips={["working", "reading", "pleased"]}
                     className={st.actorHer}
                   />
                   <i className={st.glow} data-j="glow" aria-hidden="true" />
