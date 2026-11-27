@@ -3,11 +3,14 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async redirects() {
-    return ["/handoff", "/handoff/index.html"].map((source) => ({
-      source,
-      destination: "/",
-      permanent: false,
-    }));
+    // The handoff's first address was a static file; the page is now /handoff.
+    return [
+      {
+        source: "/handoff/index.html",
+        destination: "/handoff",
+        permanent: false,
+      },
+    ];
   },
   async headers() {
     return [

@@ -1,0 +1,517 @@
+/*
+ * The five miniatures in "What each agent does today".
+ *
+ * The plain rules draw each one finished, so it reads correctly when nothing
+ * moves. The loops further down run only under `[data-fx]` (set on the page
+ * when motion is allowed) and only while their row has `data-play`, which
+ * AgentsDetail sets while the row is on screen.
+ */
+.mini {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #ebe8dc;
+}
+.mini svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.page {
+  fill: #fffdf8;
+  stroke: #1b201e2e;
+  filter: drop-shadow(0 2px 2.5px #2a1b0c2b);
+}
+.back {
+  fill: #f7f4ea;
+  stroke: #1b201e2e;
+}
+.ink {
+  fill: #1b201e;
+  opacity: 0.27;
+}
+.soft {
+  fill: #1b201e;
+  opacity: 0.15;
+}
+.strong {
+  fill: #1b201e;
+  opacity: 0.66;
+}
+.rule {
+  fill: none;
+  stroke: #1b201e24;
+}
+
+/* Research: postings read top to bottom, two kept. */
+.logo {
+  fill: #1b201e;
+  opacity: 0.2;
+}
+.drop {
+  opacity: 0.34;
+}
+.keep .ink {
+  opacity: 0.66;
+}
+.keep .logo {
+  fill: var(--hot);
+  opacity: 0.85;
+}
+.tick {
+  fill: none;
+  stroke: var(--ok);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 16;
+}
+.scan {
+  fill: var(--hot);
+  opacity: 0;
+}
+
+/* Résumé: the proof line moves up and is underlined. */
+.mark {
+  fill: #f2c14e;
+  opacity: 0.5;
+}
+.pen {
+  fill: none;
+  stroke: #27409b;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 60;
+}
+
+/* Outreach: a draft, then a wait. */
+.chip {
+  fill: #1b201e;
+  opacity: 0.1;
+}
+.type,
+.yes,
+.slot,
+.flip {
+  transform-box: fill-box;
+}
+.type {
+  transform-origin: 0 50%;
+}
+.yes,
+.slot,
+.flip {
+  transform-origin: 50% 50%;
+}
+.yesBox {
+  fill: #ba411f0f;
+  stroke: var(--hot);
+  stroke-width: 1.1;
+  stroke-dasharray: 3 2.4;
+}
+.yesText {
+  fill: var(--hot);
+  font:
+    600 6.4px/1 var(--font-geist-mono),
+    Consolas,
+    monospace;
+  letter-spacing: 0.09em;
+}
+
+/* Scheduler: one slot is taken. */
+.cell {
+  fill: #1b201e;
+  opacity: 0.1;
+}
+.slotBox {
+  fill: var(--hot);
+}
+.slotTick {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 12;
+}
+.seek {
+  fill: none;
+  stroke: var(--hot);
+  stroke-width: 1.4;
+  opacity: 0;
+}
+
+/* Interview prep: a card of questions turns over. */
+.ask {
+  fill: var(--hot);
+  font: 400 27px/1 var(--serif);
+}
+.faceB {
+  opacity: 0;
+}
+
+/* ---------- The loops ---------- */
+[data-fx] .mini .drop {
+  animation: mDrop 6.4s ease both infinite paused;
+  animation-delay: calc(var(--r) * 0.5s);
+}
+[data-fx] .mini .keep .ink {
+  animation: mInk 6.4s ease both infinite paused;
+  animation-delay: calc(var(--r) * 0.5s);
+}
+[data-fx] .mini .keep .logo {
+  animation: mLogo 6.4s ease both infinite paused;
+  animation-delay: calc(var(--r) * 0.5s);
+}
+[data-fx] .mini .tick {
+  animation: mTick 6.4s ease both infinite paused;
+  animation-delay: calc(var(--r) * 0.5s);
+}
+[data-fx] .mini .scan {
+  animation: mScan 6.4s linear both infinite paused;
+}
+@keyframes mDrop {
+  0%,
+  10% {
+    opacity: 1;
+  }
+  16%,
+  84% {
+    opacity: 0.34;
+  }
+  92%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes mInk {
+  0%,
+  10% {
+    opacity: 0.27;
+  }
+  16%,
+  84% {
+    opacity: 0.66;
+  }
+  92%,
+  100% {
+    opacity: 0.27;
+  }
+}
+@keyframes mLogo {
+  0%,
+  10% {
+    fill: #1b201e;
+    opacity: 0.2;
+  }
+  16%,
+  84% {
+    fill: var(--hot);
+    opacity: 0.85;
+  }
+  92%,
+  100% {
+    fill: #1b201e;
+    opacity: 0.2;
+  }
+}
+@keyframes mTick {
+  0%,
+  12% {
+    stroke-dashoffset: 16;
+  }
+  20%,
+  84% {
+    stroke-dashoffset: 0;
+  }
+  90%,
+  100% {
+    stroke-dashoffset: 16;
+  }
+}
+@keyframes mScan {
+  0%,
+  6% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  10% {
+    opacity: 0.17;
+    transform: translateY(0);
+  }
+  33.4% {
+    opacity: 0.17;
+    transform: translateY(54px);
+  }
+  38%,
+  100% {
+    opacity: 0;
+    transform: translateY(62px);
+  }
+}
+
+[data-fx] .mini .proof {
+  animation: mProof 6.6s cubic-bezier(0.3, 1.25, 0.4, 1) both infinite paused;
+}
+[data-fx] .mini .shift {
+  animation: mShift 6.6s cubic-bezier(0.3, 1.25, 0.4, 1) both infinite paused;
+}
+[data-fx] .mini .mark {
+  animation: mMark 6.6s ease both infinite paused;
+}
+[data-fx] .mini .pen {
+  animation: mPen 6.6s ease both infinite paused;
+}
+@keyframes mProof {
+  0%,
+  16% {
+    transform: translateY(34px);
+  }
+  36%,
+  86% {
+    transform: none;
+  }
+  95%,
+  100% {
+    transform: translateY(34px);
+  }
+}
+@keyframes mShift {
+  0%,
+  18% {
+    transform: translateY(-19px);
+  }
+  38%,
+  86% {
+    transform: none;
+  }
+  95%,
+  100% {
+    transform: translateY(-19px);
+  }
+}
+@keyframes mMark {
+  0%,
+  4% {
+    opacity: 0;
+  }
+  12%,
+  86% {
+    opacity: 0.5;
+  }
+  92%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes mPen {
+  0%,
+  40% {
+    stroke-dashoffset: 60;
+  }
+  52%,
+  86% {
+    stroke-dashoffset: 0;
+  }
+  90%,
+  100% {
+    stroke-dashoffset: 60;
+  }
+}
+
+[data-fx] .mini .type {
+  animation: mType 7s steps(10, end) both infinite paused;
+  animation-delay: calc(var(--k) * 0.7s);
+}
+[data-fx] .mini .yes {
+  animation: mYes 7s ease both infinite paused;
+}
+@keyframes mType {
+  0%,
+  8% {
+    transform: scaleX(0);
+  }
+  17%,
+  86% {
+    transform: scaleX(1);
+  }
+  92%,
+  100% {
+    transform: scaleX(0);
+  }
+}
+@keyframes mYes {
+  0%,
+  40% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  46% {
+    opacity: 1;
+    transform: none;
+  }
+  56% {
+    opacity: 0.5;
+  }
+  66% {
+    opacity: 1;
+  }
+  76% {
+    opacity: 0.5;
+  }
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+  92%,
+  100% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+[data-fx] .mini .seek {
+  animation: mSeek 6.4s cubic-bezier(0.3, 1.2, 0.4, 1) both infinite paused;
+}
+[data-fx] .mini .slot {
+  animation: mSlot 6.4s ease both infinite paused;
+}
+[data-fx] .mini .slotTick {
+  animation: mSlotTick 6.4s ease both infinite paused;
+}
+@keyframes mSeek {
+  0%,
+  5% {
+    opacity: 0;
+    transform: translate(63px, 0);
+  }
+  9%,
+  19% {
+    opacity: 1;
+    transform: translate(63px, 0);
+  }
+  25%,
+  35% {
+    opacity: 1;
+    transform: translate(0, 36px);
+  }
+  41%,
+  51% {
+    opacity: 1;
+    transform: translate(84px, 18px);
+  }
+  57%,
+  63% {
+    opacity: 1;
+    transform: translate(21px, 18px);
+  }
+  68%,
+  100% {
+    opacity: 0;
+    transform: translate(21px, 18px);
+  }
+}
+@keyframes mSlot {
+  0%,
+  59% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  66% {
+    opacity: 1;
+    transform: scale(1.14);
+  }
+  71%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  94%,
+  100% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+@keyframes mSlotTick {
+  0%,
+  66% {
+    stroke-dashoffset: 12;
+  }
+  76%,
+  88% {
+    stroke-dashoffset: 0;
+  }
+  92%,
+  100% {
+    stroke-dashoffset: 12;
+  }
+}
+
+[data-fx] .mini .flip {
+  animation: mFlip 6s cubic-bezier(0.4, 0, 0.3, 1) both infinite paused;
+}
+[data-fx] .mini .faceA {
+  animation: mFaceA 6s linear both infinite paused;
+}
+[data-fx] .mini .faceB {
+  animation: mFaceB 6s linear both infinite paused;
+}
+@keyframes mFlip {
+  0%,
+  28% {
+    transform: none;
+  }
+  34% {
+    transform: translateY(-3px) scaleX(0.04);
+  }
+  40%,
+  78% {
+    transform: none;
+  }
+  84% {
+    transform: translateY(-3px) scaleX(0.04);
+  }
+  90%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes mFaceA {
+  0%,
+  33.9% {
+    opacity: 1;
+  }
+  34%,
+  83.9% {
+    opacity: 0;
+  }
+  84%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes mFaceB {
+  0%,
+  33.9% {
+    opacity: 0;
+  }
+  34%,
+  83.9% {
+    opacity: 1;
+  }
+  84%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Only while the row is on screen. Keep this after the loops above. */
+[data-fx] [data-play] .mini * {
+  animation-play-state: running;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mini * {
+    animation: none !important;
+  }
+}

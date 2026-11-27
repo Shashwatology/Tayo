@@ -1,231 +1,300 @@
-import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { chromium } from "playwright";
+import assert from "node:assert/strict";
 
-const origin = process.env.TAYO_TEST_URL || "http://localhost:3211";
+const url = process.env.TAYO_TEST_URL || "http://localhost:3211";
 const browser = await chromium.launch({
   executablePath: process.env.TAYO_CHROMIUM || undefined,
 });
-const roles = [
-  "Outreach",
-  "Research",
-  "Résumé Design",
-  "Scheduler",
-  "Evidence Check",
+const agentNames = [
+  "Research agent",
+  "Résumé agent",
+  "Outreach agent",
+  "Scheduler agent",
+  "Interview prep agent",
 ];
-
-async function snapshot(page) {
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    await new Promise((done) =>
-      requestAnimationFrame(() => requestAnimationFrame(done)),
-    );
-  });
-  const pixels = await page
-    .locator(".hf-canvas")
-    .evaluate((canvas) => canvas.toDataURL());
-  return createHash("sha256").update(pixels).digest("hex");
-}
-async function seek(page, p) {
-  await page.locator(".hf-story").evaluate((story, progress) => {
-    const travel =
-      story.getBoundingClientRect().height -
-      document.documentElement.clientHeight;
-    scrollTo(0, Math.round(travel * progress));
-  }, p);
-  await page.waitForFunction(
-    (target) =>
-      Math.abs(
-        Number(document.querySelector(".hf-canvas").dataset.progress) - target,
-      ) < 0.001,
-    p,
-  );
-}
+const noOverflow = (page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
 try {
-  for (const [width, height, reduced] of [
-    [1440, 900, false],
-    [390, 844, false],
-    [390, 844, true],
-    [320, 568, true],
-  ]) {
+  // Reading-order version: what reduced motion, no JavaScript and very short screens get.
+  for (const width of [1440, 390, 320]) {
     const page = await browser.newPage({
-      viewport: { width, height },
-      reducedMotion: reduced ? "reduce" : "no-preference",
+      viewport: { width, height: 900 },
+      reducedMotion: "reduce",
     });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    let releasePhoto;
-    if (width === 1440) {
-      const gate = new Promise((resolve) => {
-        releasePhoto = resolve;
-      });
-      await page.route("**/handoff/plates/intake.webp", async (route) => {
-        await gate;
-        await route.continue();
-      });
-    }
-    const response = await page.goto(origin, { waitUntil: "domcontentloaded" });
-    if (releasePhoto) {
-      assert(
-        await page.locator(".hf-transport").isDisabled(),
-        "Playback waits for the physical scene",
-      );
-      releasePhoto();
-    }
+    const response = await page.goto(url, { waitUntil: "networkidle" });
     assert.equal(response.status(), 200);
-    await page
-      .locator('.hf-frame[data-ready="true"]:not([data-loading="true"])')
-      .waitFor();
-    assert.match(
-      await page.getByRole("heading", { level: 1 }).innerText(),
-      /Your first résumé/,
+    assert.equal(
+      await page
+        .getByRole("heading", { level: 1 })
+        .innerText()
+        .then((text) => text.replace(/\s+/g, " ")),
+      "Your résumé has a long way to travel.",
     );
-    const nav = page.getByRole("navigation", { name: "Story chapters" });
-    assert(await page.locator(".hf-transport").isEnabled());
-    if (!reduced) {
-      const transport = page.locator(".hf-transport");
-      await transport.click();
-      await page.waitForFunction(() => {
-        const progress = Number(
-          document.querySelector(".hf-canvas").dataset.progress,
-        );
-        return progress > 0.025 && progress < 0.18;
-      });
-      await transport.getByText("Pause story").click();
-      const paused = await page.evaluate(() => scrollY);
-      await page.waitForTimeout(160);
-      assert.equal(await page.evaluate(() => scrollY), paused);
-      await transport.click();
-      await page.waitForFunction((y) => scrollY > y + 4, paused);
-      await page.mouse.wheel(0, -85);
-      await transport.getByText("Play the handoff").waitFor();
-      await seek(page, 0);
-      const hashes = new Map();
-      for (const p of [
-        0, 0.13, 0.28, 0.39, 0.53, 0.699, 0.732, 0.776, 0.85, 0.909, 0.947,
-        0.969, 1,
-      ]) {
-        await seek(page, p);
-        hashes.set(p, await snapshot(page));
-        assert.equal(
-          await page.locator(".hf-canvas").getAttribute("data-stamped"),
-          String(p >= 0.965),
-          "Ink transfers only at full stamp contact",
-        );
-        if (p === 0.39)
-          assert.equal(
-            await page.locator(".hf-canvas").getAttribute("data-paper"),
-            "inside",
-          );
-      }
-      assert.equal(new Set(hashes.values()).size, hashes.size);
-      assert.equal(
-        await page.locator(".hf-canvas").getAttribute("data-stamped"),
-        "true",
-      );
-      for (const p of [0.969, 0.947, 0.909, 0.85, 0.776, 0.732, 0.699]) {
-        await seek(page, p);
-        assert.equal(
-          await snapshot(page),
-          hashes.get(p),
-          "Desk pose rewinds to its exact frame at " + p,
-        );
-      }
-      assert.equal(
-        await page.locator(".hf-canvas").getAttribute("data-stamped"),
-        "false",
-      );
-      await seek(page, 0);
-      assert.equal(
-        await snapshot(page),
-        hashes.get(0),
-        "Rewind restores the handoff registration",
-      );
-    } else {
-      assert.equal(
-        await page.locator(".hf-story").getAttribute("data-motion"),
-        "reduced",
-      );
-      assert.equal(
-        await page
-          .locator(".hf-fold")
-          .evaluate((el) => getComputedStyle(el).opacity),
-        "0",
-      );
-      const transport = page.locator(".hf-transport");
-      await transport.getByText("Next chapter").click();
-      await page.waitForFunction(
-        () =>
-          document.querySelector(".hf-track [aria-current]")?.textContent ===
-          "Inside Tayo",
-      );
-      await nav.getByRole("button", { name: "First draft" }).click();
-    }
-    await nav.getByRole("button", { name: "First draft" }).focus();
-    await page.keyboard.press("ArrowRight");
-    await page.waitForFunction(
-      () =>
-        document.querySelector(".hf-track [aria-current]")?.textContent ===
-        "Inside Tayo",
+    assert.equal(await noOverflow(page), true);
+    const story = page.locator("#main-content");
+    assert.equal(await story.getAttribute("data-live"), null);
+    const studio = page.getByRole("link", { name: "Start with your résumé" });
+    assert.equal(await studio.getAttribute("href"), "/studio");
+    assert.equal(
+      await page.getByRole("link", { name: "Tayo home" }).first().innerText(),
+      "Tayo.",
     );
-    await page.keyboard.press("End");
-    await page.waitForFunction(
-      () => document.querySelector(".hf-canvas")?.dataset.stamped === "true",
+
+    // The whole story is readable without scrolling through an animation.
+    assert(
+      await story.getByRole("heading", { name: /travel alone/ }).isVisible(),
     );
-    assert.match(
-      await page.locator(".hf-eyebrow").first().textContent(),
-      /fictional/i,
+    for (const name of agentNames)
+      assert(
+        await story
+          .getByText(name, { exact: true })
+          .filter({ visible: true })
+          .first()
+          .isVisible(),
+      );
+    assert(
+      await story.getByRole("heading", { name: "Someone picks it up." }).isVisible(),
     );
-    await page.keyboard.press("Home");
-    if (width < 781) {
+    assert(await story.getByRole("heading", { name: "Selected." }).isVisible());
+    assert(
+      await story
+        .getByText("Tayo does not promise interviews or offers.")
+        .filter({ visible: true })
+        .isVisible(),
+    );
+    // Nothing below the story is held back waiting for an animation.
+    assert.equal(await page.locator("#top").getAttribute("data-fx"), null);
+
+    // Each agent says what works today.
+    const detail = page.locator("#agents");
+    assert.equal((await detail.getByRole("listitem").count()) >= 5, true);
+    for (const name of agentNames)
+      assert(await detail.getByRole("heading", { name }).isVisible());
+    assert(await detail.getByText("Every email needs your click.").isVisible());
+
+    if (width < 761) {
       const menu = page.getByRole("button", { name: "Open navigation" });
       await menu.click();
-      await page
-        .getByRole("navigation", { name: "Mobile navigation" })
-        .waitFor();
+      assert(
+        await page
+          .getByRole("navigation", { name: "Mobile navigation" })
+          .isVisible(),
+      );
       await page.keyboard.press("Escape");
       assert.equal(await menu.getAttribute("aria-expanded"), "false");
-    }
-    await nav.getByRole("button", { name: "The rewrite" }).click();
-    await page.getByText("“Helped with reporting.”", { exact: true }).waitFor();
-    await page
-      .locator(".hf-revision dd")
-      .filter({ hasText: "three campus help desks" })
-      .waitFor();
-    await page.getByRole("link", { name: "Inspect the résumé" }).click();
-    await page.waitForURL("**/sample-resume");
-    await page.goto(origin + "/studio?tab=agents");
-    const head = page.getByRole("heading", { name: "Tayo Head" });
-    await head.waitFor();
-    const specialists = page.getByRole("list", {
-      name: "Five specialist agents",
-    });
-    assert.equal(await specialists.getByRole("button").count(), 5);
-    const parent = await head.boundingBox();
-    for (const role of roles) {
-      const button = specialists.getByRole("button", {
-        name: role,
-        exact: true,
-      });
-      const bounds = await button.boundingBox();
-      assert(
-        bounds.y >= parent.y + parent.height,
-        "Specialist appears below the Head",
+    } else {
+      const tabs = page.getByRole("tablist", { name: "Application stages" });
+      const start = tabs.getByRole("tab", { name: "Career map" });
+      await start.focus();
+      await start.press("ArrowRight");
+      assert.equal(
+        await tabs
+          .getByRole("tab", { name: "Application" })
+          .getAttribute("aria-selected"),
+        "true",
       );
-      assert(bounds.x >= 0 && bounds.x + bounds.width <= width + 1);
-      await button.click();
-      assert.equal(await button.getAttribute("aria-pressed"), "true");
+      await tabs.getByRole("tab", { name: "Interview", exact: true }).click();
+      assert(
+        await page
+          .getByRole("heading", { name: "Technical interview" })
+          .isVisible(),
+      );
+      await page.getByRole("button", { name: "Watch film" }).click();
+      const dialog = page.getByRole("dialog", { name: "Inside Tayo" });
+      assert(await dialog.isVisible());
+      const video = page.locator("dialog video");
+      await video.evaluate(async (media) => {
+        await media.play();
+      });
+      await page.waitForFunction(
+        () => document.querySelector("video")?.currentTime > 0.1,
+      );
+      assert.equal(await video.evaluate((media) => media.duration), 16);
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "hidden" });
+      await page.waitForFunction(
+        () => document.querySelector("dialog video")?.paused,
+      );
     }
-    assert.equal(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-      true,
-    );
     assert.deepEqual(errors, []);
     await page.close();
-    console.log("Handoff and agent desk passed at", width, "px");
+    console.log("Homepage (reading order) passed at", width, "px");
+  }
+
+  // Pinned story: scroll forwards and backwards through every moment.
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+  ]) {
+    const page = await browser.newPage({ viewport: { width, height } });
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(url, { waitUntil: "networkidle" });
+    const story = page.locator("#main-content");
+    const stage = story.locator('[data-j="stage"]');
+    await page.waitForFunction(
+      () => document.querySelector("#main-content")?.dataset.phase === "hold",
+    );
+    assert.equal(await story.getAttribute("data-live"), "true");
+    assert.equal(await noOverflow(page), true);
+
+    const goTo = async (progress, phase) => {
+      await page.evaluate((p) => {
+        const track = document.querySelector('[data-j="track"]');
+        const stageNode = document.querySelector('[data-j="stage"]');
+        const sticky = parseFloat(getComputedStyle(stageNode).top) || 0;
+        window.scrollTo(
+          0,
+          scrollY +
+            track.getBoundingClientRect().top -
+            sticky +
+            p * (track.offsetHeight - stageNode.offsetHeight),
+        );
+      }, progress);
+      // The engine eases towards the scroll position: wait until it has arrived.
+      await page.waitForFunction(
+        ([expected, p]) => {
+          const bar = document.querySelector('[data-j="progress"]');
+          const at = parseFloat(bar.style.transform.replace("scaleX(", ""));
+          return (
+            Math.abs(at - p) < 0.002 &&
+            document.querySelector("#main-content").dataset.phase === expected
+          );
+        },
+        [phase, progress],
+      );
+    };
+    const state = (name, index) =>
+      stage.locator('[data-j="' + name + '"]').nth(index).getAttribute("data-state");
+    const sheetValue = (name) =>
+      stage
+        .locator('[data-j="sheet"]')
+        .evaluate((node, key) => Number(node.style.getPropertyValue(key)), name);
+    const shown = (chapter) =>
+      stage.locator('[data-ch="' + chapter + '"]').getAttribute("data-on");
+    // How far a cut-out arm has turned about its joint, in degrees.
+    const turned = (name) =>
+      stage.locator('[data-j="' + name + '"]').evaluate((node) => {
+        const found = /rotate\((-?[\d.]+)deg\)/.exec(node.style.transform);
+        return found ? Number(found[1]) : NaN;
+      });
+    // Joints ease into place: wait until the angle is above, below or within a value.
+    const settles = (name, how, value) =>
+      page.waitForFunction(
+        ([selector, mode, limit]) => {
+          const node = document.querySelector(selector);
+          const found = /rotate\((-?[\d.]+)deg\)/.exec(node?.style.transform ?? "");
+          if (!found) return false;
+          const angle = Number(found[1]);
+          if (mode === "above") return angle > limit;
+          if (mode === "below") return angle < limit;
+          return Math.abs(angle) < limit;
+        },
+        ['[data-j="' + name + '"]', how, value],
+      );
+
+    // The student holds the page he started with.
+    assert.equal(await sheetValue("--wipe"), 0);
+    assert.equal(await sheetValue("--stamp"), 0);
+    assert.equal(await shown("hero"), "");
+
+    // His arm is a moving part, at rest while he holds the page out.
+    await page.waitForFunction(() =>
+      document.querySelector('[data-j="limbs-boy"]')?.hasAttribute("data-on"),
+    );
+    assert(Math.abs(await turned("arm-student")) < 4);
+
+    // He is not a picture: a click gets a small gesture and a thought.
+    const thought = stage.locator('[data-j="say-boy"]');
+    assert.equal(await thought.getAttribute("data-on"), null);
+    await stage
+      .locator('[data-j="puppet-boy"]')
+      .click({ position: { x: 20, y: 20 } });
+    await page.waitForFunction(
+      () => document.querySelector('[data-j="say-boy"]')?.hasAttribute("data-on"),
+    );
+    assert((await thought.innerText()).length > 5);
+
+    // On the agents' wall the five light in order and leave their work beside the page.
+    await goTo(0.3, "agents");
+    // By now he has let go and lowered his arm.
+    await settles("arm-student", "above", 25);
+    assert.equal(await shown("agents"), "");
+    assert.equal(await state("agent", 0), "active");
+    assert.equal(await state("agent", 4), "idle");
+    assert.equal(await state("art", 0), "on");
+    assert.equal(await state("art", 3), "idle");
+    assert.equal(await sheetValue("--wipe"), 0);
+
+    // The Résumé agent rebuilds the page; by the fifth agent it is the new one.
+    await goTo(0.5, "agents");
+    assert.equal(await state("agent", 3), "done");
+    assert.equal(await state("agent", 4), "active");
+    assert.equal(await state("art", 3), "on");
+    assert.equal(await sheetValue("--wipe"), 1);
+
+    // It lands on the desk. She reaches down for it, pinches it, and brings it up.
+    await goTo(0.73, "desk");
+    await page.waitForFunction(() =>
+      document.querySelector('[data-j="limbs-reader"]')?.hasAttribute("data-on"),
+    );
+    assert((await turned("arm-hr")) > -25);
+    await goTo(0.774, "pickup");
+    await settles("arm-hr", "below", -55);
+    // On the desk the page is still lying flat.
+    assert(
+      await stage
+        .locator('[data-j="sheet"]')
+        .evaluate((node) => /rotateX\((6|7)\d/.test(node.style.transform)),
+    );
+    await goTo(0.86, "read");
+    await settles("arm-hr", "within", 8);
+    assert.equal(
+      await stage
+        .locator('[data-j="thumb-hr"]')
+        .evaluate((node) => Number(node.style.opacity)),
+      1,
+    );
+    assert((await sheetValue("--read")) > 1);
+    await goTo(0.94, "selected");
+    assert.equal(await sheetValue("--stamp"), 1);
+    assert.equal(await shown("selected"), "");
+    assert(
+      await stage
+        .locator('[data-ch="selected"]')
+        .getByRole("link", { name: "Open Career Studio" })
+        .isVisible(),
+    );
+
+    // The closing shot pulls back to the whole building.
+    await goTo(1, "wide");
+    assert.equal(
+      await stage.locator('[data-j="ping"]').getAttribute("data-on"),
+      "",
+    );
+    assert.equal(await noOverflow(page), true);
+
+    // Scrolling back retraces the same story.
+    await goTo(0, "hold");
+    assert.equal(await sheetValue("--stamp"), 0);
+    assert.equal(await sheetValue("--wipe"), 0);
+    assert.equal(await state("agent", 0), "idle");
+
+    // Keyboard focus on a link in a later chapter brings that chapter on screen.
+    await stage
+      .locator('[data-ch="selected"]')
+      .getByRole("link", { name: "Open Career Studio" })
+      .focus();
+    await page.waitForFunction(
+      () => document.querySelector("#main-content")?.dataset.phase === "selected",
+    );
+
+    assert.deepEqual(errors, []);
+    await page.close();
+    console.log("Homepage (pinned story) passed at", width, "px");
   }
 } finally {
   await browser.close();

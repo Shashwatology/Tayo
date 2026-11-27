@@ -4,9 +4,9 @@
 
 Tayo turns a candidate’s résumé into a career map, a shortlist of employer openings and an interview study file. InterviewShield gives hiring teams a consent-based interview room with a preflight check, follow-up prompts and a shared record.
 
-![Aman holding his first résumé on the Tayo homepage](docs/design/handoff-desktop.jpg)
+![The Tayo homepage: a student holds out his résumé](tayo-web/docs/design/home-desktop.png)
 
-[Watch the HR desk scene](https://tayo-topaz.vercel.app/handoff/hr-desk.mp4) · [Product and engineering handover (PDF)](docs/delivery/Tayo-handover.pdf) · [Pilot guide and competitor research](docs/delivery/PILOT.md) · [Design concept and prompts](tayo-web/docs/design/README.md)
+[The handoff, the scroll story that came before it](docs/design/handoff-review.md) · [Watch its HR desk scene](https://tayo-topaz.vercel.app/handoff/hr-desk.mp4) · [Product and engineering handover (PDF)](docs/delivery/Tayo-handover.pdf) · [Pilot guide and competitor research](docs/delivery/PILOT.md) · [Design concept and prompts](tayo-web/docs/design/README.md)
 
 ## Run locally
 
@@ -22,8 +22,8 @@ Open [localhost:3000](http://localhost:3000). The local candidate workflow works
 
 | Route | Working surface |
 | --- | --- |
-| `/` | Scroll-driven résumé journey with a standing student, paper intake and human review |
-| `/handoff/index.html` | Redirects to the current homepage |
+| `/` | Scroll-driven landing journey: one résumé from a student's hand, through five agents, to a hiring desk, with live open roles and a GitHub lookup |
+| `/handoff` | The handoff: the earlier scroll story with a standing student, paper intake and human review. `/handoff/index.html` redirects here |
 | `/sample-resume` | Inspectable, printable A4 candidate sample with runnable project evidence |
 | `/studio?tab=agents` | Outreach, live job research, résumé PDF design, Google Calendar and GitHub evidence. See the [agent and motion handoff](docs/design/handoff-review.md). |
 | `/studio` | Résumé import, skill map, STAR evidence, employer job discovery, tailored application, tracker, interview practice, study file and INR offers |

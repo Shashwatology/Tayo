@@ -54,6 +54,9 @@ export function MobileMenu() {
       {open && (
         <nav id={menuId} aria-label="Mobile navigation">
           <Link href="/studio">Career studio</Link>
+          <a href="#agents" onClick={() => setOpen(false)}>
+            The agents
+          </a>
           <Link href="/shield">InterviewShield</Link>
           <Link href="/plans">Pricing</Link>
           <Link href="/login">Sign in</Link>
@@ -80,6 +83,7 @@ export function FilmButton() {
       </button>
       <dialog
         className={styles.film}
+        data-lenis-prevent=""
         ref={dialog}
         aria-labelledby={titleId}
         onClose={() => video.current?.pause()}
@@ -284,53 +288,6 @@ export function Preview() {
       </div>
     </div>
   );
-}
-
-export function ScrollMotion() {
-  useEffect(() => {
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let clean: (() => void) | undefined;
-    let generation = 0;
-    async function run() {
-      const current = ++generation;
-      clean?.();
-      clean = undefined;
-      if (preference.matches) return;
-      const [{ gsap }, { ScrollTrigger }] = await Promise.all([
-        import("gsap"),
-        import("gsap/ScrollTrigger"),
-      ]);
-      if (current !== generation) return;
-      gsap.registerPlugin(ScrollTrigger);
-      const photo = document.querySelector("." + styles.heroPhoto);
-      if (!photo) return;
-      const context = gsap.context(() => {
-        gsap.fromTo(
-          photo,
-          { scale: 1.005 },
-          {
-            scale: 1.065,
-            ease: "none",
-            scrollTrigger: {
-              trigger: photo,
-              start: "top top",
-              end: "bottom top",
-              scrub: true,
-            },
-          },
-        );
-      });
-      clean = () => context.revert();
-    }
-    void run();
-    preference.addEventListener("change", run);
-    return () => {
-      generation++;
-      clean?.();
-      preference.removeEventListener("change", run);
-    };
-  }, []);
-  return null;
 }
 
 export function SignalObject() {

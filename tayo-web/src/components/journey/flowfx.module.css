@@ -1,0 +1,711 @@
+/*
+ * Effects for the five-agent flowchart while the story is running.
+ *
+ * Everything hangs off `.live`, which only the pinned story sets, so the
+ * reading-order chart is untouched. The scroll engine supplies the timing:
+ * `data-state` on the hub, the cards and the notes, `--t` (a card's or a
+ * note's own turn, 0 to 1) and `--step` (how far through the five) on the
+ * chart. One-shot moves are transitions on values that flip when `--t`
+ * crosses a mark, so they play in real time and still undo when the page is
+ * scrolled back.
+ *
+ * The layout these sit on (cards, connector runs, the bench) is in
+ * journey.module.css. Its numbers are repeated here: stubs are 18px, the
+ * card that is working lifts 5px and turns 0.6deg.
+ */
+.live {
+  --glow: #e2603a;
+}
+.live .agent:nth-child(1) {
+  --i: 0;
+  --far: 2;
+}
+.live .agent:nth-child(2) {
+  --i: 1;
+  --far: 1;
+}
+.live .agent:nth-child(3) {
+  --i: 2;
+  --far: 0;
+}
+.live .agent:nth-child(4) {
+  --i: 3;
+  --far: 1;
+}
+.live .agent:nth-child(5) {
+  --i: 4;
+  --far: 2;
+}
+
+/* ---------- The chart is dealt onto the wall ---------- */
+[data-ch="agents"][data-on] .live .hub {
+  animation: dealHub 0.7s cubic-bezier(0.2, 1.1, 0.3, 1) 0.06s backwards;
+}
+[data-ch="agents"][data-on] .live .agent {
+  animation: dealCard 0.62s cubic-bezier(0.2, 1.05, 0.3, 1) backwards;
+  animation-delay: calc(0.18s + var(--i) * 0.07s);
+}
+@keyframes dealHub {
+  from {
+    opacity: 0;
+    translate: 0 -14px;
+    scale: 0.96;
+  }
+}
+@keyframes dealCard {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+
+/* ---------- Depth: the chart and the notes sit on different layers ---------- */
+.live .hub,
+.live .agents {
+  translate: calc(var(--px, 0) * 4px) 0;
+  transition:
+    box-shadow 0.25s,
+    translate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ---------- Lead agent ---------- */
+.live .hub .hubDot {
+  margin-left: 9px;
+}
+.live .mono {
+  display: inline-block;
+  transform-origin: 40% 70%;
+}
+/* Three dots while it is handing work out. */
+.think {
+  display: none;
+}
+.live .think {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: auto;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.live .think i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--hot);
+}
+.live .hub[data-state="busy"] .think {
+  opacity: 1;
+}
+.live .hub[data-state="busy"] .think i {
+  animation: think 1.1s ease-in-out infinite;
+}
+.live .hub[data-state="busy"] .think i:nth-child(2) {
+  animation-delay: 0.14s;
+}
+.live .hub[data-state="busy"] .think i:nth-child(3) {
+  animation-delay: 0.28s;
+}
+@keyframes think {
+  0%,
+  60%,
+  100% {
+    translate: 0 0;
+    opacity: 0.35;
+  }
+  30% {
+    translate: 0 -3px;
+    opacity: 1;
+  }
+}
+/* How far through the five, along the bottom edge. */
+.hubBar {
+  display: none;
+}
+.live .hubBar {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  left: -1px;
+  display: block;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 0 0 5px 5px;
+  pointer-events: none;
+}
+.live .hubBar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--glow), var(--hot));
+  transform: translateX(calc((clamp(0, var(--step, 0) / 5, 1) - 1) * 100%));
+}
+/* Each hand-off: the monogram beats and a ring leaves the card. */
+.live .hub::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1.5px solid var(--hot);
+  border-radius: 6px;
+  opacity: 0;
+  pointer-events: none;
+}
+.live:has(.agent:nth-child(odd)[data-state="active"]) .mono {
+  animation: beatA 0.7s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.live:has(.agent:nth-child(even)[data-state="active"]) .mono {
+  animation: beatB 0.7s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.live:has(.agent:nth-child(odd)[data-state="active"]) .hub::before {
+  animation: ringA 0.85s ease-out;
+}
+.live:has(.agent:nth-child(even)[data-state="active"]) .hub::before {
+  animation: ringB 0.85s ease-out;
+}
+@keyframes beatA {
+  35% {
+    scale: 1.24;
+  }
+}
+@keyframes beatB {
+  35% {
+    scale: 1.24;
+  }
+}
+@keyframes ringA {
+  0% {
+    opacity: 0.75;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.07, 1.42);
+  }
+}
+@keyframes ringB {
+  0% {
+    opacity: 0.75;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.07, 1.42);
+  }
+}
+
+/* ---------- A card at work ---------- */
+/* Its own progress, across the top edge. */
+.bar {
+  display: none;
+}
+.live .bar {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  left: -1px;
+  display: block;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 5px 5px 0 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.live .bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--glow), var(--hot));
+  transform: translateX(calc((var(--t, 0) - 1) * 100%));
+}
+.live .agent[data-state="active"] .bar {
+  opacity: 1;
+}
+/* The sources it reads light up one after another. */
+.live .tools[data-n="1"] {
+  --n: 1;
+}
+.live .tools[data-n="2"] {
+  --n: 2;
+}
+.live .tools[data-n="3"] {
+  --n: 3;
+}
+.live .chip:nth-child(1) {
+  --k: 0;
+}
+.live .chip:nth-child(2) {
+  --k: 1;
+}
+.live .chip:nth-child(3) {
+  --k: 2;
+}
+.live .chip {
+  transition:
+    border-color 0.3s,
+    background 0.3s,
+    color 0.3s;
+}
+.live .agent[data-state="active"] .chip {
+  --lit: clamp(
+    0,
+    (var(--t, 0) * (var(--n, 1) + 1.2) - var(--k, 0) - 0.5) * 5,
+    1
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--hot) calc(var(--lit) * 100%),
+    #1b201e2e
+  );
+  background: color-mix(in srgb, var(--hot) calc(var(--lit) * 11%), transparent);
+  color: color-mix(in srgb, var(--hot) calc(var(--lit) * 100%), var(--ink));
+  transition: none;
+}
+.live .agent[data-state="active"] .icon {
+  color: var(--hot);
+  animation: nudge 1.3s ease-in-out infinite;
+}
+@keyframes nudge {
+  0%,
+  100% {
+    rotate: -7deg;
+  }
+  50% {
+    rotate: 8deg;
+  }
+}
+/* Its status dot rings. */
+.live .agent[data-state="active"] .dot::after {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border: 1.5px solid var(--ok);
+  border-radius: 50%;
+  animation: ring 1.3s ease-out infinite;
+}
+@keyframes ring {
+  0% {
+    opacity: 0.9;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.7);
+  }
+}
+/* Done: a small seal on the corner, the tick drawn in. */
+.check {
+  display: none;
+}
+.live .check {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: block;
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+  opacity: 0;
+  transform: scale(0.2) rotate(-40deg);
+  transition:
+    transform 0.25s ease,
+    opacity 0.2s ease;
+  pointer-events: none;
+}
+.live .check circle {
+  fill: var(--hot);
+}
+.live .check path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 11;
+  stroke-dashoffset: 11;
+  transition: stroke-dashoffset 0.2s ease;
+}
+.live .agent[data-state="done"] .check {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 0.5s cubic-bezier(0.25, 1.7, 0.4, 1),
+    opacity 0.2s ease;
+}
+.live .agent[data-state="done"] .check path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.32s ease 0.2s;
+}
+
+/* ---------- Data on the wires ---------- */
+/*
+ * The dots are drawn in the chart's own space: this box undoes the lift of
+ * the card it belongs to, so the path stays on the connector lines.
+ */
+.wires {
+  display: none;
+}
+.live .wires {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  transition: transform 0.5s cubic-bezier(0.2, 1.3, 0.3, 1);
+}
+.live .wireIn,
+.live .wireOut {
+  position: absolute;
+  left: 50%;
+  width: 0;
+  height: 0;
+  opacity: 0;
+}
+.live .wireIn {
+  top: 0;
+}
+.live .wireOut {
+  top: 100%;
+}
+.live .wires i {
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--glow);
+  box-shadow:
+    0 0 0 2px #e2603a33,
+    0 0 9px 2px #e2603a8c;
+  opacity: 0;
+}
+.live .wires i:nth-child(2) {
+  scale: 0.72;
+}
+.live .wires i:nth-child(3) {
+  scale: 0.5;
+}
+/* In for the first part of its turn, out to the page for the rest. */
+.live .agent[data-state="active"] .wireIn {
+  opacity: clamp(0, (0.62 - var(--t, 0)) * 6, 1);
+}
+.live .agent[data-state="active"] .wireOut {
+  opacity: clamp(0, (var(--t, 0) - 0.5) * 6, 1);
+}
+.live .agent[data-state="active"] .wires i:nth-child(2) {
+  animation-delay: 0.07s;
+}
+.live .agent[data-state="active"] .wires i:nth-child(3) {
+  animation-delay: 0.14s;
+}
+
+@container (min-width: 640.02px) {
+  .live .agent {
+    /* From this card's centre to the middle of the chart. */
+    --dx: calc((2 - var(--i)) * (20cqw + var(--gap, 10px) * 0.2));
+  }
+  .live .agent[data-state="active"] .wires {
+    transform: rotate(0.6deg) translateY(5px);
+  }
+  .live .agent[data-state="active"] .wireIn i {
+    animation: wireIn calc(0.74s + var(--far) * 0.24s) linear infinite;
+  }
+  .live .agent[data-state="active"] .wireOut i {
+    animation: wireOut calc(0.74s + var(--far) * 0.24s) linear infinite;
+  }
+  .live .agent[data-state="active"]:nth-child(3) .wireIn i {
+    animation: wireInMid 0.62s linear infinite;
+  }
+  .live .agent[data-state="active"]:nth-child(3) .wireOut i {
+    animation: wireOutMid 0.62s linear infinite;
+  }
+}
+@keyframes wireIn {
+  0% {
+    translate: var(--dx) -36px;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  16% {
+    translate: var(--dx) -18px;
+  }
+  82% {
+    translate: 0 -18px;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    translate: 0 -1px;
+    opacity: 0;
+  }
+}
+@keyframes wireInMid {
+  0% {
+    translate: 0 -36px;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    translate: 0 -1px;
+    opacity: 0;
+  }
+}
+@keyframes wireOut {
+  0% {
+    translate: 0 1px;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  18% {
+    translate: 0 18px;
+  }
+  84% {
+    translate: var(--dx) 18px;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    translate: var(--dx) 36px;
+    opacity: 0;
+  }
+}
+@keyframes wireOutMid {
+  0% {
+    translate: 0 1px;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    translate: 0 36px;
+    opacity: 0;
+  }
+}
+
+/* ---------- The page takes each agent's work ---------- */
+.halo {
+  display: none;
+}
+.live .halo {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: block;
+  width: var(--sheet-w);
+  height: 100%;
+  border-radius: 3px;
+  translate: -50% 0;
+  pointer-events: none;
+}
+.live:has(
+    .agent:nth-child(odd)[data-state="done"] + .agent:not([data-state="done"])
+  )
+  .halo,
+.live:has(.agent:nth-child(5)[data-state="done"]) .halo {
+  animation: haloA 0.95s ease-out;
+}
+.live:has(
+    .agent:nth-child(even)[data-state="done"] + .agent:not([data-state="done"])
+  )
+  .halo {
+  animation: haloB 0.95s ease-out;
+}
+@keyframes haloA {
+  0% {
+    box-shadow: 0 0 0 0 #e2603a8c;
+  }
+  100% {
+    box-shadow: 0 0 0 18px #e2603a00;
+  }
+}
+@keyframes haloB {
+  0% {
+    box-shadow: 0 0 0 0 #e2603a8c;
+  }
+  100% {
+    box-shadow: 0 0 0 18px #e2603a00;
+  }
+}
+
+/* ---------- The notes each agent leaves ---------- */
+/*
+ * `--land` flips from 0 to 1 once the agent is a little past half-way, so the
+ * note arrives after the work, not before it.
+ */
+.live .note[data-state] {
+  --land: clamp(0, (var(--t, 1) - 0.55) * 1000, 1);
+  opacity: var(--land);
+  transform: translate3d(
+      calc((1 - var(--land)) * var(--from, 0px)),
+      calc((1 - var(--land)) * -44px),
+      0
+    )
+    rotate(
+      calc((1 - var(--land)) * var(--spin, -7deg) + var(--px, 0) * 0.7deg)
+    )
+    scale(calc(0.9 + 0.1 * var(--land)));
+  translate: calc(var(--px, 0) * 10px) calc(var(--py, 0) * 7px);
+  transition:
+    transform 0.72s cubic-bezier(0.2, 1.28, 0.32, 1),
+    opacity 0.22s ease,
+    translate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.live .noteLeft {
+  --from: 26px;
+  --spin: -8deg;
+}
+.live .noteRight {
+  --from: -26px;
+  --spin: 8deg;
+}
+/* The pin lands a moment after the paper. */
+.live .note::before {
+  opacity: var(--land);
+  transform: translateY(calc((1 - var(--land)) * -18px))
+    scale(calc(1 + (1 - var(--land)) * 1.6));
+  transition:
+    transform 0.42s cubic-bezier(0.3, 1.7, 0.45, 1) 0.3s,
+    opacity 0.12s linear 0.3s;
+}
+.live .note small {
+  opacity: var(--land);
+  transition: opacity 0.3s ease 0.22s;
+}
+/* The line that matters is written in. */
+.live .note .key {
+  clip-path: inset(-3px calc((1 - var(--land)) * 104%) -5px -3px);
+  transition: clip-path 0.55s steps(18, end) 0.38s;
+}
+.live .note .sub {
+  opacity: var(--land);
+  transform: translateY(calc((1 - var(--land)) * 6px));
+  transition:
+    opacity 0.4s ease 0.8s,
+    transform 0.5s cubic-bezier(0.16, 0.8, 0.2, 1) 0.8s;
+}
+/* The practice questions come one after the other. */
+.live .note .q {
+  transition-delay: 0.42s;
+}
+.live .note .q + .q {
+  transition-delay: 0.7s;
+}
+/* Nothing is sent: the email sits and waits. */
+[data-ch="agents"][data-on] .live .note[data-state="on"] .wait {
+  animation: breathe 2.4s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 #ba411f00;
+  }
+  50% {
+    opacity: 0.72;
+    box-shadow: 0 0 0 3px #ba411f1f;
+  }
+}
+
+/* ---------- Narrow: the chart is a list beside the page ---------- */
+@container (max-width: 640px) {
+  .live .hub,
+  .live .agents {
+    translate: none;
+  }
+  .live .agent {
+    --dx: 0px;
+  }
+  .live .agent[data-state="active"] .wires {
+    transform: translateX(-4px);
+  }
+  /* Down the rail and in along the card's own tick. */
+  .live .wireIn {
+    top: 50%;
+    left: 0;
+  }
+  .live .agent[data-state="active"] .wireIn {
+    opacity: 1;
+  }
+  .live .agent[data-state="active"] .wireIn i {
+    animation: wireInRail 0.9s linear infinite;
+  }
+  .live .wireOut {
+    display: none;
+  }
+  .live .bar {
+    top: auto;
+    bottom: -1px;
+    height: 2px;
+    border-radius: 0 0 5px 5px;
+  }
+  .live .check {
+    top: -6px;
+    right: -6px;
+    width: 14px;
+    height: 14px;
+  }
+  .live .hubBar {
+    height: 2px;
+  }
+  /* No room beside the name here: the dots sit above the status dot. */
+  .live .think {
+    position: absolute;
+    top: 6px;
+    right: 9px;
+    margin: 0;
+  }
+  .live .hub .hubDot {
+    margin-left: auto;
+  }
+  [data-ch="agents"][data-on] .live .agent {
+    animation-name: dealRow;
+  }
+}
+@keyframes wireInRail {
+  0% {
+    translate: -13px -24px;
+    opacity: 0;
+  }
+  14% {
+    opacity: 1;
+  }
+  58% {
+    translate: -13px 0;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    translate: -1px 0;
+    opacity: 0;
+  }
+}
+@keyframes dealRow {
+  from {
+    opacity: 0;
+    translate: 14px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live *,
+  .live *::before,
+  .live *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
