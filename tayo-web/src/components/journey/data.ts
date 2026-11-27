@@ -112,10 +112,10 @@ export const agents: Agent[] = [
     tools: ["Study file"],
     status: "live",
     today:
-      "A role-specific interview guide you can download or print from Studio.",
+      "A role-specific interview guide you can download or print from Studio. Where Claude is switched on and you are signed in, you can ask it to write one instead, which sends your résumé text and the job description to Anthropic.",
     next: "Mock interviews with feedback.",
-    approval:
-      "The guide is built on your device. Where Claude is switched on and you are signed in, you can ask it to write one instead, which sends your résumé text and the job description to Anthropic.",
+    // One short promise: it is shown on the card in the story as well.
+    approval: "The guide is built on your device, unless you ask Claude to write it.",
     icon: ListChecks,
   },
 ];
