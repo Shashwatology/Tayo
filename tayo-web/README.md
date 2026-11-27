@@ -2,6 +2,6 @@
 
 With Node 24, run `npm ci` and `npm run dev` from this directory. Open [localhost:3000](http://localhost:3000). Use `npm test` for the model tests and `npm run build` for production.
 
-Configure provider variables from [.env.example](.env.example) in the deployment environment. Public Firebase identifiers are included during the build. Firebase Admin, Stripe and Recall secrets stay on the server.
+Configure provider variables from [.env.example](.env.example) in the deployment environment. Public Firebase identifiers are included during the build. Firebase Admin, Stripe, Recall and Anthropic secrets stay on the server.
 
-[Release handover](../docs/delivery/Tayo-handover.pdf) · [Pilot and deployment](../docs/delivery/PILOT.md) · [Accounts and billing](docs/accounts-and-billing.md) · [Design](docs/design/README.md) · [Repository overview](../README.md)
+[Release handover](../docs/delivery/Tayo-handover.pdf) · [Pilot and deployment](../docs/delivery/PILOT.md) · [Accounts and billing](docs/accounts-and-billing.md) · [Claude in Studio](docs/ai.md) · [Design](docs/design/README.md) · [Repository overview](../README.md)

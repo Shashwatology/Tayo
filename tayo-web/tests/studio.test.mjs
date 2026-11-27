@@ -12,6 +12,7 @@ import {
   updateApplication,
   outcomes,
   evidence,
+  guideNotes,
   match,
   offerCash,
   letter,
@@ -80,6 +81,30 @@ test("guide carries correct employer, DSA, source examples and study gaps", () =
     assert.ok(guide.includes(text), text);
   assert.equal(trackFor("Audit Associate").name, "Consulting and finance");
 });
+test("a candidate's own notes and stories can be added to a guide without the rest", () => {
+  const story = {
+    id: "s1",
+    title: "Payroll migration",
+    situation: "Two ledgers disagreed.",
+    task: "Reconcile them.",
+    action: "Wrote SQL checks.",
+    result: "Closed the month on time.",
+  };
+  const research = {
+    interviewer: "Mira",
+    source: "javascript:alert(1)",
+    notes: "Asked about payments.",
+  };
+  const notes = guideNotes({ ...work, stories: [story] }, research);
+  assert.equal(
+    notes,
+    "\nYour public research\nMira\nAsked about payments.\n\nSTAR story bank\nPayroll migration\nSituation — Two ledgers disagreed.\nTask — Reconcile them.\nAction — Wrote SQL checks.\nResult — Closed the month on time.",
+  );
+  const guide = prepGuide({ ...work, stories: [story] }, job, research);
+  for (const line of notes.split("\n")) assert.ok(guide.includes(line), line);
+  assert.equal(guideNotes(work), "");
+  assert.ok(!guideNotes(work, research).includes("STAR"));
+});
 test("restores valid snapshots and rejects malformed or unsafe job records", () => {
   assert.ok(validWorkspace({ ...work, applications: [app] }));
   assert.equal(validWorkspace({ ...work, stories: [{}] }), false);
@@ -103,6 +128,13 @@ test("restores valid snapshots and rejects malformed or unsafe job records", () 
     false,
   );
   assert.equal(safeUrl("https://user:password@example.org"), "");
+  const marked = { ...app, drafts: { cover: "Hello" }, claudeDrafts: ["cover"] };
+  assert.ok(validWorkspace({ ...work, applications: [marked] }));
+  for (const claudeDrafts of [{ cover: true }, ["poem"], "cover", [1]])
+    assert.equal(
+      validWorkspace({ ...work, applications: [{ ...app, claudeDrafts }] }),
+      false,
+    );
 });
 test("offer cash excludes equity and bounds the payout", () => {
   assert.equal(offerCash(1000000, 200000, 100000, 50), 1200000);

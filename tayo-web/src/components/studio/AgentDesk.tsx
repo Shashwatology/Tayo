@@ -10,6 +10,8 @@ import {
   Mail,
 } from "lucide-react";
 import { GoogleActions } from "@/components/account/GoogleActions";
+import { tailorWithClaude, writeWithClaude } from "@/lib/ai/browser";
+import type { Tailored } from "@/lib/ai/wire";
 import {
   findSkills,
   letter,
@@ -17,6 +19,7 @@ import {
   type Application,
   type Workspace,
 } from "@/lib/studio/model";
+import { ClaudeAction, useClaude } from "./ClaudeAssist";
 
 import { agentRoles as roles } from "@/lib/studio/agents";
 type Role = (typeof roles)[number];
@@ -41,6 +44,28 @@ function ResumeDesigner({ work, job }: { work: Workspace; job?: Application }) {
   );
   const [skills, setSkills] = useState(findSkills(work.source).join(" · "));
   const [message, setMessage] = useState("");
+  const [summary, setSummary] = useState("");
+  const [tailored, setTailored] = useState<Tailored | null>(null);
+  const claude = useClaude("Your résumé fields are unchanged.");
+
+  async function tailor() {
+    if (!job) return;
+    const result = await claude.run((signal) =>
+      tailorWithClaude(
+        {
+          resume: work.source,
+          job: {
+            role: job.role,
+            company: job.company,
+            location: job.location,
+            description: job.description,
+          },
+        },
+        signal,
+      ),
+    );
+    if (result) setTailored(result);
+  }
 
   function print() {
     const win = window.open("", "_blank");
@@ -67,6 +92,7 @@ function ResumeDesigner({ work, job }: { work: Workspace; job?: Application }) {
     }
     d.body.append(header);
     for (const [label, text] of [
+      ["Summary", summary],
       ["Projects & experience", experience],
       ["Education", education],
       ["Skills", skills],
@@ -115,6 +141,15 @@ function ResumeDesigner({ work, job }: { work: Workspace; job?: Application }) {
         />
       </label>
       <label>
+        Summary (optional)
+        <textarea
+          value={summary}
+          rows={2}
+          maxLength={1000}
+          onChange={(e) => setSummary(e.target.value)}
+        />
+      </label>
+      <label>
         Projects and experience
         <textarea
           value={experience}
@@ -123,6 +158,81 @@ function ResumeDesigner({ work, job }: { work: Workspace; job?: Application }) {
           onChange={(e) => setExperience(e.target.value)}
         />
       </label>
+      <ClaudeAction
+        claude={claude}
+        label="Tailor with Claude"
+        sends="This sends your résumé text and this role’s details and job description through Tayo’s server to Anthropic’s Claude to tailor the summary and bullets."
+        unavailable={
+          !work.source
+            ? "Add your résumé in Career map first."
+            : job
+              ? ""
+              : "Choose a saved opportunity above to tailor with Claude."
+        }
+        onStart={() => void tailor()}
+      />
+      {tailored && (
+        <div className="stu-note">
+          <span className="stu-meta">Written by Claude</span>
+          <h3>Tailored summary and bullets</h3>
+          <p>{tailored.summary}</p>
+          <ul className="stu-sourced">
+            {tailored.bullets.map((bullet, index) => (
+              <li key={index + bullet.text}>
+                {bullet.text}
+                {bullet.sources.map((source, line) => (
+                  <small key={line + source}>
+                    From your résumé: “{source}”
+                  </small>
+                ))}
+              </li>
+            ))}
+          </ul>
+          {tailored.bullets.length === 0 && (
+            <p>
+              {tailored.dropped
+                ? "None of Claude’s bullets could be traced to a line in your résumé, so none are shown."
+                : "Claude wrote no bullets for this job."}
+            </p>
+          )}
+          {tailored.dropped > 0 && tailored.bullets.length > 0 && (
+            <p>
+              {tailored.dropped === 1
+                ? "1 bullet was left out because its source line was not found in your résumé."
+                : tailored.dropped +
+                  " bullets were left out because their source lines were not found in your résumé."}
+            </p>
+          )}
+          {tailored.gaps.length > 0 && (
+            <p>
+              <b>The job asks for, your résumé does not show</b> ·{" "}
+              {tailored.gaps.join(", ")}
+            </p>
+          )}
+          <p>
+            Tayo checked that each quoted line is in your résumé. It cannot
+            check that a bullet says the same thing, so read each pair.
+          </p>
+          <button
+            type="button"
+            className="stu-outline"
+            disabled={!tailored.bullets.length}
+            onClick={() => {
+              setSummary(tailored.summary);
+              setExperience(
+                tailored.bullets
+                  .map((bullet) => "• " + bullet.text)
+                  .join("\n"),
+              );
+              setMessage(
+                "Claude’s summary and bullets are in the fields above. Edit them there.",
+              );
+            }}
+          >
+            Replace summary and experience with these
+          </button>
+        </div>
+      )}
       <label>
         Education
         <textarea
@@ -144,6 +254,96 @@ function ResumeDesigner({ work, job }: { work: Workspace; job?: Application }) {
       </button>
       <span role="status">{message}</span>
     </section>
+  );
+}
+
+function OutreachDraft({
+  work,
+  job,
+  focus,
+}: {
+  work: Workspace;
+  job: Application;
+  focus: "calendar" | "outreach";
+}) {
+  const claude = useClaude("The standard referral draft is unchanged.");
+  const [live, setLive] = useState<string | null>(null);
+  const [written, setWritten] = useState("");
+
+  async function write() {
+    const result = await claude.run((signal) =>
+      writeWithClaude(
+        {
+          path: "draft",
+          body: {
+            kind: "referral",
+            name: work.name,
+            resume: work.source,
+            job: {
+              role: job.role,
+              company: job.company,
+              location: job.location,
+              description: job.description,
+            },
+          },
+        },
+        setLive,
+        signal,
+      ),
+    );
+    setLive(null);
+    if (!result) return;
+    if (!result.text.trim()) {
+      claude.setNote(
+        "Claude returned an empty draft. The standard referral draft is unchanged.",
+      );
+      return;
+    }
+    setWritten(result.text.trim());
+    claude.setNote(
+      result.truncated
+        ? "Claude ran out of room, so this draft may be cut off."
+        : "",
+    );
+  }
+  return (
+    <>
+      {focus === "outreach" && (
+        <>
+          <ClaudeAction
+            claude={claude}
+            label="Write referral with Claude"
+            sends="This sends your name, your résumé text and this role’s details and job description through Tayo’s server to Anthropic’s Claude to write the draft."
+            unavailable={
+              work.source ? "" : "Add your résumé in Career map first."
+            }
+            onStart={() => void write()}
+          />
+          {live !== null && <p className="stu-note stu-preserve">{live}</p>}
+          {written && !claude.busy && (
+            <p className="stu-mark">
+              The Gmail message below started from a draft Claude wrote from
+              your résumé and this job description. Check every fact before
+              you send it. The draft is kept on this screen only.{" "}
+              <button
+                type="button"
+                className="stu-text"
+                onClick={() => setWritten("")}
+              >
+                Use the standard draft
+              </button>
+            </p>
+          )}
+        </>
+      )}
+      <GoogleActions
+        company={job.company}
+        role={job.role}
+        recipient={job.recipient}
+        draft={written || letter(work, job, "referral")}
+        focus={focus}
+      />
+    </>
   );
 }
 
@@ -246,11 +446,10 @@ export function AgentDesk({
                   ? "Review the referral draft and recipient before sending from Gmail."
                   : "Choose a confirmed time to add a private interview event to your calendar."}
               </p>
-              <GoogleActions
-                company={job.company}
-                role={job.role}
-                recipient={job.recipient}
-                draft={letter(work, job, "referral")}
+              <OutreachDraft
+                key={job.id}
+                work={work}
+                job={job}
                 focus={agent === "Scheduler" ? "calendar" : "outreach"}
               />
             </>

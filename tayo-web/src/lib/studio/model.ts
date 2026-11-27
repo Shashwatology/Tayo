@@ -41,6 +41,7 @@ export type Application = Job & {
   callback?: boolean;
   recipient?: string;
   drafts?: Partial<Record<"cover" | "referral" | "follow-up", string>>;
+  claudeDrafts?: ("cover" | "referral" | "follow-up")[];
 };
 export type Story = {
   id: string;
@@ -257,6 +258,12 @@ export function validWorkspace(v: unknown): v is Workspace {
             ["cover", "referral", "follow-up"].includes(k),
           ) &&
           hasStrings(a.drafts, Object.keys(a.drafts), 9000))) &&
+      (a.claudeDrafts === undefined ||
+        (Array.isArray(a.claudeDrafts) &&
+          a.claudeDrafts.length <= 3 &&
+          a.claudeDrafts.every((k) =>
+            ["cover", "referral", "follow-up"].includes(k),
+          ))) &&
       stages.includes(a.stage as Stage),
   );
 }
@@ -576,11 +583,39 @@ const employers = [
 export function employerBrief(company: string) {
   return employers.find((e) => e.pattern.test(company));
 }
-export function prepGuide(
-  work: Workspace,
-  job: Job,
-  research?: { interviewer: string; source: string; notes: string },
-) {
+type Research = { interviewer: string; source: string; notes: string };
+function researchLines(research?: Research) {
+  return research?.interviewer || research?.notes || research?.source
+    ? [
+        "\nYour public research",
+        research.interviewer,
+        safeUrl(research.source),
+        research.notes,
+      ]
+    : [];
+}
+function storyLines(stories: Story[]) {
+  return stories.map((s) =>
+    [
+      s.title,
+      "Situation — " + s.situation,
+      "Task — " + s.task,
+      "Action — " + s.action,
+      "Result — " + s.result,
+    ].join("\n"),
+  );
+}
+export function guideNotes(work: Workspace, research?: Research) {
+  return [
+    ...researchLines(research),
+    ...(work.stories.length
+      ? ["\nSTAR story bank", ...storyLines(work.stories)]
+      : []),
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+export function prepGuide(work: Workspace, job: Job, research?: Research) {
   const track = trackFor(job.role);
   const employer = employerBrief(job.company);
   const { gaps } = match(work.source, job.description + " " + job.role);
@@ -600,14 +635,7 @@ export function prepGuide(
         ]
       : []),
     "Read the employer’s latest announcement and the job description. Write one question about team priorities and one about how success is measured.",
-    ...(research?.interviewer || research?.notes || research?.source
-      ? [
-          "\nYour public research",
-          research.interviewer,
-          safeUrl(research.source),
-          research.notes,
-        ]
-      : []),
+    ...researchLines(research),
     "\nPractice questions",
     ...track.prompts.map((q, i) => i + 1 + ". " + q),
     "\nWorked exercise",
@@ -618,15 +646,7 @@ export function prepGuide(
       ? quotes
       : ["Select a relevant example from your experience."]),
     "\nSTAR story bank",
-    ...work.stories.map((s) =>
-      [
-        s.title,
-        "Situation — " + s.situation,
-        "Task — " + s.task,
-        "Action — " + s.action,
-        "Result — " + s.result,
-      ].join("\n"),
-    ),
+    ...storyLines(work.stories),
     ...(work.stories.length
       ? []
       : ["Draft a story with a specific situation, task, action and result."]),

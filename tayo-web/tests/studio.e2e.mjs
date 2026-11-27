@@ -86,7 +86,24 @@ try {
   };
   assert.match(await file("Export reminder"), /DTSTART;VALUE=DATE:20261201/);
   assert.match(await file("Download ATS text résumé"), /TypeScript/);
+  // Claude is optional. Signed out, its actions are off and the standard drafts stay.
+  const claudeOff = async (name) =>
+    assert.ok(await page.getByRole("button", { name }).isDisabled(), name);
+  await claudeOff("Write with Claude");
+  assert.match(
+    await page.getByLabel("Edit draft").inputValue(),
+    /applying for the Software Engineer position at Example Co/,
+  );
+  for (const route of ["draft", "tailor", "prep"]) {
+    const reply = await context.request.post(
+      base + "/api/studio/ai/" + route,
+      { data: {} },
+    );
+    assert.ok([401, 501].includes(reply.status()), route + " " + reply.status());
+    assert.equal(typeof (await reply.json()).error, "string");
+  }
   await page.getByRole("button", { name: "Prepare for interview" }).click();
+  await claudeOff("Write guide with Claude");
   const guide = await file("Download guide");
   assert.match(guide, /Example Co/);
   assert.match(guide, /DSA/);
@@ -134,6 +151,11 @@ try {
     await page.getByLabel("Application stage").inputValue(),
     "Interview",
   );
+  await page.getByRole("button", { name: "Agent desk" }).click();
+  await page.getByRole("button", { name: "Résumé Design" }).click();
+  await claudeOff("Tailor with Claude");
+  await page.getByRole("button", { name: "Outreach", exact: true }).click();
+  await claudeOff("Write referral with Claude");
   await page.getByRole("button", { name: "Offer comparison" }).click();
   await page.getByLabel("Annual fixed pay").first().fill("1000000");
   await page.getByLabel("Annual fixed pay").last().fill("1100000");
@@ -194,7 +216,7 @@ try {
   assert.ok(await fallback.getByRole("button",{name:"Download guide",exact:true}).isEnabled());
   await fallback.close();
   console.log(
-    "Studio checks passed for PDF import, tracking, document and video exports, video fallback, exit preparation, persistence, mobile layout and assisted autofill.",
+    "Studio checks passed for PDF import, tracking, document and video exports, video fallback, exit preparation, persistence, mobile layout, assisted autofill and Claude actions that stay off while signed out.",
   );
 } finally {
   await browser.close();
