@@ -34,7 +34,7 @@ Set `TAYO_CHROMIUM` to use a specific Chrome or Chromium executable. The test ch
 
 The homepage opens on a scroll story. A student holds a résumé and lets it go. It is pinned under a flowchart of five agents, who mark it, rebuild it and leave their work beside it. The new page falls to an interviewer's desk, where it is picked up, read with a pen and stamped, and the camera pulls back to show the whole building. The code is in `../../src/components/journey`.
 
-Where things are is a function of scroll progress in `engine.ts`, so scrolling back retraces the story. On top of that the sheet bows, leans and ripples on springs fed by its own speed, and copy and pinned notes arrive with timed transitions. Reduced motion, very short screens and browsers without JavaScript get the same story as stacked sections. `SmoothScroll.tsx` adds eased wheel scrolling with Lenis (a dependency added for this page) and lets the sections below the story rise into place; touch scrolling stays native.
+Where things are is a function of scroll progress in `engine.ts`, so scrolling back retraces the story. On top of that the sheet bows, leans and ripples on springs fed by its own speed, and copy and pinned notes arrive with timed transitions. The two people move a little as well: `puppet.ts` redraws the patch of the picture around each of them on a WebGL canvas and turns a head, an arm or a hand a few degrees about its joint, so they breathe, follow the pointer, act out letting go and picking up, and answer a hover or tap with a gesture and a line of thought. Without WebGL the canvases stay empty and the still picture shows. Reduced motion, very short screens and browsers without JavaScript get the same story as stacked sections. `SmoothScroll.tsx` adds eased wheel scrolling with Lenis (a dependency added for this page) and lets the sections below the story rise into place; touch scrolling stays native.
 
 ### Artwork
 
@@ -52,7 +52,8 @@ The header and footer use a text wordmark: "Tayo" in Georgia semibold with a cor
 Positions are in pixels of the 1024 x 1536 illustration. If the illustration changes, update these together:
 
 - `engine.ts`: `HOLD` (sheet in the student's hand), `DESK` (sheet on the desk), `GRIP` (the interviewer's fingers), and the blank wall at x 345 to 850 that the flowchart is pinned to.
-- `journey.module.css`: `.sheet`, `.sheetRead`, `.cast`, `.handStudent` and `.handReader`, in comments marked "Mirrored".
+- `engine.ts`: the `BOY` and `READER` rigs (the patch each puppet redraws, and the capsule and pivot of every joint) and `READER_HAND_AT`.
+- `journey.module.css`: `.sheet`, `.sheetRead`, `.cast`, `.puppetBoy`, `.puppetReader`, `.handStudent` and `.handReader`, in comments marked "Mirrored".
 - `data.ts`: `ownerPicks`, the three lines the agents mark on the scanned résumé. They were measured from the PDF and must be measured again if the résumé changes.
 
 ### What the page claims

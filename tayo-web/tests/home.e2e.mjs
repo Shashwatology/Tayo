@@ -181,6 +181,17 @@ try {
     assert.equal(await sheetValue("--stamp"), 0);
     assert.equal(await shown("hero"), "");
 
+    // He is not a picture: a click gets a small gesture and a thought.
+    const thought = stage.locator('[data-j="say-boy"]');
+    assert.equal(await thought.getAttribute("data-on"), null);
+    await stage
+      .locator('[data-j="puppet-boy"]')
+      .click({ position: { x: 20, y: 20 } });
+    await page.waitForFunction(
+      () => document.querySelector('[data-j="say-boy"]')?.hasAttribute("data-on"),
+    );
+    assert((await thought.innerText()).length > 5);
+
     // On the agents' wall the five light in order and leave their work beside the page.
     await goTo(0.3, "agents");
     assert.equal(await shown("agents"), "");

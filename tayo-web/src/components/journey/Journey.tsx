@@ -153,7 +153,19 @@ export function Journey() {
                 width={2048}
                 height={3072}
                 sizes="(max-aspect-ratio: 1/1) max(100vw, calc((100svh - 364px) * 1.6)), 100vw"
-                preload
+                loading="eager"
+                fetchPriority="high"
+              />
+              {/* The two people are redrawn here so they can move a little. */}
+              <canvas
+                className={s.puppet + " " + s.puppetBoy}
+                data-j="puppet-boy"
+                aria-hidden="true"
+              />
+              <canvas
+                className={s.puppet + " " + s.puppetReader}
+                data-j="puppet-reader"
+                aria-hidden="true"
               />
               <i className={s.light} aria-hidden="true" />
               <svg
@@ -291,6 +303,16 @@ export function Journey() {
               </div>
             </div>
 
+            <p className={s.say} data-j="say-boy" aria-hidden="true">
+              <span />
+            </p>
+            <p
+              className={s.say + " " + s.sayLeft}
+              data-j="say-reader"
+              aria-hidden="true"
+            >
+              <span />
+            </p>
             <p className={s.ping} data-j="ping" aria-hidden="true">
               <span>
                 <CalendarCheck size={16} strokeWidth={1.7} />

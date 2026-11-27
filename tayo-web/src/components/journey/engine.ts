@@ -11,6 +11,13 @@
  * maps world to stage pixels as `screen = world * z + (tx, ty)`.
  */
 
+import {
+  carry,
+  createPuppet,
+  type Puppet,
+  type Rig,
+} from "./puppet";
+
 const W = 1024;
 const H = 1536;
 /** Sheet size in world units. Mirrored in journey.module.css (.sheet). */
@@ -28,6 +35,51 @@ const DESK = { x: 560, y: 1353 };
 const GRIP = { x: 566, y: 1222 };
 /** Where the calendar note appears beside the student in the closing shot. */
 const NOTE = { x: 300, y: 150 };
+
+/** The student from the waist up: his outstretched arm, his head, and his breath. */
+const BOY: Rig = {
+  rect: [100, 80, 350, 350],
+  bones: [
+    { a: [262, 238], b: [408, 250], ra: 20, rb: 16, feather: 12, pivot: [242, 230] },
+    { a: [214, 160], b: [214, 160], ra: 46, rb: 46, feather: 16, pivot: [214, 204] },
+    { a: [205, 160], b: [210, 320], ra: 62, rb: 62, feather: 34, pivot: [208, 240] },
+  ],
+};
+/** The interviewer: her raised hand, its forearm, her head, and her breath. */
+const READER: Rig = {
+  rect: [520, 1100, 410, 300],
+  bones: [
+    { a: [583, 1222], b: [583, 1222], ra: 38, rb: 38, feather: 12, pivot: [622, 1241] },
+    { a: [690, 1276], b: [585, 1224], ra: 14, rb: 24, feather: 10, pivot: [712, 1282] },
+    { a: [815, 1172], b: [815, 1172], ra: 50, rb: 50, feather: 16, pivot: [804, 1226] },
+    { a: [812, 1170], b: [800, 1300], ra: 64, rb: 64, feather: 30, pivot: [806, 1240] },
+  ],
+};
+const BOY_HEAD = { x: 214, y: 162 };
+const READER_HEAD = { x: 815, y: 1175 };
+/** Top-left corner of the interviewer's hand cut-out. Mirrored in journey.module.css. */
+const READER_HAND_AT = { x: 544, y: 1194 };
+
+/** What each of them says when hovered or tapped, by how far the story has got. */
+const LINES: Record<"boy" | "reader", [number, string[]][]> = {
+  boy: [
+    [
+      0.012,
+      [
+        "I’ve rewritten it nine times.",
+        "What if nobody reads it?",
+        "Okay. Letting go.",
+      ],
+    ],
+    [0.95, ["Go well."]],
+    [2, ["Tuesday. I’ll be there."]],
+  ],
+  reader: [
+    [0.745, ["Next one, please."]],
+    [0.915, ["Hm. Third line."]],
+    [2, ["I’d like to meet this one."]],
+  ],
+};
 
 export const BEATS = {
   lift: [0.01, 0.05],
@@ -156,6 +208,20 @@ export function createJourney(root: HTMLElement): () => void {
   const progress = pick("progress");
   const trail = root.querySelector<SVGElement>('[data-j="trail"]');
   const ping = pick("ping");
+  const picture = world.querySelector("img");
+  const canvases = {
+    boy: root.querySelector<HTMLCanvasElement>('[data-j="puppet-boy"]'),
+    reader: root.querySelector<HTMLCanvasElement>('[data-j="puppet-reader"]'),
+  };
+  const puppets: Record<"boy" | "reader", Puppet | null> = {
+    boy: canvases.boy
+      ? createPuppet(canvases.boy, BOY, () => wake())
+      : null,
+    reader: canvases.reader
+      ? createPuppet(canvases.reader, READER, () => wake())
+      : null,
+  };
+  const bubbles = { boy: pick("say-boy"), reader: pick("say-reader") };
   const chapters = Array.from(root.querySelectorAll<HTMLElement>("[data-ch]"));
   const statusLines = (status?.dataset.lines ?? "").split("|");
   const portraitQuery = window.matchMedia("(max-aspect-ratio: 1/1)");
@@ -255,6 +321,15 @@ export function createJourney(root: HTMLElement): () => void {
     if (stamper) {
       stamperWidth = stamper.offsetWidth;
       stamperHeight = stamper.offsetHeight;
+    }
+    const detail = clamp(
+      Math.max(camHero.z, camDesk.z) * Math.min(window.devicePixelRatio || 1, 2),
+      1,
+      2.5,
+    );
+    for (const puppet of Object.values(puppets)) {
+      puppet?.resize(detail);
+      if (picture) puppet?.load(picture);
     }
 
     // Reading size: big enough to read, inside the stage, and clear of the copy
@@ -523,6 +598,38 @@ export function createJourney(root: HTMLElement): () => void {
   let hitTimer = 0;
   let clock = 0;
 
+  // The two people. Their joints ease towards where the story, the pointer
+  // or a tap wants them, so nothing snaps.
+  type Joint = { value: number; speed: number };
+  const joint = (): Joint => ({ value: 0, speed: 0 });
+  const ease = (j: Joint, to: number, seconds: number) => {
+    j.speed += (70 * (to - j.value) - 13 * j.speed) * seconds;
+    j.value += j.speed * seconds;
+  };
+  const boy = { arm: joint(), head: joint() };
+  const reader = { arm: joint(), hand: joint(), head: joint() };
+  const greeted = { boy: -10, reader: -10 };
+  const said = { boy: -10, reader: -10 };
+  const bubbleWidth = { boy: 0, reader: 0 };
+  /** Which part of the story each line belongs to, so it goes when the story moves on. */
+  const saidIn = { boy: -1, reader: -1 };
+  const partOf = (who: "boy" | "reader", p: number) =>
+    LINES[who].findIndex(([until]) => p < until);
+  const turn = { boy: 0, reader: 0 };
+  let waved = -10;
+  let nodded = -10;
+  let pointer: (Point & { until: number }) | null = null;
+  let stageSeen = true;
+  let castSeen = true;
+  /** 0 → 1 → 0 over `span` seconds after `since`. */
+  const bump = (since: number, span: number) =>
+    Math.sin(clamp((clock - since) / span) * Math.PI);
+  /** A few decaying swings after `since`. */
+  const swing = (since: number) => {
+    const t = clock - since;
+    return t < 0 || t > 2.6 ? 0 : Math.sin(t * 9.5) * Math.exp(-t * 1.5);
+  };
+
   function render(p: number, seconds: number): Pose {
     clock += seconds;
     const cam = camAt(p);
@@ -537,14 +644,142 @@ export function createJourney(root: HTMLElement): () => void {
     put(world, "transform", plane);
     put(actors, "transform", plane);
 
-    // ---- The sheet ----
     const pose = poseAt(p, cam);
+
+    // ---- The two people ----
+    // A head tips towards the pointer when it is near, otherwise towards the sheet.
+    const lookAt = (head: Point, facing: 1 | -1, otherwise: Point | null) => {
+      const to =
+        pointer && clock < pointer.until ? toWorld(pointer, cam) : otherwise;
+      if (!to) return 0;
+      const ahead = (to.x - head.x) * facing > -40 ? 1 : 0.35;
+      return clamp((to.y - head.y) / 190, -1, 1) * 3 * ahead * facing;
+    };
+    const liftBy = seg(p, BEATS.lift[0], BEATS.lift[1]);
+    // His arm sinks with the weight, follows the sheet up as it leaves, then relaxes.
+    ease(
+      boy.arm,
+      Math.sin(clamp(liftBy / 0.42) * Math.PI) * 3.5 -
+        easeOut(seg(liftBy, 0.35, 0.85)) * 7 * (1 - seg(p, 0.05, 0.085)) +
+        easeInOut(seg(p, 0.085, 0.15)) *
+          5 *
+          (1 - seg(p, BEATS.pull[0] - 0.02, BEATS.pull[0] + 0.01)) -
+        bump(greeted.boy, 0.7) * 6 -
+        swing(waved) * 9,
+      seconds,
+    );
+    // Before he lets go, the hand holding the page is not quite steady.
+    const boyArm =
+      boy.arm.value +
+      (p < BEATS.lift[0]
+        ? Math.sin(clock * 7.1) * 0.3 + Math.sin(clock * 11.7 + 1) * 0.18
+        : 0);
+    ease(
+      boy.head,
+      lookAt(BOY_HEAD, 1, p > 0.045 && p < 0.2 ? pose : null) -
+        bump(greeted.boy, 0.7) * 1.5,
+      seconds,
+    );
+    // Her arm waits a little lower, dips to the desk for the page and comes back up with it.
+    const waiting = 1 - seg(p, 0.7, BEATS.pick[0]);
+    const reach = Math.sin(seg(p, BEATS.pick[0], 0.795) * Math.PI);
+    const knock = bump(nodded, 0.45);
+    // With the page in her hand she only shifts it a little when greeted.
+    const hello =
+      bump(greeted.reader, 0.7) * (1 - 0.6 * seg(p, 0.775, 0.805));
+    ease(
+      reader.arm,
+      -4 * waiting - 7 * reach + hello * 4 - knock * 2,
+      seconds,
+    );
+    ease(
+      reader.hand,
+      -8 * waiting -
+        12 * reach +
+        seg(p, 0.785, 0.805) * 5 * (1 - seg(p, 0.805, 0.83)) +
+        hello * 9,
+      seconds,
+    );
+    ease(
+      reader.head,
+      lookAt(
+        READER_HEAD,
+        -1,
+        p >= 0.7 && p < BEATS.pick[0] + 0.02
+          ? DESK
+          : p >= BEATS.pick[0]
+            ? pose
+            : null,
+      ) -
+        knock * 3.5,
+      seconds,
+    );
+    const seen = (rig: Rig) =>
+      (rig.rect[1] + rig.rect[3]) * cam.z + cam.ty > 0 &&
+      rig.rect[1] * cam.z + cam.ty < sh;
+    const boySeen = seen(BOY);
+    const readerSeen = seen(READER);
+    castSeen = boySeen || readerSeen;
+    if (boySeen)
+      puppets.boy?.draw([
+        { angle: boyArm },
+        { angle: boy.head.value },
+        { y: -Math.sin(clock * 1.55) * 1.1 },
+      ]);
+    if (readerSeen)
+      puppets.reader?.draw([
+        { angle: reader.hand.value },
+        { angle: reader.arm.value },
+        { angle: reader.head.value },
+        { y: -Math.sin(clock * 1.4 + 1.3) },
+      ]);
+    // What is in a hand moves with the hand.
+    const boyHolds = 1 - seg(p, BEATS.lift[0], 0.04);
+    if (boyHolds > 0) {
+      const turnBy = boyArm * boyHolds;
+      Object.assign(
+        pose,
+        carry(pose, [{ pivot: BOY.bones[0].pivot, angle: turnBy }]),
+      );
+      pose.rz += turnBy;
+    }
+    const readerHolds = seg(p, 0.775, 0.805);
+    const readerSteps = [
+      { pivot: READER.bones[0].pivot, angle: reader.hand.value * readerHolds },
+      { pivot: READER.bones[1].pivot, angle: reader.arm.value * readerHolds },
+    ];
+    if (readerHolds > 0) {
+      Object.assign(pose, carry(pose, readerSteps));
+      pose.rz += readerSteps[0].angle + readerSteps[1].angle;
+    }
+    for (const who of ["boy", "reader"] as const) {
+      const bubble = bubbles[who];
+      if (!bubble) continue;
+      const head = who === "boy" ? BOY_HEAD : READER_HEAD;
+      const at = toScreen(
+        { x: head.x + (who === "boy" ? 24 : -28), y: head.y - 44 },
+        cam,
+      );
+      // His opens to the right of the point, hers to the left: keep both on screen.
+      const wide = bubbleWidth[who] + 10;
+      const x =
+        who === "boy"
+          ? clamp(at.x, 10, Math.max(10, sw - wide))
+          : clamp(at.x, Math.min(sw - 10, wide), sw - 10);
+      put(
+        bubble,
+        "transform",
+        "translate3d(" + x.toFixed(1) + "px," + at.y.toFixed(1) + "px,0)",
+      );
+      flag(
+        bubble,
+        "data-on",
+        clock - said[who] < 2.8 && saidIn[who] === partOf(who, p) ? "" : null,
+      );
+    }
+
+    // ---- The sheet ----
     stepPaper(pose, seconds);
-    // Before it is let go, the hand holding it is not quite steady.
-    const nerves = p < BEATS.lift[0] ? 1 : 0;
-    const tremor =
-      nerves *
-      (Math.sin(clock * 7.1) * 0.3 + Math.sin(clock * 11.7 + 1) * 0.18);
     const hinges = Math.max(1, strips.length - 1);
     const bend = paper.bend;
     const rootTilt = pose.rx - bend / 2;
@@ -554,10 +789,7 @@ export function createJourney(root: HTMLElement): () => void {
       "translate3d(" +
         ((pose.x - (SW * draw) / 2) * z0).toFixed(2) +
         "px," +
-        (
-          (pose.y + nerves * Math.sin(clock * 5.3) * 0.28 - (SH * draw) / 2) *
-          z0
-        ).toFixed(2) +
+        ((pose.y - (SH * draw) / 2) * z0).toFixed(2) +
         "px,0) perspective(" +
         (PERSPECTIVE * z0).toFixed(0) +
         "px) rotateX(" +
@@ -565,7 +797,7 @@ export function createJourney(root: HTMLElement): () => void {
         "deg) rotateY(" +
         pose.ry.toFixed(2) +
         "deg) rotateZ(" +
-        (pose.rz + paper.lean + tremor).toFixed(2) +
+        (pose.rz + paper.lean).toFixed(2) +
         "deg) scale(" +
         (pose.s / draw).toFixed(4) +
         ")",
@@ -647,7 +879,26 @@ export function createJourney(root: HTMLElement): () => void {
 
     // Hands sit above the sheet only while it is in them.
     put(handStudent, "opacity", (1 - seg(p, 0.026, 0.046)).toFixed(3));
+    put(handStudent, "transform", "rotate(" + boyArm.toFixed(2) + "deg)");
     put(handReader, "opacity", seg(p, 0.76, 0.795).toFixed(3));
+    {
+      // About the wrist first, then about the elbow, like the hand itself.
+      const about = (pivot: [number, number], angle: number) => {
+        const x = ((pivot[0] - READER_HAND_AT.x) * z0).toFixed(2);
+        const y = ((pivot[1] - READER_HAND_AT.y) * z0).toFixed(2);
+        return (
+          "translate(" + x + "px," + y + "px) rotate(" + angle.toFixed(2) +
+          "deg) translate(" + -x + "px," + -y + "px)"
+        );
+      };
+      put(
+        handReader,
+        "transform",
+        about(READER.bones[1].pivot, reader.arm.value) +
+          " " +
+          about(READER.bones[0].pivot, reader.hand.value),
+      );
+    }
     if (shadow) {
       const landed = seg(p, 0.66, BEATS.descent[1]);
       put(
@@ -719,6 +970,7 @@ export function createJourney(root: HTMLElement): () => void {
       void root.offsetWidth;
       root.setAttribute("data-hit", "");
       hitTimer = window.setTimeout(() => root.removeAttribute("data-hit"), 700);
+      nodded = clock;
     }
     lastProgress = p;
 
@@ -785,6 +1037,7 @@ export function createJourney(root: HTMLElement): () => void {
         "transform",
         "translate3d(" + at.x.toFixed(1) + "px," + at.y.toFixed(1) + "px,0)",
       );
+      if (pulled > 0.82 && !ping.hasAttribute("data-on")) waved = clock;
       flag(ping, "data-on", pulled > 0.82 ? "" : null);
     }
 
@@ -816,7 +1069,7 @@ export function createJourney(root: HTMLElement): () => void {
     current !== target ||
     paperMoving() ||
     (lastPose !== null && lastPose.loose > 0.05) ||
-    current < BEATS.lift[0];
+    (stageSeen && (castSeen || current < BEATS.lift[0]));
   function frame(now: number) {
     raf = 0;
     const elapsed = Math.min(64, Math.max(1, now - lastTime));
@@ -864,6 +1117,49 @@ export function createJourney(root: HTMLElement): () => void {
     });
   }
 
+  function onPointer(event: PointerEvent) {
+    const box = stage.getBoundingClientRect();
+    pointer = {
+      x: event.clientX - box.left,
+      y: event.clientY - box.top,
+      until: clock + 2.5,
+    };
+    wake();
+  }
+  function onLeave() {
+    pointer = null;
+  }
+  /** A hover or a tap: a small gesture and a line of what they are thinking. */
+  function greet(who: "boy" | "reader") {
+    if (clock - greeted[who] < 0.9) return;
+    greeted[who] = clock;
+    const part = partOf(who, current);
+    const lines = LINES[who][part]?.[1] ?? [];
+    const bubble = bubbles[who]?.firstElementChild;
+    if (bubble instanceof HTMLElement && lines.length) {
+      bubble.textContent = lines[turn[who]++ % lines.length];
+      bubbleWidth[who] = bubble.offsetWidth;
+      said[who] = clock;
+      saidIn[who] = part;
+    }
+    wake();
+  }
+  const greetBoy = () => greet("boy");
+  const greetReader = () => greet("reader");
+  const onPicture = () => refresh();
+  const watcher = new IntersectionObserver(([entry]) => {
+    stageSeen = entry.isIntersecting;
+    if (stageSeen) wake();
+  });
+  watcher.observe(stage);
+  stage.addEventListener("pointermove", onPointer, { passive: true });
+  stage.addEventListener("pointerleave", onLeave);
+  for (const type of ["pointerenter", "click"] as const) {
+    canvases.boy?.addEventListener(type, greetBoy);
+    canvases.reader?.addEventListener(type, greetReader);
+  }
+  picture?.addEventListener("load", onPicture);
+
   const observer = new ResizeObserver(refresh);
   observer.observe(stage);
   observer.observe(slot);
@@ -876,6 +1172,17 @@ export function createJourney(root: HTMLElement): () => void {
 
   return () => {
     observer.disconnect();
+    watcher.disconnect();
+    stage.removeEventListener("pointermove", onPointer);
+    stage.removeEventListener("pointerleave", onLeave);
+    for (const type of ["pointerenter", "click"] as const) {
+      canvases.boy?.removeEventListener(type, greetBoy);
+      canvases.reader?.removeEventListener(type, greetReader);
+    }
+    picture?.removeEventListener("load", onPicture);
+    for (const puppet of Object.values(puppets)) puppet?.dispose();
+    for (const bubble of Object.values(bubbles))
+      bubble?.removeAttribute("data-on");
     window.removeEventListener("scroll", onScroll);
     document.removeEventListener("visibilitychange", wake);
     root.removeEventListener("focusin", onFocus);

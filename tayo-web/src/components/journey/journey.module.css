@@ -85,6 +85,27 @@
   z-index: 4;
   pointer-events: none;
 }
+/* Mirrored: the patches of the picture that are redrawn so the two people can move. */
+.puppet {
+  position: absolute;
+  pointer-events: none;
+}
+.journey[data-live] .puppet {
+  cursor: pointer;
+  pointer-events: auto;
+}
+.puppetBoy {
+  top: 7.8125cqw;
+  left: 9.7656cqw;
+  width: 34.1797cqw;
+  height: 34.1797cqw;
+}
+.puppetReader {
+  top: 107.4219cqw;
+  left: 50.7813cqw;
+  width: 40.0391cqw;
+  height: 29.2969cqw;
+}
 /* Leaf-light that drifts very slowly across the walls. */
 .light {
   position: absolute;
@@ -494,16 +515,19 @@
   position: absolute;
   height: auto;
 }
+/* Each turns about the joint it hangs from: his shoulder, her wrist and elbow. */
 .handStudent {
   left: 34.9609cqw;
   top: 22.4609cqw;
   width: 6.0547cqw;
+  transform-origin: -11.3281cqw 0;
 }
 .handReader {
   left: 53.125cqw;
   top: 116.6016cqw;
   width: 8.3984cqw;
   opacity: 0;
+  transform-origin: 0 0;
 }
 .still .handReader {
   opacity: 1;
@@ -743,8 +767,11 @@
   width: min(27%, 380px);
   min-width: 250px;
   padding: clamp(18px, 2vw, 28px);
-  pointer-events: auto;
   translate: 0 -50%;
+}
+/* Only while it is showing: otherwise it would sit, unseen, over the student. */
+.chAgents[data-on] .sideCard {
+  pointer-events: auto;
 }
 .board {
   position: absolute;
@@ -1261,6 +1288,49 @@
 .ping small {
   color: var(--soft);
   font-size: 10.5px;
+}
+/* What one of them is thinking, shown for a moment on hover or tap. */
+.say {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  margin: 0;
+  pointer-events: none;
+}
+.say > span {
+  position: absolute;
+  bottom: 6px;
+  left: 0;
+  padding: 8px 13px 9px;
+  border: 1px solid #1b201e2e;
+  border-radius: 13px 13px 13px 3px;
+  background: var(--card);
+  box-shadow: 0 16px 30px -16px #2a1b0cc4;
+  font-family: var(--serif);
+  font-size: clamp(15px, 1.35vw, 19px);
+  line-height: 1.12;
+  width: max-content;
+  max-width: min(72vw, 300px);
+  opacity: 0;
+  transform: translateY(8px) scale(0.86);
+  transform-origin: 0 100%;
+  transition:
+    transform 0.22s ease,
+    opacity 0.18s ease;
+}
+.sayLeft > span {
+  right: 0;
+  left: auto;
+  border-radius: 13px 13px 3px;
+  transform-origin: 100% 100%;
+}
+.say[data-on] > span {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 0.5s cubic-bezier(0.2, 1.5, 0.3, 1),
+    opacity 0.25s ease;
 }
 /* Paper tooth over everything, so the page and the picture share a surface. */
 .grain {
