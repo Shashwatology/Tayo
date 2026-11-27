@@ -1,7 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { ArrowDown, ArrowUpRight, Star } from "lucide-react";
 import home from "@/components/editorial/home.module.css";
 import {
@@ -10,6 +16,7 @@ import {
   statusLabel,
   type SheetProfile,
 } from "./data";
+import { AgentMini } from "./Miniatures";
 import { setSheetProfile, useSheetProfile } from "./profile";
 import s from "./agents.module.css";
 
@@ -19,6 +26,30 @@ type Pulse = {
   boards: { id: string; name: string; source: string; count: number | null }[];
   roles: { role: string; company: string; location: string; url: string }[];
 };
+
+/** A place in a staggered arrival, read by agents.module.css. */
+const nth = (index: number, more?: Record<string, number>) =>
+  ({ "--n": index, ...more }) as CSSProperties;
+
+/**
+ * Counts up to a number that has just arrived. People who ask for reduced
+ * motion get the number at once.
+ */
+function useCountUp(target: number | null) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (target === null) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const started = performance.now();
+    let frame = requestAnimationFrame(function step(now) {
+      const t = still ? 1 : Math.min(1, (now - started) / 1100);
+      setShown(Math.round(target * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) frame = requestAnimationFrame(step);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+  return shown;
+}
 
 /** Live numbers from the employer boards the Research agent already reads. */
 function RolesPulse() {
@@ -53,6 +84,10 @@ function RolesPulse() {
   }, []);
 
   const ready = pulse && typeof pulse === "object" ? pulse : null;
+  const counted = useCountUp(ready ? ready.total : null);
+  const most = ready
+    ? Math.max(1, ...ready.boards.map((board) => board.count ?? 0))
+    : 1;
   return (
     <div className={s.panel} ref={host}>
       <p className={s.panelKicker}>
@@ -73,13 +108,25 @@ function RolesPulse() {
         {ready && (
           <>
             <p className={s.total}>
-              <strong>{ready.total.toLocaleString("en-IN")}</strong> open roles
-              across {ready.boards.filter((b) => b.count !== null).length}{" "}
-              employer boards
+              {/* The count-up is for the eye; a screen reader gets the number once. */}
+              <strong aria-hidden="true">
+                {counted.toLocaleString("en-IN")}
+              </strong>
+              <span className={s.sr}>
+                {ready.total.toLocaleString("en-IN")}
+              </span>{" "}
+              open roles across{" "}
+              {ready.boards.filter((b) => b.count !== null).length} employer
+              boards
             </p>
             <ul className={s.boards}>
-              {ready.boards.map((board) => (
-                <li key={board.id}>
+              {ready.boards.map((board, index) => (
+                <li key={board.id} style={nth(index)}>
+                  <i
+                    className={s.meter}
+                    style={nth(index, { "--w": (board.count ?? 0) / most })}
+                    aria-hidden="true"
+                  />
                   <span>{board.name}</span>
                   <small>{board.source}</small>
                   <b>{board.count === null ? "No answer" : board.count}</b>
@@ -88,8 +135,8 @@ function RolesPulse() {
             </ul>
             {ready.roles.length > 0 && (
               <ul className={s.roles}>
-                {ready.roles.map((role) => (
-                  <li key={role.url}>
+                {ready.roles.map((role, index) => (
+                  <li key={role.url} style={nth(index + ready.boards.length)}>
                     <a href={role.url} target="_blank" rel="noreferrer">
                       {role.role} <ArrowUpRight size={12} />
                     </a>
@@ -289,8 +336,8 @@ function GitHubLookup() {
               {lookup.user.public_repos} public repositories
             </p>
             <ul className={s.repos}>
-              {lookup.repos.map((repo) => (
-                <li key={repo.name}>
+              {lookup.repos.map((repo, index) => (
+                <li key={repo.name} style={nth(index)}>
                   <a href={repo.html_url} target="_blank" rel="noreferrer">
                     {repo.name} <ArrowUpRight size={12} />
                   </a>
@@ -350,28 +397,69 @@ const promises = [
   },
 ];
 
+const heading = "What each agent does today.".split(" ");
+
 export function AgentsDetail() {
+  const section = useRef<HTMLElement>(null);
+
+  // The small drawings and the "live" dots only move while their row is on
+  // screen. Without this nothing loops, so reduced motion needs no flag.
+  useEffect(() => {
+    const node = section.current;
+    if (
+      !node ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const parts = Array.from(node.querySelectorAll<HTMLElement>("[data-loops]"));
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries)
+        entry.target.toggleAttribute("data-play", entry.isIntersecting);
+    });
+    for (const part of parts) observer.observe(part);
+    return () => {
+      observer.disconnect();
+      for (const part of parts) part.removeAttribute("data-play");
+    };
+  }, []);
+
   return (
-    <section className={s.section} id="agents" aria-labelledby="agents-title">
-      <div className={home.sectionTop}>
+    <section
+      className={s.section}
+      id="agents"
+      aria-labelledby="agents-title"
+      ref={section}
+    >
+      <div className={home.sectionTop} data-reveal="">
         <span className={home.kicker}>
           <span className={home.tick} /> The agents, in detail
         </span>
-        <a className={home.sectionLink} href="#for-teams">
+        <a className={home.sectionLink + " " + s.more} href="#for-teams">
           For hiring teams <ArrowDown size={14} />
         </a>
       </div>
-      <div className={home.sectionHeading}>
-        <h2 id="agents-title">What each agent does today.</h2>
+      <div className={home.sectionHeading + " " + s.head} data-reveal="">
+        <h2 id="agents-title">
+          {heading.map((word, index) => (
+            <Fragment key={word}>
+              <span className={s.word} style={nth(index)}>
+                <span>{word}</span>
+              </span>
+              {index < heading.length - 1 ? " " : null}
+            </Fragment>
+          ))}
+        </h2>
         <p>Five jobs. Each names its sources and stops for your approval.</p>
       </div>
 
       <ol className={s.list}>
         {agents.map((agent, index) => (
-          <li className={s.row} key={agent.id} data-reveal="">
+          <li className={s.row} key={agent.id} data-reveal="" data-loops="">
             <div className={s.who}>
               <span className={s.index} aria-hidden="true">
-                {String(index + 1).padStart(2, "0")}
+                <span className={s.indexIn}>
+                  {String(index + 1).padStart(2, "0")}
+                </span>
               </span>
               <div>
                 <h3>
@@ -381,6 +469,9 @@ export function AgentsDetail() {
                 <span className={s.badge} data-status={agent.status}>
                   {statusLabel[agent.status]}
                 </span>
+              </div>
+              <div className={s.art}>
+                <AgentMini id={agent.id} />
               </div>
             </div>
             <p className={s.does}>{agent.does}</p>
@@ -405,7 +496,7 @@ export function AgentsDetail() {
           </li>
         ))}
       </ol>
-      <p className={s.lead}>
+      <p className={s.lead} data-reveal="">
         <span className={s.badge} data-status={leadAgent.status}>
           {statusLabel[leadAgent.status]}
         </span>
@@ -415,14 +506,14 @@ export function AgentsDetail() {
         </Link>
       </p>
 
-      <div className={s.live} data-reveal="">
+      <div className={s.live} data-reveal="" data-loops="">
         <RolesPulse />
         <GitHubLookup />
       </div>
 
       <ul className={s.promises}>
-        {promises.map((item) => (
-          <li key={item.title} data-reveal="">
+        {promises.map((item, index) => (
+          <li key={item.title} data-reveal="" style={nth(index)}>
             <strong>{item.title}</strong>
             <span>{item.body}</span>
           </li>

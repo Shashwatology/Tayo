@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useRef } from "react";
 import {
   agents,
   leadAgent,
@@ -5,12 +8,20 @@ import {
   type SheetProfile,
 } from "./data";
 import s from "./journey.module.css";
+import fx from "./flowfx.module.css";
+
+const cx = (...names: (string | false | undefined)[]) =>
+  names.filter(Boolean).join(" ");
 
 /**
  * The five-agent flowchart. In the pinned story (`live`) the scroll engine
  * lights each card in turn, the résumé sits in the slot beneath, and each
  * agent's work appears beside it. The reading-order version shows the same
  * chart with every card done.
+ *
+ * What moves while the story runs (pulses on the connectors, a card's own
+ * progress, the notes being pinned up) is styled in flowfx.module.css and
+ * only exists when `live`.
  */
 export function AgentFlow({
   live = false,
@@ -20,24 +31,81 @@ export function AgentFlow({
   profile?: SheetProfile;
 }) {
   const hook = (name: string) => (live ? name : undefined);
+  const root = useRef<HTMLDivElement>(null);
+
+  // With a mouse, the chart and the notes shift a few pixels against each
+  // other as the pointer moves, like paper pinned at different depths.
+  useEffect(() => {
+    const node = root.current;
+    if (!live || !node) return;
+    if (
+      !window.matchMedia("(hover: hover) and (pointer: fine)").matches ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const stage = node.closest<HTMLElement>('[data-j="stage"]');
+    const chapter = node.closest<HTMLElement>("[data-ch]");
+    if (!stage) return;
+
+    let frame = 0;
+    let x = 0;
+    let y = 0;
+    const apply = () => {
+      frame = 0;
+      node.style.setProperty("--px", x.toFixed(3));
+      node.style.setProperty("--py", y.toFixed(3));
+    };
+    const ask = () => {
+      if (!frame) frame = requestAnimationFrame(apply);
+    };
+    const onMove = (event: PointerEvent) => {
+      if (chapter && !chapter.hasAttribute("data-on")) return;
+      x = Math.max(-1, Math.min(1, (event.clientX / window.innerWidth) * 2 - 1));
+      y = Math.max(-1, Math.min(1, (event.clientY / window.innerHeight) * 2 - 1));
+      ask();
+    };
+    const onLeave = () => {
+      x = 0;
+      y = 0;
+      ask();
+    };
+    stage.addEventListener("pointermove", onMove, { passive: true });
+    stage.addEventListener("pointerleave", onLeave);
+    return () => {
+      stage.removeEventListener("pointermove", onMove);
+      stage.removeEventListener("pointerleave", onLeave);
+      if (frame) cancelAnimationFrame(frame);
+      node.style.removeProperty("--px");
+      node.style.removeProperty("--py");
+    };
+  }, [live]);
+
   return (
-    <div className={s.flow}>
-      <div className={s.hub} data-j={hook("hub")} data-state="done">
-        <b className={s.mono} aria-hidden="true">
+    <div className={cx(s.flow, live && fx.live)} data-j={hook("flow")} ref={root}>
+      <div className={cx(s.hub, fx.hub)} data-j={hook("hub")} data-state="done">
+        <b className={cx(s.mono, fx.mono)} aria-hidden="true">
           T<i>.</i>
         </b>
         <span className={s.hubText}>
           <strong>{leadAgent.name}</strong>
           <small>{leadAgent.short}</small>
         </span>
-        <span className={s.dot} data-status={leadAgent.status}>
+        {live && (
+          <span className={fx.think} aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+        )}
+        <span className={cx(s.dot, fx.hubDot)} data-status={leadAgent.status}>
           <span className={s.srOnly}>{statusLabel[leadAgent.status]}</span>
         </span>
+        {live && <i className={fx.hubBar} aria-hidden="true" />}
       </div>
-      <ol className={s.agents} data-j={hook("agents")}>
+      <ol className={cx(s.agents, fx.agents)} data-j={hook("agents")}>
         {agents.map((agent, index) => (
           <li
-            className={s.agent}
+            className={cx(s.agent, fx.agent)}
             key={agent.id}
             data-j={hook("agent")}
             data-state="done"
@@ -46,65 +114,106 @@ export function AgentFlow({
               <span className={s.num} aria-hidden="true">
                 {String(index + 1).padStart(2, "0")}
               </span>
-              <agent.icon size={15} strokeWidth={1.6} aria-hidden="true" />
-              <span className={s.dot} data-status={agent.status}>
+              <agent.icon
+                className={fx.icon}
+                size={15}
+                strokeWidth={1.6}
+                aria-hidden="true"
+              />
+              <span className={cx(s.dot, fx.dot)} data-status={agent.status}>
                 <span className={s.srOnly}>{statusLabel[agent.status]}</span>
               </span>
             </span>
             <strong>{agent.name}</strong>
             <span className={s.agentLine}>{agent.short}</span>
-            <span className={s.tools}>
+            <span
+              className={cx(s.tools, fx.tools)}
+              data-n={agent.tools.length}
+            >
               {agent.tools.map((tool) => (
-                <i key={tool}>{tool}</i>
+                <i className={fx.chip} key={tool}>
+                  {tool}
+                </i>
               ))}
             </span>
+            {live && (
+              <>
+                <i className={fx.bar} aria-hidden="true" />
+                <span className={fx.wires} aria-hidden="true">
+                  <span className={fx.wireIn}>
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  <span className={fx.wireOut}>
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                </span>
+                <svg
+                  className={fx.check}
+                  viewBox="0 0 16 16"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <circle cx="8" cy="8" r="7.3" />
+                  <path d="M4.7 8.3l2.2 2.3 4.5-5" />
+                </svg>
+              </>
+            )}
           </li>
         ))}
       </ol>
 
       {live && profile && (
         <div className={s.bench} aria-hidden="true">
+          <i className={fx.halo} />
           {/* The scroll engine parks the résumé here. */}
           <div className={s.slot} data-j="slot" />
           <div
-            className={s.art + " " + s.artRole}
+            className={cx(s.art, s.artRole, fx.note, fx.noteLeft)}
             data-j="art"
             data-art="0"
             data-state="on"
           >
             <small>01 · Role found</small>
-            <strong>{profile.role}</strong>
-            <span>Sample role. Every match links to the posting.</span>
+            <strong className={fx.key}>{profile.role}</strong>
+            <span className={fx.sub}>
+              Sample role. Every match links to the posting.
+            </span>
           </div>
           <div
-            className={s.art + " " + s.artMail}
+            className={cx(s.art, s.artMail, fx.note, fx.noteLeft)}
             data-j="art"
             data-art="2"
             data-state="on"
           >
             <small>03 · Email draft</small>
-            <strong>{profile.subject}</strong>
-            <span className={s.waiting}>Waiting for your yes</span>
+            <strong className={fx.key}>{profile.subject}</strong>
+            <span className={cx(s.waiting, fx.sub, fx.wait)}>
+              Waiting for your yes
+            </span>
           </div>
           <div
-            className={s.art + " " + s.artDate}
+            className={cx(s.art, s.artDate, fx.note, fx.noteRight)}
             data-j="art"
             data-art="3"
             data-state="on"
           >
             <small>04 · Interview</small>
-            <strong>Tue · 10:30</strong>
-            <span>On your calendar once you confirm.</span>
+            <strong className={fx.key}>Tue · 10:30</strong>
+            <span className={fx.sub}>On your calendar once you confirm.</span>
           </div>
           <div
-            className={s.art + " " + s.artPrep}
+            className={cx(s.art, s.artPrep, fx.note, fx.noteRight)}
             data-j="art"
             data-art="4"
             data-state="on"
           >
             <small>05 · Practise</small>
             {profile.questions.map((question) => (
-              <span className={s.question} key={question}>
+              <span className={cx(s.question, fx.sub, fx.q)} key={question}>
                 {question}
               </span>
             ))}
