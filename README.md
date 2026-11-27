@@ -4,9 +4,9 @@
 
 Tayo turns a candidate’s résumé into a career map, a shortlist of employer openings and an interview study file. InterviewShield gives hiring teams a consent-based interview room with a preflight check, follow-up prompts and a shared record.
 
-![Tayo homepage](tayo-web/docs/design/home-desktop.png)
+![Aman holding his first résumé on the Tayo homepage](docs/design/handoff-desktop.jpg)
 
-[Product and engineering handover (PDF)](docs/delivery/Tayo-handover.pdf) · [Pilot guide and competitor research](docs/delivery/PILOT.md) · [16-second product film](tayo-web/public/editorial/inside-tayo.mp4) · [Design concept and prompts](tayo-web/docs/design/README.md)
+[Product and engineering handover (PDF)](docs/delivery/Tayo-handover.pdf) · [Pilot guide and competitor research](docs/delivery/PILOT.md) · [18-second handoff film](docs/design/tayo-handoff.mp4) · [Design concept and prompts](tayo-web/docs/design/README.md)
 
 ## Run locally
 
@@ -22,7 +22,10 @@ Open [localhost:3000](http://localhost:3000). The local candidate workflow works
 
 | Route | Working surface |
 | --- | --- |
-| `/` | Editorial homepage, interactive sample, product film and reduced-motion support |
+| `/` | Scroll-driven résumé journey with a standing student, paper intake and human review |
+| `/handoff/index.html` | Redirects to the current homepage |
+| `/sample-resume` | Inspectable, printable A4 candidate sample with runnable project evidence |
+| `/studio?tab=agents` | Outreach, live job research, résumé PDF design, Google Calendar and GitHub evidence. See the [agent and motion handoff](docs/design/handoff-review.md). |
 | `/studio` | Résumé import, skill map, STAR evidence, employer job discovery, tailored application, tracker, interview practice, study file and INR offers |
 | `/shield` | Local rehearsal and private shared pilot rooms, consent, preflight, follow-ups, export and deletion |
 | `/login`, `/plans` | Firebase Google sign-in, cloud workspaces, Stripe recurring checkout and billing portal |
@@ -30,7 +33,7 @@ Open [localhost:3000](http://localhost:3000). The local candidate workflow works
 
 ## Integrations
 
-- Greenhouse and Lever serve public postings. The Chrome MV3 extension fills supported empty contact fields when requested. The applicant reviews the employer form and submits. [Extension](extension/README.md)
+- Research reads 47 Greenhouse, Lever and Ashby employer boards, Freelancer projects and We Work Remotely. The daily snapshot records feed availability and deduplicated source URLs. The Chrome MV3 extension fills supported empty contact fields when requested. The applicant reviews the employer form and submits. [Extension](extension/README.md)
 - Firestore isolates candidates’ saved records. Stripe manages paid cloud checkpoints. Gmail status suggestions, reviewed mail and private calendar events request the Google scope needed for that action. Owner configuration activates these workflows. [Account and billing setup](tayo-web/docs/accounts-and-billing.md)
 - Desktop checker sources compare application names with a short list. The Windows binary is an unsigned pilot build. macOS signing and notarization require Apple tooling. The optional Recall bot documents meeting attendance with media recording off. Coverage and false-positive rates require pilots. [Pilot details](docs/delivery/PILOT.md)
 - Use **tayo-web** as the Vercel project root. The original FastAPI service needs a separate host, database and signing key. [Legacy architecture](docs/ARCHITECTURE.md) · [V16 documentation](docs/TAYO_V16_README.md)

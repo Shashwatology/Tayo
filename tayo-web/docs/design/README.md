@@ -1,6 +1,6 @@
-# Tayo design direction
+# Previous editorial design direction
 
-The concept image preceded implementation. Warm paper, black type, a vermilion ribbon and a serif headline tie the two product surfaces together. The landing page uses the brand mark from the repository.
+The current homepage and film are documented in [The handoff](../../../docs/design/handoff-review.md). This directory records the earlier editorial design. The concept image preceded implementation. Warm paper, black type, a vermilion ribbon and a serif headline tie the two product surfaces together. The landing page uses the brand mark from the repository.
 
 Built-in ImageGen produced both images. The homepage uses a compressed WebP version of the paper sculpture. The reference image includes illustrative interface copy. Use the application for current features.
 

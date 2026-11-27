@@ -92,11 +92,11 @@ export function Discovery({
       <section className="stu-panel">
         <div className="stu-panel-title">
           <h2>Employer boards</h2>
-          <span className="stu-meta">Greenhouse &amp; Lever</span>
+          <span className="stu-meta">Greenhouse · Lever · Ashby · Freelancer</span>
         </div>
         <div className="stu-filters">
           <label>
-            Employer
+            Employer or marketplace
             <select
               value={board}
               onChange={(e) => {
@@ -215,7 +215,7 @@ export function Discovery({
       </section>
       <section className="stu-panel">
         <h2>Add a posting</h2>
-        <p>Paste a role from a company careers page or job portal.</p>
+        <p>Paste a role from a company careers page or job portal. You can bring your own links from <a href="https://www.linkedin.com/jobs/" target="_blank" rel="noreferrer">LinkedIn</a>, <a href="https://www.fiverr.com/" target="_blank" rel="noreferrer">Fiverr</a> or <a href="https://www.wework.com/careers/" target="_blank" rel="noreferrer">WeWork careers</a>. Remote feed listings link back to <a href="https://weworkremotely.com/" target="_blank" rel="noreferrer">We Work Remotely</a>.</p>
         <form
           className="stu-form"
           onSubmit={(e) => {

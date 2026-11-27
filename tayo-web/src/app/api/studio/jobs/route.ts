@@ -1,4 +1,5 @@
 import { boards, safeUrl, type Board, type Job } from "@/lib/studio/model";
+import { additionalBoard } from "@/lib/studio/additional-boards";
 
 type GreenhouseJob = {
   id: number;
@@ -69,6 +70,13 @@ export async function GET(request: Request) {
     );
   const key = board as Board;
   const source = boards[key];
+  if (source.type === "ashby" || source.type === "freelancer" || source.type === "rss") {
+    try {
+      return await additionalBoard(key, id);
+    } catch {
+      return Response.json({ error: "This source is temporarily unavailable. Retry or add the role manually." }, { status: 502 });
+    }
+  }
   const suffix = id ? "/" + id : "";
   const url =
     source.type === "greenhouse"
