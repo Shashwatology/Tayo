@@ -106,7 +106,8 @@ export default function Handoff() {
     [open, setOpen] = useState(false),
     [reading, setReading] = useState(false),
     [playing, setPlaying] = useState(false),
-    [atEnd, setAtEnd] = useState(false);
+    [atEnd, setAtEnd] = useState(false),
+    [available, setAvailable] = useState(false);
   const current = chapters[chapter];
   useEffect(() => {
     const section = story.current!,
@@ -300,6 +301,7 @@ export default function Handoff() {
         scene = createScene(surface, photos);
         scene.draw(progress);
         frame.dataset.ready = "true";
+        setAvailable(true);
         if (!shutter?.isActive() || reduced.matches || progress > 0.02)
           frame.dataset.loading = "false";
       })
@@ -308,6 +310,7 @@ export default function Handoff() {
           frame.dataset.loading = "false";
           frame.dataset.fallback = "true";
           fallback = true;
+          setAvailable(true);
           stopPlayback();
           setup();
         }
@@ -475,6 +478,8 @@ export default function Handoff() {
                   <button
                     type="button"
                     className="hf-key hf-transport"
+                    disabled={!available}
+                    aria-busy={!available}
                     onClick={() => run.current?.togglePlay()}
                   >
                     <span className="hf-motion-label">
@@ -493,11 +498,13 @@ export default function Handoff() {
                           aria-hidden="true"
                         />
                       )}
-                      {playing
-                        ? "Pause story"
-                        : atEnd
-                          ? "Replay the handoff"
-                          : "Play the handoff"}
+                      {!available
+                        ? "Loading handoff…"
+                        : playing
+                          ? "Pause story"
+                          : atEnd
+                            ? "Replay the handoff"
+                            : "Play the handoff"}
                     </span>
                     <span className="hf-stepped-label">
                       {chapter === 4 ? "Back to first draft" : "Next chapter"}

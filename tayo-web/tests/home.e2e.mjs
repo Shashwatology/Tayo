@@ -55,7 +55,24 @@ try {
     });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    const response = await page.goto(origin);
+    let releasePhoto;
+    if (width === 1440) {
+      const gate = new Promise((resolve) => {
+        releasePhoto = resolve;
+      });
+      await page.route("**/handoff/plates/intake.webp", async (route) => {
+        await gate;
+        await route.continue();
+      });
+    }
+    const response = await page.goto(origin, { waitUntil: "domcontentloaded" });
+    if (releasePhoto) {
+      assert(
+        await page.locator(".hf-transport").isDisabled(),
+        "Playback waits for the physical scene",
+      );
+      releasePhoto();
+    }
     assert.equal(response.status(), 200);
     await page
       .locator('.hf-frame[data-ready="true"]:not([data-loading="true"])')
@@ -65,6 +82,7 @@ try {
       /Your first résumé/,
     );
     const nav = page.getByRole("navigation", { name: "Story chapters" });
+    assert(await page.locator(".hf-transport").isEnabled());
     if (!reduced) {
       const transport = page.locator(".hf-transport");
       await transport.click();
