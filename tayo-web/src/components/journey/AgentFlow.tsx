@@ -1,17 +1,32 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   agents,
   leadAgent,
   statusLabel,
+  type Agent,
   type SheetProfile,
 } from "./data";
+import { AgentMini } from "./Miniatures";
+import { BEATS } from "./story-engine";
 import s from "./journey.module.css";
 import fx from "./flowfx.module.css";
 
 const cx = (...names: (string | false | undefined)[]) =>
   names.filter(Boolean).join(" ");
+
+/**
+ * What each agent has to show once it has had its turn: a label and the
+ * thing itself, in the words of the notes pinned beside the page.
+ */
+const leftBy = (profile: SheetProfile): Record<Agent["id"], [string, string]> => ({
+  research: ["Sample role", profile.role],
+  resume: ["Page rebuilt", "your proof comes first"],
+  outreach: ["Email drafted", "waiting for your yes"],
+  scheduler: ["Interview", "Tue · 10:30, once you confirm"],
+  prep: ["Practice set", "two questions from this role"],
+});
 
 /**
  * The five-agent flowchart. In the pinned story (`live`) the scroll engine
@@ -22,6 +37,14 @@ const cx = (...names: (string | false | undefined)[]) =>
  * What moves while the story runs (pulses on the connectors, a card's own
  * progress, the notes being pinned up) is styled in flowfx.module.css and
  * only exists when `live`.
+ *
+ * In the story each card can also be pointed at and pressed: pointing shows a
+ * small drawing of what that agent does and lights its desk in the room
+ * behind (the story reads `data-peek`), and pressing scrolls to its turn.
+ *
+ * Where the chart is a list beside the page there is no room for the notes,
+ * so each row carries the words itself: what the agent does, and after its
+ * turn, what it has to show for it.
  */
 export function AgentFlow({
   live = false,
@@ -32,6 +55,32 @@ export function AgentFlow({
 }) {
   const hook = (name: string) => (live ? name : undefined);
   const root = useRef<HTMLDivElement>(null);
+  const [peeked, setPeeked] = useState<Agent["id"] | null>(null);
+  const left = live && profile ? leftBy(profile) : null;
+
+  function peek(id: Agent["id"] | null) {
+    setPeeked(id);
+    const story = root.current?.closest<HTMLElement>("[data-live]");
+    if (!story) return;
+    if (id) story.dataset.peek = id;
+    else delete story.dataset.peek;
+  }
+  /** Scroll the story to the middle of one agent's turn. */
+  function playTurn(index: number) {
+    const track = root.current?.closest<HTMLElement>('[data-j="track"]');
+    const stage = root.current?.closest<HTMLElement>('[data-j="stage"]');
+    if (!track || !stage) return;
+    const sticky = parseFloat(getComputedStyle(stage).top) || 0;
+    const at = BEATS.agentsStart + (index + 0.62) * BEATS.agentStep;
+    window.scrollTo({
+      top:
+        window.scrollY +
+        track.getBoundingClientRect().top -
+        sticky +
+        at * (track.offsetHeight - stage.offsetHeight),
+      behavior: "smooth",
+    });
+  }
 
   // With a mouse, the chart and the notes shift a few pixels against each
   // other as the pointer moves, like paper pinned at different depths.
@@ -109,6 +158,10 @@ export function AgentFlow({
             key={agent.id}
             data-j={hook("agent")}
             data-state="done"
+            onPointerEnter={live ? () => peek(agent.id) : undefined}
+            onPointerLeave={live ? () => peek(null) : undefined}
+            onFocus={live ? () => peek(agent.id) : undefined}
+            onBlur={live ? () => peek(null) : undefined}
           >
             <span className={s.agentTop}>
               <span className={s.num} aria-hidden="true">
@@ -126,6 +179,12 @@ export function AgentFlow({
             </span>
             <strong>{agent.name}</strong>
             <span className={s.agentLine}>{agent.short}</span>
+            {left && (
+              <span className={s.agentDid} aria-hidden="true">
+                <b>{left[agent.id][0]}</b>
+                {left[agent.id][1]}
+              </span>
+            )}
             <span
               className={cx(s.tools, fx.tools)}
               data-n={agent.tools.length}
@@ -138,6 +197,18 @@ export function AgentFlow({
             </span>
             {live && (
               <>
+                <button
+                  type="button"
+                  className={fx.turn}
+                  onClick={() => playTurn(index)}
+                  aria-label={"Show the " + agent.name + " at work"}
+                />
+                <span className={fx.peek} data-fx="" aria-hidden="true">
+                  <span data-play={peeked === agent.id ? "" : undefined}>
+                    <AgentMini id={agent.id} />
+                  </span>
+                  <em>{agent.approval}</em>
+                </span>
                 <i className={fx.bar} aria-hidden="true" />
                 <span className={fx.wires} aria-hidden="true">
                   <span className={fx.wireIn}>
@@ -167,7 +238,7 @@ export function AgentFlow({
       </ol>
 
       {live && profile && (
-        <div className={s.bench} aria-hidden="true">
+        <div className={s.bench} data-j="bench" aria-hidden="true">
           <i className={fx.halo} />
           {/* The scroll engine parks the résumé here. */}
           <div className={s.slot} data-j="slot" />

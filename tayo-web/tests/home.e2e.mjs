@@ -56,7 +56,7 @@ try {
           .isVisible(),
       );
     assert(
-      await story.getByRole("heading", { name: "Someone picks it up." }).isVisible(),
+      await story.getByRole("heading", { name: "Someone opens it." }).isVisible(),
     );
     assert(await story.getByRole("heading", { name: "Selected." }).isVisible());
     assert(
@@ -102,22 +102,6 @@ try {
           .getByRole("heading", { name: "Technical interview" })
           .isVisible(),
       );
-      await page.getByRole("button", { name: "Watch film" }).click();
-      const dialog = page.getByRole("dialog", { name: "Inside Tayo" });
-      assert(await dialog.isVisible());
-      const video = page.locator("dialog video");
-      await video.evaluate(async (media) => {
-        await media.play();
-      });
-      await page.waitForFunction(
-        () => document.querySelector("video")?.currentTime > 0.1,
-      );
-      assert.equal(await video.evaluate((media) => media.duration), 16);
-      await page.keyboard.press("Escape");
-      await dialog.waitFor({ state: "hidden" });
-      await page.waitForFunction(
-        () => document.querySelector("dialog video")?.paused,
-      );
     }
     assert.deepEqual(errors, []);
     await page.close();
@@ -125,8 +109,11 @@ try {
   }
 
   // Pinned story: scroll forwards and backwards through every moment.
+  // The middle size is a narrower landscape window, such as a preview pane:
+  // there the chart is a list beside the page.
   for (const [width, height] of [
     [1440, 900],
+    [932, 730],
     [390, 844],
   ]) {
     const page = await browser.newPage({ viewport: { width, height } });
@@ -136,7 +123,7 @@ try {
     const story = page.locator("#main-content");
     const stage = story.locator('[data-j="stage"]');
     await page.waitForFunction(
-      () => document.querySelector("#main-content")?.dataset.phase === "hold",
+      () => document.querySelector("#main-content")?.dataset.phase === "desk",
     );
     assert.equal(await story.getAttribute("data-live"), "true");
     assert.equal(await noOverflow(page), true);
@@ -167,100 +154,263 @@ try {
         [phase, progress],
       );
     };
+    const part = (name) => stage.locator('[data-j="' + name + '"]');
     const state = (name, index) =>
-      stage.locator('[data-j="' + name + '"]').nth(index).getAttribute("data-state");
+      part(name).nth(index).getAttribute("data-state");
     const sheetValue = (name) =>
-      stage
-        .locator('[data-j="sheet"]')
-        .evaluate((node, key) => Number(node.style.getPropertyValue(key)), name);
+      part("sheet").evaluate(
+        (node, key) => Number(node.style.getPropertyValue(key)),
+        name,
+      );
     const shown = (chapter) =>
       stage.locator('[data-ch="' + chapter + '"]').getAttribute("data-on");
-    // How far a cut-out arm has turned about its joint, in degrees.
-    const turned = (name) =>
-      stage.locator('[data-j="' + name + '"]').evaluate((node) => {
-        const found = /rotate\((-?[\d.]+)deg\)/.exec(node.style.transform);
-        return found ? Number(found[1]) : NaN;
+    // How far the row of scenes has been moved: right is negative x, up is positive y.
+    const rowAt = () =>
+      part("row").evaluate((node) => {
+        const found = /translate3d\((-?[\d.]+)px,\s*(-?[\d.]+)px/.exec(
+          node.style.transform,
+        );
+        return found ? [Number(found[1]), Number(found[2])] : [0, 0];
       });
-    // Joints ease into place: wait until the angle is above, below or within a value.
-    const settles = (name, how, value) =>
-      page.waitForFunction(
-        ([selector, mode, limit]) => {
-          const node = document.querySelector(selector);
-          const found = /rotate\((-?[\d.]+)deg\)/.exec(node?.style.transform ?? "");
-          if (!found) return false;
-          const angle = Number(found[1]);
-          if (mode === "above") return angle > limit;
-          if (mode === "below") return angle < limit;
-          return Math.abs(angle) < limit;
-        },
-        ['[data-j="' + name + '"]', how, value],
-      );
 
-    // The student holds the page he started with.
+    // He is at his desk. Nothing has been printed yet.
+    assert.equal(await shown("hero"), "");
+    if (width > height) {
+      // Beside him, the opening paragraph has nothing behind it but the wall:
+      // every line stops short of his back, and the last one ends above the
+      // top of his chair. Both are read off the 2752-wide picture.
+      const clear = await stage.locator('[data-ch="hero"]').evaluate((hero) => {
+        const shot = document
+          .querySelector('#main-content [data-j="shot-desk"]')
+          .getBoundingClientRect();
+        const back = shot.left + (shot.width * 1150) / 2752;
+        const chair = shot.top + (shot.width * 805) / 2752;
+        const lede = Array.from(hero.querySelectorAll("p")).find((node) =>
+          node.textContent.startsWith("You did the work."),
+        );
+        const range = document.createRange();
+        range.selectNodeContents(lede);
+        const lines = Array.from(range.getClientRects());
+        return {
+          lines: lines.length,
+          aside: Math.min(...lines.map((line) => back - line.right)),
+          above: chair - Math.max(...lines.map((line) => line.bottom)),
+          card: getComputedStyle(hero).backgroundColor,
+        };
+      });
+      assert(clear.lines >= 2);
+      assert(clear.aside >= 12, "paragraph runs under him: " + clear.aside);
+      assert(clear.above >= 0, "paragraph reaches his chair: " + clear.above);
+      assert.equal(clear.card, "rgba(0, 0, 0, 0)");
+    }
+    // Each of the two people has clips laid over their picture. A clip is only
+    // fetched once the story is near it, so the last ones have not been asked for.
+    for (const who of ["him", "her"]) {
+      const clips = stage.locator(
+        '[data-j="actor"][data-who="' + who + '"] video',
+      );
+      assert((await clips.count()) >= 1);
+      assert.equal(await clips.last().getAttribute("preload"), "none");
+    }
+    assert.equal(
+      await part("sheet").evaluate((node) => node.style.visibility),
+      "hidden",
+    );
     assert.equal(await sheetValue("--wipe"), 0);
     assert.equal(await sheetValue("--stamp"), 0);
-    assert.equal(await shown("hero"), "");
 
-    // His arm is a moving part, at rest while he holds the page out.
-    await page.waitForFunction(() =>
-      document.querySelector('[data-j="limbs-boy"]')?.hasAttribute("data-on"),
+    // The page comes out of the printer, with the printer drawn over it.
+    await goTo(0.045, "print");
+    assert.equal(
+      await part("sheet").evaluate((node) => node.style.visibility),
+      "visible",
     );
-    assert(Math.abs(await turned("arm-student")) < 4);
-
-    // He is not a picture: a click gets a small gesture and a thought.
-    const thought = stage.locator('[data-j="say-boy"]');
-    assert.equal(await thought.getAttribute("data-on"), null);
-    await stage
-      .locator('[data-j="puppet-boy"]')
-      .click({ position: { x: 20, y: 20 } });
-    await page.waitForFunction(
-      () => document.querySelector('[data-j="say-boy"]')?.hasAttribute("data-on"),
+    assert.equal(
+      await part("printer").evaluate((node) => node.style.opacity),
+      "1",
     );
-    assert((await thought.innerText()).length > 5);
 
-    // On the agents' wall the five light in order and leave their work beside the page.
-    await goTo(0.3, "agents");
-    // By now he has let go and lowered his arm.
-    await settles("arm-student", "above", 25);
+    // He folds it in three: a hinge of the sheet is well on its way round.
+    await goTo(0.13, "fold");
+    assert(
+      await part("strip").evaluateAll((nodes) =>
+        nodes.some((node) => {
+          const found = /rotateX\(([\d.]+)deg\)/.exec(node.style.transform);
+          return found && Number(found[1]) > 90;
+        }),
+      ),
+    );
+
+    // It goes into the envelope, which is sealed and addressed.
+    await goTo(0.207, "seal");
+    assert(
+      Number(await part("env-front").evaluate((node) => node.style.opacity)) >
+        0.95,
+    );
+    // The scroll settles within a hair of the mark, so the seal is all but set.
+    assert(
+      Number(
+        await part("env-front").evaluate((node) =>
+          node.style.getPropertyValue("--seal"),
+        ),
+      ) > 0.95,
+    );
+
+    // In the Tayo system the five agents light in order and leave their work beside the page.
+    await goTo(0.45, "agents");
     assert.equal(await shown("agents"), "");
-    assert.equal(await state("agent", 0), "active");
+    assert.equal(await state("agent", 0), "done");
+    assert.equal(await state("agent", 1), "active");
     assert.equal(await state("agent", 4), "idle");
     assert.equal(await state("art", 0), "on");
     assert.equal(await state("art", 3), "idle");
     assert.equal(await sheetValue("--wipe"), 0);
+    // The story has moved one scene to the right.
+    const atTayo = await rowAt();
+    assert(atTayo[0] < -width * 0.9);
+    assert.equal(atTayo[1], 0);
+    // In the sorting room the desk of the agent at work is the one that is lit.
+    const desk = (id) =>
+      stage
+        .locator('[data-j="station"][data-station="' + id + '"]')
+        .getAttribute("data-state");
+    assert.equal(await desk("research"), "done");
+    assert.equal(await desk("resume"), "active");
+    assert.equal(await desk("prep"), "idle");
+    // The page is parked in its place beside the chart.
+    const parked = () =>
+      page.evaluate(() => {
+        const box = (name) =>
+          document
+            .querySelector('#main-content [data-j="' + name + '"]')
+            .getBoundingClientRect();
+        const sheet = box("sheet");
+        const slot = box("slot");
+        return (
+          sheet.width > 100 &&
+          Math.abs(sheet.left - slot.left) < 2 &&
+          Math.abs(sheet.top - slot.top) < 2 &&
+          Math.abs(sheet.width - slot.width) < 2
+        );
+      });
+    assert.equal(await parked(), true);
+    if (width > height && width < 1040) {
+      // A list: each row says what its agent does, and after its turn, what
+      // it has to show for it.
+      const rowLine = (index, text) =>
+        part("agent")
+          .nth(index)
+          .getByText(text)
+          .evaluate((node) => ({
+            high: node.getBoundingClientRect().height,
+            seen: getComputedStyle(node).opacity,
+          }));
+      await page.waitForFunction(() => {
+        const rows = document.querySelectorAll('#main-content [data-j="agent"]');
+        const did = rows[0]?.querySelector('span[aria-hidden="true"] b');
+        return did && getComputedStyle(did.parentElement).opacity === "1";
+      });
+      const working = await rowLine(1, "Rebuilds the page around work you can show.");
+      assert(working.high > 8);
+      assert.equal(working.seen, "1");
+      const waiting = await rowLine(4, "Turns the role into questions to practise.");
+      assert(waiting.high > 8);
+      // The first agent is done: its row now shows what it found instead.
+      assert.equal(
+        await part("agent")
+          .nth(0)
+          .getByText("Sample role")
+          .evaluate((label) => getComputedStyle(label.parentElement).opacity),
+        "1",
+      );
+      assert.equal(
+        (await rowLine(0, "Finds open roles that match your skills.")).seen,
+        "0",
+      );
+    }
+    if (width >= 1040) {
+      // Pointing at a card lights its desk; pressing it plays that agent's turn.
+      const card = part("agent").nth(3);
+      await card.hover();
+      assert.equal(await story.getAttribute("data-peek"), "scheduler");
+      await card
+        .getByRole("button", { name: "Show the Scheduler agent at work" })
+        .click();
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelectorAll('#main-content [data-j="agent"]')[3]
+            ?.getAttribute("data-state") === "active",
+      );
+      await page.mouse.move(2, 2);
+      assert.equal(await story.getAttribute("data-peek"), null);
+    }
 
-    // The Résumé agent rebuilds the page; by the fifth agent it is the new one.
-    await goTo(0.5, "agents");
+    // The second agent rebuilds the page; by the fifth agent it is the new one.
+    await goTo(0.6, "agents");
     assert.equal(await state("agent", 3), "done");
     assert.equal(await state("agent", 4), "active");
     assert.equal(await state("art", 3), "on");
     assert.equal(await sheetValue("--wipe"), 1);
 
-    // It lands on the desk. She reaches down for it, pinches it, and brings it up.
-    await goTo(0.73, "desk");
-    await page.waitForFunction(() =>
-      document.querySelector('[data-j="limbs-reader"]')?.hasAttribute("data-on"),
+    // If the chart is put in afresh (as when it mounts again), the story
+    // takes hold of the new one: its cards are lit and the page stays put.
+    await page.evaluate(() => {
+      const flow = document.querySelector('#main-content [data-j="flow"]');
+      const copy = flow.cloneNode(true);
+      for (const node of copy.querySelectorAll('[data-j="agent"]'))
+        node.setAttribute("data-state", "done");
+      copy.setAttribute("data-copy", "");
+      window.tayoFlow = flow;
+      flow.replaceWith(copy);
+    });
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelectorAll('#main-content [data-copy] [data-j="agent"]')[4]
+          ?.getAttribute("data-state") === "active",
     );
-    assert((await turned("arm-hr")) > -25);
-    await goTo(0.774, "pickup");
-    await settles("arm-hr", "below", -55);
-    // On the desk the page is still lying flat.
-    assert(
-      await stage
-        .locator('[data-j="sheet"]')
-        .evaluate((node) => /rotateX\((6|7)\d/.test(node.style.transform)),
+    assert.equal(await parked(), true);
+    await page.evaluate(() => {
+      document.querySelector("#main-content [data-copy]").replaceWith(window.tayoFlow);
+      delete window.tayoFlow;
+    });
+    await page.waitForFunction(
+      () =>
+        !document.querySelector("#main-content [data-copy]") &&
+        document
+          .querySelector('#main-content [data-j="flow"]')
+          ?.style.getPropertyValue("--step") !== "",
     );
+    assert.equal(await state("agent", 4), "active");
+    assert.equal(await parked(), true);
+
+    // It reaches her office, which is up and to the right: it never goes down.
     await goTo(0.86, "read");
-    await settles("arm-hr", "within", 8);
-    assert.equal(
-      await stage
-        .locator('[data-j="thumb-hr"]')
-        .evaluate((node) => Number(node.style.opacity)),
-      1,
-    );
+    const atOffice = await rowAt();
+    assert(atOffice[0] < atTayo[0] - width * 0.9);
+    assert(atOffice[1] > 10);
+    assert.equal(await part("screen").getAttribute("data-on"), "");
     assert((await sheetValue("--read")) > 1);
+    // The page sits on her screen, once the screen has finished opening.
+    await page.waitForFunction(() => {
+      const box = (name) =>
+        document
+          .querySelector('#main-content [data-j="' + name + '"]')
+          .getBoundingClientRect();
+      const sheet = box("sheet");
+      const screen = box("screen");
+      return (
+        sheet.left >= screen.left - 2 &&
+        sheet.right <= screen.right + 2 &&
+        sheet.top >= screen.top - 2
+      );
+    });
+
+    // She presses Select.
     await goTo(0.94, "selected");
     assert.equal(await sheetValue("--stamp"), 1);
+    assert.equal(await part("screen").getAttribute("data-chosen"), "");
     assert.equal(await shown("selected"), "");
     assert(
       await stage
@@ -269,19 +419,47 @@ try {
         .isVisible(),
     );
 
-    // The closing shot pulls back to the whole building.
+    // The closing view, and the news reaching him.
     await goTo(1, "wide");
-    assert.equal(
-      await stage.locator('[data-j="ping"]').getAttribute("data-on"),
-      "",
-    );
+    assert.equal(await part("ping").getAttribute("data-on"), "");
     assert.equal(await noOverflow(page), true);
+    if (width >= 1040) {
+      // The way the page went is drawn to its end: desk, sorting room, her office.
+      assert.equal(
+        Number(
+          await part("route-mask").evaluate(
+            (node) => node.style.strokeDashoffset,
+          ),
+        ),
+        0,
+      );
+      assert(
+        (await part("route-line").first().evaluate((node) =>
+          node.getTotalLength(),
+        )) > width * 1.5,
+      );
+    }
+
+    // An embedded preview can report itself hidden while it is being looked
+    // at. The story must still arrive where the scroll is, not stop part-way.
+    await page.evaluate(() => {
+      Object.defineProperty(document, "hidden", {
+        configurable: true,
+        get: () => true,
+      });
+    });
+    await goTo(0.5, "agents");
+    assert.equal(await shown("agents"), "");
+    await page.evaluate(() => {
+      delete document.hidden;
+    });
 
     // Scrolling back retraces the same story.
-    await goTo(0, "hold");
+    await goTo(0, "desk");
     assert.equal(await sheetValue("--stamp"), 0);
     assert.equal(await sheetValue("--wipe"), 0);
     assert.equal(await state("agent", 0), "idle");
+    assert.deepEqual(await rowAt(), [0, 0]);
 
     // Keyboard focus on a link in a later chapter brings that chapter on screen.
     await stage

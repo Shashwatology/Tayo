@@ -152,10 +152,17 @@
 }
 .facts {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px clamp(16px, 2vw, 30px);
+  gap: 12px;
   margin: 0;
 }
+/* The one promise each agent keeps is always in view. */
+.call {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.call span,
 .facts dt {
   margin-bottom: 4px;
   color: #5d655e;
@@ -165,11 +172,63 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
+.call span {
+  display: block;
+}
 .facts dd {
   margin: 0;
   color: var(--soft);
   font-size: 13px;
   line-height: 1.5;
+}
+/* Everything else about how it works today folds away until asked for. */
+.fine summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px 5px 11px;
+  border: 1px solid #1b201e33;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+.fine summary::-webkit-details-marker {
+  display: none;
+}
+.fine summary svg {
+  transition: rotate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.fine[open] summary svg {
+  rotate: 180deg;
+}
+.fine summary:hover,
+.fine[open] summary {
+  border-color: var(--ink);
+  background: #1b201e0a;
+}
+.fine summary:focus-visible {
+  outline: 2px solid var(--hot);
+  outline-offset: 2px;
+}
+.fine dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px clamp(14px, 1.6vw, 24px);
+  margin: 14px 0 2px;
+}
+.fine[open] dl {
+  animation: unfold 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
 }
 .lead {
   display: flex;
@@ -452,7 +511,6 @@
   }
   .facts {
     grid-column: 1 / -1;
-    grid-template-columns: repeat(4, 1fr);
   }
   .promises {
     grid-template-columns: 1fr 1fr;
@@ -473,15 +531,14 @@
     width: clamp(84px, 27vw, 112px);
     margin-top: 0;
   }
-  .facts {
-    grid-template-columns: 1fr 1fr;
+  .fine dl {
+    grid-template-columns: 1fr;
   }
   .live {
     grid-template-columns: 1fr;
   }
 }
 @media (max-width: 470px) {
-  .facts,
   .promises {
     grid-template-columns: 1fr;
   }
@@ -553,7 +610,7 @@
   transform: none;
 }
 
-/* A row arrives in parts: number, name, what it does, then the four facts. */
+/* A row arrives in parts: number, name, what it does, its promise, then the fold. */
 [data-fx] .list .row[data-reveal] {
   opacity: 1;
   transform: none;
@@ -585,28 +642,20 @@
 .row .art {
   --d: 340ms;
 }
-.facts > div:nth-child(1) {
+.row .call {
   --d: 360ms;
 }
-.facts > div:nth-child(2) {
-  --d: 440ms;
+.row .fine {
+  --d: 460ms;
 }
-.facts > div:nth-child(3) {
-  --d: 520ms;
-}
-.facts > div:nth-child(4) {
-  --d: 600ms;
-}
-[data-fx] .row :is(h3, .badge, .does, .art),
-[data-fx] .row .facts > div {
+[data-fx] .row :is(h3, .badge, .does, .art, .call, .fine) {
   opacity: 0;
   transform: translate3d(0, 14px, 0);
   transition:
     opacity 0.6s ease var(--d, 0ms),
     transform 0.85s cubic-bezier(0.16, 0.8, 0.2, 1) var(--d, 0ms);
 }
-[data-fx] .row[data-in] :is(h3, .badge, .does, .art),
-[data-fx] .row[data-in] .facts > div {
+[data-fx] .row[data-in] :is(h3, .badge, .does, .art, .call, .fine) {
   opacity: 1;
   transform: none;
 }
