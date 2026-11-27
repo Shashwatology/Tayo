@@ -1,7 +1,7 @@
 "use client";
 
 import { getApps, initializeApp } from "firebase/app";
-import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, type User } from "firebase/auth";
+import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 import { useEffect, useState } from "react";
 
@@ -48,6 +48,23 @@ export async function accountHeaders(): Promise<{ Authorization: string }> {
   const current = accountAuth().currentUser;
   if (!current) throw new Error("Sign in to continue.");
   return { Authorization: `Bearer ${await current.getIdToken()}` };
+}
+
+async function session(method: "POST" | "DELETE", headers?: HeadersInit) {
+  const response = await fetch("/api/auth/session", { method, headers, cache: "no-store" }).catch(() => null);
+  if (response?.ok) return;
+  if (!response) throw new Error("The connection was interrupted. Try again.");
+  const body: { error?: unknown } | null = await response.json().catch(() => null);
+  throw new Error(typeof body?.error === "string" ? body.error : "The service is temporarily unavailable.");
+}
+
+/** Exchanges the Google sign-in that just completed for the server session the Studio requires. */
+export const startSession = async () => session("POST", await accountHeaders());
+export const endSession = () => session("DELETE");
+
+export async function accountSignOut() {
+  await endSession();
+  await signOut(accountAuth());
 }
 
 export function friendlyAccountError(error: unknown) {
