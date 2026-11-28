@@ -319,7 +319,7 @@ try {
       assert.equal(
         await part("agent")
           .nth(0)
-          .getByText("Sample role")
+          .getByText("Sample role", { exact: true })
           .evaluate((label) => getComputedStyle(label.parentElement).opacity),
         "1",
       );

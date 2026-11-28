@@ -53,7 +53,10 @@ export default function Home() {
                 Sign in
               </Link>
               <Link className={styles.navCta} href="/studio">
-                Open studio <ArrowUpRight size={15} />
+                Open studio
+                <span className={styles.navCtaIcon}>
+                  <ArrowUpRight size={15} />
+                </span>
               </Link>
               <MobileMenu />
             </div>

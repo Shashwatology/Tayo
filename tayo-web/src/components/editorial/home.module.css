@@ -50,10 +50,10 @@
   position: sticky;
   top: 0;
   z-index: 40;
-  border-bottom: 1px solid var(--edge);
-  background: color-mix(in srgb, var(--paper) 94%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  border-bottom: 1px solid #1b201e17;
+  background: color-mix(in srgb, var(--paper) 84%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
 }
 .header {
   height: var(--hh);
@@ -61,7 +61,7 @@
   align-items: center;
   justify-content: space-between;
   position: relative;
-  gap: 16px;
+  gap: 14px;
 }
 /* The wordmark. Georgia carries it on Windows, macOS and iOS; other systems fall back to their serif. */
 .brand {
@@ -96,25 +96,53 @@
   display: flex;
   align-items: center;
 }
+/* The four places to go sit together in one tray. */
 .nav {
-  gap: clamp(18px, 3vw, 46px);
+  gap: 2px;
   margin-left: auto;
-  margin-right: clamp(15px, 4vw, 72px);
+  margin-right: 6px;
+  padding: 4px;
+  border: 1px solid #1b201e1c;
+  border-radius: 13px;
+  background: #ffffffa6;
+  box-shadow:
+    0 1px 0 #fff inset,
+    0 10px 24px -20px #2a1b0c;
 }
-.nav a,
-.signIn,
-.navCta,
+.nav a {
+  padding: 8px 14px;
+  border-radius: 9px;
+  color: #39403b;
+  font-size: 13.5px;
+  font-weight: 530;
+  letter-spacing: -0.005em;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.nav a:hover {
+  background: #1b201e0f;
+  color: var(--ink);
+}
+.signIn {
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 550;
+  transition: background 0.2s;
+}
+.signIn:hover {
+  background: #1b201e0f;
+}
 .footer nav a {
   font-size: 13px;
   font-weight: 550;
 }
-.nav a:hover,
-.signIn:hover,
 .footer nav a:hover {
   color: var(--hot);
 }
 .navActions {
-  gap: 26px;
+  gap: 8px;
 }
 .navCta,
 .primary,
@@ -123,7 +151,7 @@
   align-items: center;
   justify-content: center;
   gap: 18px;
-  border-radius: 4px;
+  border-radius: 10px;
   font-weight: 550;
   transition:
     background 0.2s,
@@ -135,11 +163,40 @@
   color: #fff;
 }
 .navCta {
-  padding: 11px 17px;
+  gap: 11px;
+  padding: 6px 6px 6px 16px;
+  font-size: 13.5px;
+  font-weight: 560;
+  box-shadow:
+    0 1px 0 #ffffff29 inset,
+    0 12px 22px -14px #1b201e;
+}
+/* The arrow rides on a coral tile and leans out when pointed at. */
+.navCtaIcon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 7px;
+  background: #e2603a;
+  color: #fff;
+  transition: transform 0.25s cubic-bezier(0.2, 1.4, 0.3, 1);
+}
+.navCta:hover .navCtaIcon {
+  transform: translate(2px, -2px);
 }
 .primary:hover,
 .navCta:hover {
-  background: #404b43;
+  background: #2c3530;
+}
+/* With room to spare, the tray sits in the middle of the bar. */
+@media (min-width: 1100px) {
+  .nav {
+    position: absolute;
+    left: 50%;
+    margin: 0;
+    translate: -50% 0;
+  }
 }
 .mobileMenu {
   display: none;
@@ -508,11 +565,14 @@
 }
 @media (max-width: 940px) {
   .nav {
-    gap: 16px;
-    margin-right: 12px;
+    margin-right: 2px;
+  }
+  .nav a {
+    padding: 8px 10px;
+    font-size: 13px;
   }
   .navActions {
-    gap: 14px;
+    gap: 4px;
   }
   .panel {
     gap: 30px;
@@ -537,8 +597,13 @@
     gap: 8px;
   }
   .navCta {
-    padding: 8px 12px;
-    font-size: 12px;
+    gap: 9px;
+    padding: 5px 5px 5px 12px;
+    font-size: 12.5px;
+  }
+  .navCtaIcon {
+    width: 26px;
+    height: 26px;
   }
   .mobileMenu {
     display: block;
@@ -549,8 +614,8 @@
     background: #fffef9;
     padding: 7px;
     border: 1px solid var(--edge);
-    box-shadow: 0 8px 22px #20282020;
-    border-radius: 3px;
+    box-shadow: 0 16px 34px -14px #2028206b;
+    border-radius: 12px;
     right: 0;
     top: calc(100% - 3px);
     width: 200px;
@@ -558,6 +623,7 @@
   .mobileMenu a {
     display: block;
     padding: 10px 12px;
+    border-radius: 8px;
     font-size: 14px;
   }
   .mobileMenu a:hover {

@@ -123,19 +123,17 @@
 }
 .live .hubBar {
   position: absolute;
-  right: -1px;
-  bottom: -1px;
-  left: -1px;
+  inset: -1px;
   display: block;
-  height: 3px;
   overflow: hidden;
-  border-radius: 0 0 5px 5px;
+  border-radius: inherit;
   pointer-events: none;
 }
 .live .hubBar::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: auto 0 0;
+  height: 3px;
   background: linear-gradient(90deg, var(--glow), var(--hot));
   transform: translateX(calc((clamp(0, var(--step, 0) / 5, 1) - 1) * 100%));
 }
@@ -145,7 +143,7 @@
   position: absolute;
   inset: -1px;
   border: 1.5px solid var(--hot);
-  border-radius: 6px;
+  border-radius: inherit;
   opacity: 0;
   pointer-events: none;
 }
@@ -199,13 +197,10 @@
 }
 .live .bar {
   position: absolute;
-  top: -1px;
-  right: -1px;
-  left: -1px;
+  inset: -1px;
   display: block;
-  height: 3px;
   overflow: hidden;
-  border-radius: 5px 5px 0 0;
+  border-radius: inherit;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.3s;
@@ -213,7 +208,8 @@
 .live .bar::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
+  height: 3px;
   background: linear-gradient(90deg, var(--glow), var(--hot));
   transform: translateX(calc((var(--t, 0) - 1) * 100%));
 }
@@ -564,13 +560,13 @@
     opacity 0.22s ease,
     translate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.live .noteLeft {
-  --from: 26px;
-  --spin: -8deg;
+/* It drops from its own card, turning a little as it comes. */
+.live .note {
+  --from: 0px;
+  --spin: -6deg;
 }
-.live .noteRight {
-  --from: -26px;
-  --spin: 8deg;
+.live .agent:nth-child(even) .note {
+  --spin: 6deg;
 }
 /* The pin lands a moment after the paper. */
 .live .note::before {
@@ -646,11 +642,9 @@
   .live .wireOut {
     display: none;
   }
-  .live .bar {
-    top: auto;
-    bottom: -1px;
+  .live .bar::before {
+    inset: auto 0 0;
     height: 2px;
-    border-radius: 0 0 5px 5px;
   }
   .live .check {
     top: -6px;
@@ -658,7 +652,7 @@
     width: 14px;
     height: 14px;
   }
-  .live .hubBar {
+  .live .hubBar::before {
     height: 2px;
   }
   /* No room beside the name here: the dots sit above the status dot. */
