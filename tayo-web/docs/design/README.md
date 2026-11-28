@@ -63,7 +63,7 @@ Everything here is in `../../public/landing/story` unless it says otherwise. The
 
 ### Wordmark
 
-The header and footer use a text wordmark: "Tayo" in Georgia semibold with a coral full stop, styled in `home.module.css` (`.brand`). In the header the four links sit together in one tray, which moves to the middle of the bar from 1100 pixels, and the arrow of the Open studio button rides on a coral tile. Systems without Georgia fall back to their own serif. The SVG marks in `../../public/brand`, the favicon and the other pages still use the earlier mark.
+The header and footer use a text wordmark: "Tayo" in Georgia semibold with a coral full stop, styled in `home.module.css` (`.brand`). In the header the four links sit together in one tray, which stands in the exact middle of the bar wherever it is shown. A bar 900 pixels wide or less has no room for that, so the menu button takes the tray's place there. The arrow of the Open studio button rides on a coral tile. Systems without Georgia fall back to their own serif. The SVG marks in `../../public/brand`, the favicon and the other pages still use the earlier mark.
 
 ### Numbers tied to the artwork
 

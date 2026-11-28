@@ -109,6 +109,45 @@ try {
   }
 
   // Pinned story: scroll forwards and backwards through every moment.
+  // The navbar. The tray of links stands in the middle of the bar wherever it
+  // is shown, clear of what is on either side; a bar too narrow for that
+  // offers the menu instead.
+  for (const width of [1440, 932, 901, 800]) {
+    const page = await browser.newPage({ viewport: { width, height: 800 } });
+    await page.goto(url, { waitUntil: "networkidle" });
+    const tray = page.getByRole("navigation", { name: "Primary navigation" });
+    if (width > 900) {
+      const at = await tray.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        const brand = document
+          .querySelector('a[aria-label="Tayo home"]')
+          .getBoundingClientRect();
+        const next = Array.from(node.nextElementSibling.children)
+          .find((child) => getComputedStyle(child).display !== "none")
+          .getBoundingClientRect();
+        return {
+          off: (box.left + box.right) / 2 - document.documentElement.clientWidth / 2,
+          before: box.left - brand.right,
+          after: next.left - box.right,
+        };
+      });
+      assert(Math.abs(at.off) <= 1, "tray is off centre by " + at.off);
+      assert(at.before >= 12 && at.after >= 12, JSON.stringify(at));
+    } else {
+      assert.equal(await tray.isVisible(), false);
+      await page.getByRole("button", { name: "Open navigation" }).click();
+      assert(
+        await page
+          .getByRole("navigation", { name: "Mobile navigation" })
+          .getByRole("link", { name: "Sign in" })
+          .isVisible(),
+      );
+    }
+    assert.equal(await noOverflow(page), true);
+    await page.close();
+    console.log("Navbar passed at", width, "px");
+  }
+
   // The middle size is a narrower landscape window, such as a preview pane:
   // there the chart is a list beside the page.
   for (const [width, height] of [
