@@ -23,6 +23,10 @@ FIREBASE_CLIENT_EMAIL=
 FIREBASE_PRIVATE_KEY=
 ```
 
+   These are `project_id`, `client_email` and `private_key` from the service-account file that Project settings → Service accounts → Generate new private key downloads. In a `.env` file write the private key on one line in double quotes, with `\n` where its line breaks are. A key pasted across several lines is read only up to its first line, and sign-in then answers 503. Vercel's settings page accepts either form. The web config and the key must come from the same Firebase project, or every sign-in is refused.
+
+   `npm run check:setup` in `tayo-web` tries the values in `.env.local` against each service and says what is missing or refused: a key that cannot be read, two different projects, whether Google is enabled as a sign-in method, whether the site's hostname is authorised, whether Firestore answers, the SMTP login and the scheduler secret. It prints no secret. With `-- --fix` it also authorises the hostname and publishes `firestore.rules`.
+
 5. Deploy the included Firestore rules and index/TTL configuration using `firebase deploy --only firestore --project YOUR_TAYO_PROJECT_ID`. On a shared Firebase project merge these files with the configuration already in service. Firebase server SDKs bypass client rules. Tayo's server handlers verify Firebase ID tokens and derive the account from the verified UID.
 6. Rebuild and deploy the Next.js frontend. Open `/login`, connect with a test Google account and save and restore a sample workspace from Studio. Repeat with a second account to confirm separation. The existing research dashboard uses the separate FastAPI identity system. Set `NEXT_PUBLIC_API_URL` to its deployed HTTPS origin to activate that sign-in.
 

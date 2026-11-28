@@ -43,18 +43,32 @@ const configured = signInConfigured({ ...Object.fromEntries([...web4, ...admin2,
 if (configured) say("ok", "Sign-in settings are complete", "The studio opens only after Google sign-in.");
 else say("no", "Sign-in settings are incomplete", "Missing: " + lacking.join(", ") + ". Until then the studio opens without an account and no mail is sent.");
 
+// The browser signs in to one project and the server checks that sign-in against one project. They must be the same.
+const browserProject = env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim();
+const serverProject = env.FIREBASE_PROJECT_ID?.trim();
+if (browserProject && serverProject && browserProject !== serverProject)
+  say("no", "The web config and the Admin key are for different Firebase projects", `${browserProject} in the browser, ${serverProject} on the server. Every sign-in would be refused. Take both from one project.`);
+
 // 2. Firebase itself
-const projectId = env.FIREBASE_PROJECT_ID || env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+const projectId = serverProject || browserProject;
 let token;
 if (!missing(admin2).length && projectId) {
   const { cert, initializeApp } = await import("firebase-admin/app");
-  const credential = cert({ projectId, clientEmail: env.FIREBASE_CLIENT_EMAIL, privateKey: env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n") });
-  const app = initializeApp({ projectId, credential }, "tayo-check");
+  let app;
+  let credential;
   try {
-    token = (await credential.getAccessToken()).access_token;
-    say("ok", "The Firebase Admin key is accepted by Google", "Project " + projectId + ".");
-  } catch (error) {
-    say("no", "The Firebase Admin key was refused", "Code " + codeOf(error) + ". Generate a new private key under Project settings, Service accounts.");
+    credential = cert({ projectId, clientEmail: env.FIREBASE_CLIENT_EMAIL, privateKey: env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n") });
+    app = initializeApp({ projectId, credential }, "tayo-check");
+  } catch {
+    say("no", "The Firebase Admin key cannot be read", "In a .env file FIREBASE_PRIVATE_KEY must be one line in double quotes, with \\n where the key's line breaks were. A key pasted across several lines is read only up to its first line.");
+  }
+  if (app) {
+    try {
+      token = (await credential.getAccessToken()).access_token;
+      say("ok", "The Firebase Admin key is accepted by Google", "Project " + projectId + ".");
+    } catch (error) {
+      say("no", "The Firebase Admin key was refused", "Code " + codeOf(error) + ". Generate a new private key under Project settings, Service accounts.");
+    }
   }
   if (token) {
     const { getAuth } = await import("firebase-admin/auth");
@@ -64,8 +78,10 @@ if (!missing(admin2).length && projectId) {
     } catch (error) {
       say("no", "Firebase Authentication did not answer", "Code " + codeOf(error) + ". Open Authentication in the Firebase console and press Get started.");
     }
+    // No quota-project header: a service account is billed to its own project, and the Admin SDK's
+    // account is not allowed to name one.
     const google = (path, init) => fetch("https://identitytoolkit.googleapis.com/admin/v2/projects/" + projectId + path, {
-      ...init, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", "x-goog-user-project": projectId },
+      ...init, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
     });
     try {
       const provider = await google("/defaultSupportedIdpConfigs/google.com");

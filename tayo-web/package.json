@@ -11,7 +11,7 @@
     "test:gate": "node --test scripts/test-studio-gate.mjs",
     "test:browser": "node tests/home.e2e.mjs && node tests/handoff.e2e.mjs && node tests/studio.e2e.mjs && node tests/shield.e2e.mjs",
     "test:mail": "node --test scripts/test-mail-http.mjs",
-    "check:setup": "node scripts/check-setup.mjs"
+    "check:setup": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-setup.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

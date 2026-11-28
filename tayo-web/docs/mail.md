@@ -65,7 +65,8 @@ TAYO_APP_ORIGIN=https://your-tayo-domain.example
 3. **Local.** Put the values in `tayo-web/.env.local` and restart `npm run dev`.
 4. **Production.** Add the same values to the Vercel project's environment variables and redeploy. They are read when a request runs, so none of them needs the `NEXT_PUBLIC_` prefix.
 5. **Links in letters** point at `TAYO_APP_ORIGIN` when it is set, otherwise at Vercel's production address, otherwise at the address the request came in on.
-6. **Check it.** Sign in with a Google account that has never signed in before. The server log prints `Tayo letter sent` with `kind: "welcome"`. A failure prints `Tayo mail step failed` with a short code such as `EAUTH` (wrong user or password) or `ETIMEDOUT`. Logs never contain an address, a name or a letter's text.
+6. **Check the settings.** `npm run check:setup` in `tayo-web` logs in to the SMTP server with the values in `.env.local` and reports what it finds, along with the Firebase and scheduler settings. `npm run check:setup -- --mail-to you@example.com` also sends one real welcome letter to that address.
+7. **Check a real sign-in.** Sign in with a Google account that has never signed in before. The server log prints `Tayo letter sent` with `kind: "welcome"`. A failure prints `Tayo mail step failed` with a short code such as `EAUTH` (wrong user or password) or `ETIMEDOUT`. Logs never contain an address, a name or a letter's text.
 
 ## The reminder's schedule
 
