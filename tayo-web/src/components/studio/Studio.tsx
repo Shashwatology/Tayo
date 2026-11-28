@@ -163,6 +163,12 @@ function WorkspaceScreen({ scope, gated, signedInAs, mail }: ScreenProps) {
     setRemember(next);
     return true;
   }
+  // On a phone the tabs are one sideways strip: keep the open one in view.
+  useEffect(() => {
+    document
+      .querySelector('.stu-rail nav [aria-current="page"]')
+      ?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [tab]);
   const current = tabs.find((t) => t.id === tab)!;
   function change(part: Partial<Workspace>) {
     setWork((w) => ({ ...w, ...part }));

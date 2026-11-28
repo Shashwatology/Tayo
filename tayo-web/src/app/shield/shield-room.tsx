@@ -294,7 +294,7 @@ export default function ShieldRoom() {
             <aside className={styles.dark}>
               <AudioLines size={45} />
               <h2>
-                What the
+                What the{" "}
                 <br />
                 candidate sees.
               </h2>

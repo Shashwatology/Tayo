@@ -1,4 +1,4 @@
-import { boards, safeUrl, type Board, type Job } from "@/lib/studio/model";
+import { boards, postingUrl, safeUrl, type Board, type Job } from "@/lib/studio/model";
 import { additionalBoard } from "@/lib/studio/additional-boards";
 
 type GreenhouseJob = {
@@ -35,7 +35,7 @@ function fromGreenhouse(row: GreenhouseJob, board: Board): Job {
     role: row.title,
     company: boards[board].name,
     location: row.location?.name ?? "",
-    url: safeUrl(row.absolute_url),
+    url: postingUrl(row.absolute_url),
     description: plainText(row.content ?? ""),
   };
 }

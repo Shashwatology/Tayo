@@ -94,7 +94,7 @@ export function Profile({
               <input
                 value={name}
                 maxLength={100}
-                placeholder="Name for your cover letter"
+                placeholder="Your full name"
                 onChange={(e) => setName(e.target.value)}
               />
             </label>
@@ -207,8 +207,10 @@ export function Profile({
             </div>
           ) : (
             <p>
-              Choose a target role above, then compare your experience with a
-              pasted job description in the tracker.
+              No line in your résumé names a line of work Tayo recognises
+              yet. A line with a role title, such as “Software developer
+              intern”, adds a path here. You can still compare your experience
+              with a pasted job description in the tracker.
             </p>
           )}
           {citations.length > 0 && (

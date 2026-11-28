@@ -491,7 +491,7 @@ test("every board is asked once, each kind is read its own way, and a board that
       return json({
         jobs: [
           { id: 1, title: " Software  Engineer ", absolute_url: "https://stripe.com/jobs/1", location: { name: "Bengaluru" } },
-          { id: 2, title: "No link", absolute_url: "http://insecure.example/2" },
+          { id: 2, title: "No link", absolute_url: "ftp://insecure.example/2" },
           { id: 3, title: "", absolute_url: "https://stripe.com/jobs/3" },
         ],
       });

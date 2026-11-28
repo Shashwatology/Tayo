@@ -545,6 +545,9 @@
   .form div {
     flex-direction: column;
   }
+  .form input {
+    flex: none;
+  }
 }
 
 /* ---------- Under the pointer ---------- */

@@ -30,8 +30,8 @@ export function Navbar() {
   ];
 
   const loggedOutLinks = [
-    { label: "Product", href: "/#product" },
-    { label: "How it works", href: "/#how-it-works" },
+    { label: "Career studio", href: "/studio" },
+    { label: "The agents", href: "/#agents" },
     { label: "Opportunities", href: "/opportunities" },
   ];
 

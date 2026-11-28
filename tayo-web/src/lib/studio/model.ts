@@ -185,6 +185,12 @@ export function safeUrl(value: string) {
     return "";
   }
 }
+/** A posting link as an employer's board gives it. A plain http link is raised to https, never fetched. */
+export function postingUrl(value: unknown) {
+  return typeof value === "string"
+    ? safeUrl(value.trim().replace(/^http:\/\//i, "https://"))
+    : "";
+}
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }

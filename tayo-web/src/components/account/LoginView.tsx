@@ -40,7 +40,7 @@ export default function LoginView({ next, gated, mail }: { next: string; gated: 
     <span className={styles.googleG} aria-hidden>G</span> Continue with Google <ArrowRight size={16}/></button>;
   return <AccountFrame><main className={styles.login}>
     <section className={styles.intro}><div className={styles.kicker}><span />Candidate account</div>
-      <h1>Your work,<br />in one <em>place.</em></h1>
+      <h1>Your work,{" "}<br />in one <em>place.</em></h1>
       <p>Bring your profile, applications and interview preparation with you across devices.</p>
       <div className={styles.sheet}><div className={styles.sheetHeader}>Your workspace <span>↗</span></div>
         <div><b>Profile</b><span>Skills &amp; experience</span></div>

@@ -197,3 +197,21 @@ test("Indian posting filters exclude missing terms and accept zero-day notice", 
   assert.equal(matchesTerms({ location: "Delhi" }, "0", "0", ""), false);
   assert.ok(matchesTerms({ location: "Delhi", noticeDays: 0 }, "", "0", ""));
 });
+
+test("an employer's http posting link is raised to https, and nothing else is let through", async () => {
+  const { postingUrl } = await import("../src/lib/studio/model.ts");
+  assert.equal(postingUrl("http://www.example.com/about/careers?gh_jid=8402025"), "https://www.example.com/about/careers?gh_jid=8402025");
+  assert.equal(postingUrl(" HTTP://Example.com/a "), "https://example.com/a");
+  assert.equal(postingUrl("https://jobs.example.com/1"), "https://jobs.example.com/1");
+  for (const bad of [undefined, null, 7, "", "javascript:alert(1)", "ftp://example.com/x", "http://user:pass@example.com/", "not a url"])
+    assert.equal(postingUrl(bad), "", String(bad));
+});
+
+test("the site's public address prefers the production domain to one deployment's address", async () => {
+  const { siteUrl } = await import("../src/lib/site.ts");
+  assert.equal(siteUrl({}), "http://localhost:3000");
+  assert.equal(siteUrl({ VERCEL_URL: "tayo-abc123-team.vercel.app" }), "https://tayo-abc123-team.vercel.app");
+  assert.equal(siteUrl({ VERCEL_URL: "tayo-abc123-team.vercel.app", VERCEL_PROJECT_PRODUCTION_URL: "tayo.example.app" }), "https://tayo.example.app");
+  assert.equal(siteUrl({ TAYO_APP_ORIGIN: "https://tayo.example/app", VERCEL_PROJECT_PRODUCTION_URL: "tayo.example.app" }), "https://tayo.example");
+  assert.equal(siteUrl({ TAYO_APP_ORIGIN: "not a url", VERCEL_URL: "x.vercel.app" }), "https://x.vercel.app");
+});

@@ -1,4 +1,4 @@
-import { boards, safeUrl, type Board } from "./model.ts";
+import { boards, postingUrl, safeUrl, type Board } from "./model.ts";
 
 /** One published opening, as far as an employer's own list describes it. */
 export type Opening = {
@@ -56,7 +56,7 @@ function fromGreenhouse(data: unknown): Opening[] {
   return rows(record(data).jobs).map((row) => ({
     role: line(row.title),
     location: line(record(row.location).name),
-    url: safeUrl(String(row.absolute_url ?? "")),
+    url: postingUrl(row.absolute_url),
   }));
 }
 function fromLever(data: unknown): Opening[] {
