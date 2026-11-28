@@ -109,3 +109,8 @@ Thumbs.db
 .jarvisignore
 endpoints.json*
 session-census.*.json
+
+# Firebase service-account keys must never be committed
+*adminsdk*.json
+service-account*.json
+serviceAccount*.json

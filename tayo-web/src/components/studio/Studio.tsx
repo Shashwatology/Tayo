@@ -111,8 +111,11 @@ function readDevice(key: string) {
   }
   return data;
 }
-type ScreenProps = { scope: string; gated: boolean; signedInAs: string | null };
-function WorkspaceScreen({ scope, gated, signedInAs }: ScreenProps) {
+type MailNote = { on: boolean; minutes: number };
+type ScreenProps = { scope: string; gated: boolean; signedInAs: string | null; mail: MailNote };
+const waitFor = (minutes: number) =>
+  minutes === 60 ? "an hour" : minutes === 1 ? "a minute" : minutes + " minutes";
+function WorkspaceScreen({ scope, gated, signedInAs, mail }: ScreenProps) {
   const key = "tayo.studio.v1." + scope;
   const [initial] = useState(() => readDevice(key));
   const [work, setWork] = useState<Workspace>(initial.work);
@@ -366,6 +369,27 @@ function WorkspaceScreen({ scope, gated, signedInAs }: ScreenProps) {
                       </div>
                     </section>
                   )}
+                  {gated && (
+                    <section className="stu-panel">
+                      <h2>Email from Tayo</h2>
+                      {mail.on ? (
+                        <p>
+                          Tayo writes only to{" "}
+                          {signedInAs || "the address of your Google account"}: a
+                          welcome note after your first sign-in, one reminder if
+                          your studio has no résumé {waitFor(mail.minutes)}{" "}
+                          later, and your company sheet when you build the career
+                          map or ask for it again. Your résumé text is never
+                          part of a letter.
+                        </p>
+                      ) : (
+                        <p>
+                          Mail is not set up on this site, so Tayo sends no
+                          email.
+                        </p>
+                      )}
+                    </section>
+                  )}
                   <section className="stu-panel">
                     <h2>Device storage</h2>
                     <p>
@@ -447,7 +471,13 @@ function WorkspaceScreen({ scope, gated, signedInAs }: ScreenProps) {
   );
 }
 /** `account` is the uid behind the verified server session, or null where this deployment does not require sign-in. */
-export default function Studio({ account }: { account: string | null }) {
+export default function Studio({
+  account,
+  mail,
+}: {
+  account: string | null;
+  mail: MailNote;
+}) {
   const { user, loading } = useTayoAccount();
   const browser = useSyncExternalStore(
     subscribeToBrowser,
@@ -494,6 +524,7 @@ export default function Studio({ account }: { account: string | null }) {
         scope={scope}
         gated={gated}
         signedInAs={user ? user.email || user.displayName || "" : null}
+        mail={mail}
       />
     </SignInRequired.Provider>
   );

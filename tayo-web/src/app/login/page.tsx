@@ -3,11 +3,13 @@ import { redirect } from "next/navigation";
 import LoginView from "@/components/account/LoginView";
 import { safeNext, signInConfigured } from "@/lib/account/gate";
 import { sessionAccount } from "@/lib/account/session";
+import { mailSettings } from "@/lib/mail/settings";
 
 export const metadata: Metadata = { title: "Sign in | Tayo" };
 
 export default async function LoginPage({searchParams}: {searchParams: Promise<{next?: string | string[]}>}) {
   const next = safeNext((await searchParams).next);
   if (await sessionAccount()) redirect(next);
-  return <LoginView next={next} gated={signInConfigured()} />;
+  const gated = signInConfigured();
+  return <LoginView next={next} gated={gated} mail={gated && mailSettings() !== null} />;
 }

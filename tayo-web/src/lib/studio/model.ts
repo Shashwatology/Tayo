@@ -331,6 +331,14 @@ const patterns = Object.entries(skills).map(([name, aliases]) => ({
 export function findSkills(text: string) {
   return patterns.filter((s) => s.pattern.test(text)).map((s) => s.name);
 }
+export const skillNames: readonly string[] = Object.keys(skills);
+/** Which of the given skills `text` mentions. Only those names are looked for. */
+export function namedSkills(text: string, names: readonly string[]) {
+  const wanted = new Set(names);
+  return patterns
+    .filter((s) => wanted.has(s.name) && s.pattern.test(text))
+    .map((s) => s.name);
+}
 export function sourceLines(source: string) {
   return [
     ...new Set(
@@ -470,6 +478,11 @@ const generalTrack = {
 };
 export function trackFor(role: string) {
   return tracks.find((track) => track.terms.test(role)) ?? generalTrack;
+}
+export const trackNames: readonly string[] = tracks.map((track) => track.name);
+/** The title words that mark one of the listed fields, looked up by the field's name. */
+export function trackTerms(name: string): RegExp | undefined {
+  return tracks.find((track) => track.name === name)?.terms;
 }
 export function directions(source: string) {
   const lines = sourceLines(source);

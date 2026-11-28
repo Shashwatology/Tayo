@@ -27,6 +27,7 @@ export async function openSession(request: Request) {
     if (!recentSignIn(claims.auth_time, Date.now())) throw new AccountError(401, "Sign in with Google again to continue.");
     const value = await (await adminAuth()).createSessionCookie(bearerToken(request), { expiresIn: sessionSeconds * 1000 });
     (await cookies()).set(sessionCookie, value, cookieOptions());
+    return claims;
   } catch (error) {
     if (error instanceof AccountError) throw error;
     // The code alone: enough to tell a bad credential from a missing permission, and never a token.

@@ -2,6 +2,11 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fillContactFields } from "../../extension/fill.js";
+import {
+  buildSheet,
+  sheetFileName,
+  writeWorkbook,
+} from "../src/lib/studio/sheet.ts";
 
 const base =
   process.env.TAYO_TEST_URL ||
@@ -54,8 +59,94 @@ try {
     undefined,
     { timeout: 20000 },
   );
+  // Building the map asks for the company sheet. The job boards are outside this test, so the real
+  // writer builds the answer from three sample boards and the page's own request is checked.
+  const sample = buildSheet(
+    { name: "Test Candidate", target: "Software Engineer", skills: ["TypeScript", "React", "SQL"], tracks: [], mail: true },
+    [
+      {
+        id: "stripe", name: "Stripe", type: "greenhouse", careers: "https://boards.greenhouse.io/stripe",
+        openings: [
+          { role: "Software Engineer, Payments", location: "Bengaluru", url: "https://stripe.com/jobs/listing/1" },
+          { role: "Account Executive", location: "Dublin", url: "https://stripe.com/jobs/listing/2" },
+        ],
+      },
+      {
+        id: "figma", name: "Figma", type: "greenhouse", careers: "https://boards.greenhouse.io/figma",
+        openings: [{ role: "Frontend Developer (React)", location: "Remote", url: "https://boards.greenhouse.io/figma/jobs/3" }],
+      },
+      { id: "notion", name: "Notion", type: "ashby", careers: "https://jobs.ashbyhq.com/notion", openings: null },
+    ],
+    Date.now(),
+  );
+  const answer = {
+    fileName: sheetFileName(sample.numbers.readAt),
+    file: (await writeWorkbook(sample)).toString("base64"),
+    numbers: sample.numbers,
+    delivery: "guest",
+  };
+  const sheetAsks = [];
+  await page.route("**/api/studio/sheet", async (route) => {
+    sheetAsks.push(route.request().postDataJSON());
+    await route.fulfill({ json: answer });
+  });
+  await page
+    .getByText("The résumé text stays in this browser.", { exact: false })
+    .waitFor();
   await page.getByRole("button", { name: "Build career map" }).click();
   await page.getByText("Paths in your résumé").waitFor();
+  const companySheet = page.locator("section.stu-sheet");
+  await companySheet.getByRole("heading", { name: "Company sheet" }).waitFor();
+  await companySheet
+    .getByText("Sign-in is not set up on this site, so the sheet is here to download.")
+    .waitFor();
+  const fact = (label) =>
+    companySheet
+      .locator(".stu-sheet-facts div")
+      .filter({ hasText: label })
+      .locator("dd")
+      .innerText();
+  assert.equal(await fact("Employers with matching roles"), "2");
+  assert.equal(await fact("Open roles read"), "3");
+  assert.equal(await fact("Roles matching Software Engineer"), "2");
+  assert.equal(await fact("Boards not reached"), "1");
+  assert.equal(
+    await companySheet
+      .getByRole("link", { name: "Software Engineer, Payments" })
+      .getAttribute("href"),
+    "https://stripe.com/jobs/listing/1",
+  );
+  // A guest has no address to write to, so there is nothing to resend.
+  assert.equal(
+    await companySheet.getByRole("button", { name: "Email me this sheet" }).count(),
+    0,
+  );
+  const savedSheet = page.waitForEvent("download");
+  await companySheet
+    .getByRole("button", { name: "Download company sheet (.xlsx)" })
+    .click();
+  const sheetFile = await savedSheet;
+  assert.equal(sheetFile.suggestedFilename(), answer.fileName);
+  assert.equal(
+    (await readFile(await sheetFile.path())).subarray(0, 2).toString(),
+    "PK",
+  );
+  // Names leave the browser for the sheet. The résumé text does not.
+  assert.equal(sheetAsks.length, 1);
+  assert.deepEqual(Object.keys(sheetAsks[0]).sort(), ["mail", "name", "skills", "target", "tracks"]);
+  assert.equal(sheetAsks[0].name, "Test Candidate");
+  assert.equal(sheetAsks[0].target, "Software Engineer");
+  assert.equal(sheetAsks[0].mail, true);
+  for (const skill of ["TypeScript", "React", "SQL"])
+    assert.ok(sheetAsks[0].skills.includes(skill), skill);
+  assert.ok(Array.isArray(sheetAsks[0].tracks));
+  assert.doesNotMatch(JSON.stringify(sheetAsks[0]), /payroll|curriculum teams/i);
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.ok(
+    await page.evaluate(() => document.body.scrollWidth <= window.innerWidth),
+    "The company sheet fits a phone.",
+  );
+  await page.setViewportSize({ width: 1320, height: 900 });
   await page.getByRole("button", { name: "Job discovery" }).click();
   await page
     .getByLabel("Role title", { exact: true })
@@ -234,7 +325,7 @@ try {
   assert.ok(await fallback.getByRole("button",{name:"Download guide",exact:true}).isEnabled());
   await fallback.close();
   console.log(
-    "Studio checks passed for the open studio without sign-in configuration, PDF import, tracking, document and video exports, video fallback, exit preparation, persistence, mobile layout, assisted autofill and Claude actions that stay off and say why without sign-in.",
+    "Studio checks passed for the open studio without sign-in configuration, PDF import, the company sheet built from sample boards with only names leaving the browser, tracking, document and video exports, video fallback, exit preparation, persistence, mobile layout, assisted autofill and Claude actions that stay off and say why without sign-in.",
   );
 } finally {
   await browser.close();

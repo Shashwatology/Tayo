@@ -5,10 +5,27 @@ import {
   directions,
   emptyStory,
   evidence,
+  findSkills,
   type Workspace,
 } from "@/lib/studio/model";
 import { readResume } from "@/lib/studio/files";
+import { useTayoAccount } from "@/lib/account/client";
 import { GitHubEvidence } from "./GitHubEvidence";
+import {
+  CompanySheet,
+  useCompanySheet,
+  type SheetRequest,
+} from "./CompanySheet";
+
+/** The sheet is asked for by name, target and the names of skills and fields. The résumé text stays here. */
+function sheetRequest(source: string, name: string, target: string): SheetRequest {
+  return {
+    name,
+    target,
+    skills: findSkills(source),
+    tracks: directions(source).map(({ track }) => track.name),
+  };
+}
 
 export function Profile({
   work,
@@ -27,6 +44,10 @@ export function Profile({
   const [target, setTarget] = useState(work.target);
   const [busy, setBusy] = useState(false);
   const [story, setStory] = useState({ ...emptyStory });
+  const { user } = useTayoAccount();
+  const sheet = useCompanySheet(
+    user ? { uid: user.uid, email: user.email ?? "" } : null,
+  );
   const citations = evidence(work.source);
   const paths = directions(work.source);
   async function upload(file?: File) {
@@ -57,6 +78,10 @@ export function Profile({
               sourceName: sourceName || "Pasted résumé",
             });
             notify("Career map updated.");
+            sheet.prepare(
+              sheetRequest(source.trim(), name.trim(), target.trim()),
+              { noteResume: true },
+            );
           }}
         >
           <div className="stu-panel-title">
@@ -120,6 +145,12 @@ export function Profile({
           <button className="stu-btn" disabled={busy || !source.trim()}>
             Build career map <ArrowRight size={16} />
           </button>
+          <p className="stu-sheet-note">
+            Building the map also prepares your company sheet. For that,
+            Tayo’s server receives your name, target role and the names of the
+            skills and fields found in your résumé. The résumé text stays in
+            this browser.
+          </p>
         </form>
         <aside className="stu-aside">
           <Route size={26} />
@@ -146,6 +177,15 @@ export function Profile({
           </button>
         </aside>
       </div>
+      <CompanySheet
+        sheet={sheet}
+        hasResume={!!work.source}
+        onPrepare={() =>
+          sheet.prepare(sheetRequest(work.source, work.name, work.target), {
+            noteResume: true,
+          })
+        }
+      />
       {work.source && (
         <section className="stu-panel">
           <div className="stu-panel-title">

@@ -1,0 +1,29 @@
+name: Resume reminders
+# Every ten minutes this asks the live site to send the one résumé reminder to accounts that are due.
+# GitHub may start a scheduled run a few minutes late, and pauses schedules in a repository with no
+# activity for 60 days. Vercel's own daily cron (tayo-web/vercel.json) is the backstop.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: resume-reminders
+  cancel-in-progress: false
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ask the site to send the reminders that are due
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          TAYO_SITE: ${{ vars.TAYO_SITE || 'https://tayo-topaz.vercel.app' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::notice::CRON_SECRET is not set in this repository, so no reminders were requested."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 90 \
+            --header "Authorization: Bearer $CRON_SECRET" \
+            "$TAYO_SITE/api/cron/resume-reminders"

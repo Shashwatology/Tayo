@@ -35,6 +35,7 @@ For the separate FastAPI research service, set `TAYO_CORS_ORIGINS` to the comma-
 | `users/{uid}/workspace/current` | Owner read, save and erase. JSON snapshot capped at 380 KB by the client. |
 | `users/{uid}/versions/{one,two,three}` | Owner read and erase. An active Plus entitlement allows writing these three slots. |
 | `entitlements/{uid}` | Owner read. Only the backend writes subscription state. |
+| `accounts/{uid}` | Server-only. The account's Google address and name, and which letters have gone out. See [mail.md](mail.md). |
 | `billingAccounts/{uid}`, `billingCustomers/{id}` | Server-only mapping and checkout retry state. |
 | `billingEvents/{id}` | Server-only webhook receipt. The included TTL configuration uses `expiresAt`, set 32 days after processing. Verify the policy is active after deployment. |
 
@@ -52,7 +53,7 @@ Where sign-in is configured, `/studio` and every path under it open only after t
 
 | Method and route | Requirement | Response |
 | --- | --- | --- |
-| POST `/api/auth/session` | Firebase ID token in Authorization bearer header, from a Google sign-in in the last five minutes | Sets the session cookie |
+| POST `/api/auth/session` | Firebase ID token in Authorization bearer header, from a Google sign-in in the last five minutes | Sets the session cookie. After the response, the first sign-in is sent a welcome letter where mail is set up ([mail.md](mail.md)) |
 | DELETE `/api/auth/session` | None | Clears the session cookie |
 
 Signing out clears the cookie in that browser. It does not revoke the account's other sessions. A session ends everywhere when its five days are over, when the account is disabled or when its refresh tokens are revoked in Firebase.
