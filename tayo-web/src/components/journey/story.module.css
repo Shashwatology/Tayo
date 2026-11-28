@@ -360,8 +360,8 @@
 .hero h1 {
   margin: 22px 0 20px;
   font-size: clamp(44px, min(5.2vw, 10.5cqh), 92px);
-  line-height: 0.93;
-  letter-spacing: -0.045em;
+  line-height: 0.94;
+  letter-spacing: -0.036em;
 }
 .hero .heroLede {
   max-width: min(440px, calc(57cqw - var(--pic) * 0.2021 - 20px));
@@ -564,11 +564,20 @@
 .agents[data-on] .sideCard {
   pointer-events: auto;
 }
+/*
+ * The chart stands in the room to the right of the title card. It is never
+ * wider than a list needs, so on a landscape stage that is not wide (see
+ * further down) the five agents are always a list beside the page, and sits
+ * in the middle of the room it has.
+ */
 .board {
+  --from: max(34cqw, 300px);
+  --room: calc(97cqw - var(--from));
+  --take: min(var(--room), 640px);
   position: absolute;
   top: 50%;
-  right: 3%;
-  left: max(34%, 300px);
+  left: calc(var(--from) + (var(--room) - var(--take)) / 2);
+  width: var(--take);
   container-type: inline-size;
   translate: 0 -50%;
 }
@@ -1063,6 +1072,7 @@
     right: 4%;
     bottom: 14px;
     left: 4%;
+    width: auto;
     translate: none;
   }
   .sceneOffice .view {
@@ -1122,14 +1132,28 @@
 }
 /*
  * Wide stages: the sorting room is as wide as the stage and stands on its
- * bottom edge. The page hangs on the empty wall on the left; the lead agent
- * and the five cards run along the top right, each card above its own desk,
- * with a dotted line dropping from the card to the desk's lamp.
+ * bottom edge. The title is set straight on the bare wall on the left with
+ * the page hanging under it. The lead agent and the five cards run along the
+ * top right, each card above its own desk, with a dotted line dropping from
+ * the card to the desk's lamp. What each agent leaves is pinned under its
+ * card (journey.module.css).
  */
-@media (min-aspect-ratio: 6/5) and (min-width: 1040px) {
+@media (min-aspect-ratio: 6/5) and (min-width: 1200px) {
   .sceneTayo {
-    /* Where the row of cards starts, under the lead agent. */
-    --row-top: calc(5cqh + 70px);
+    /* The left edge of the title and the page. */
+    --edge: 4.5cqw;
+    /* The lead agent, and the rail the five cards hang from under it. */
+    --hub-top: 4.5cqh;
+    --row-top: calc(var(--hub-top) + 76px);
+    /* The title: a label, one line of heading and two lines under it. The
+       page takes what is left of the wall, down to the belt. */
+    --title: clamp(32px, 2.85cqw, 50px);
+    --lead: clamp(14px, 1.02cqw, 16.5px);
+    --page-top: calc(5.5cqh + 33px + var(--title) + var(--lead) * 3 + 24px);
+    --page-w: min(
+      22cqw,
+      calc((100cqh - var(--page-top) - var(--ph) * 0.0625 - 30px) / 1.40789)
+    );
   }
   .room,
   .lights {
@@ -1144,20 +1168,47 @@
   .room > img {
     object-fit: fill;
   }
+  /* Darker where the words and the cards are, lighter over the desks. */
+  .hush {
+    background: linear-gradient(#2a1b0c, #2a1b0c 44%, #2a1b0c8c 78%);
+    opacity: 0.48;
+  }
   .station {
     display: block;
   }
-  .sideCard {
-    top: 5%;
-    left: 4%;
-    width: min(25cqw, 360px);
+  /* The title needs no card here: the wall behind it is bare. */
+  .sceneTayo .sideCard {
+    top: 5.5cqh;
+    left: var(--edge);
+    width: min(27cqw, 460px);
     min-width: 0;
-    padding: clamp(14px, 1.5cqw, 22px);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    color: #fff7e8;
+    text-shadow: 0 1px 18px #1c1208b8;
     translate: none;
   }
-  .sideCard h2 {
-    margin: 8px 0 6px;
-    font-size: clamp(26px, 2.5cqw, 40px);
+  .sceneTayo .sideCard > p:first-child {
+    color: #f7ebd8d1;
+  }
+  .sceneTayo .sideCard h2 {
+    margin: 10px 0 8px;
+    color: #fff7e8;
+    font-size: var(--title);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  .sceneTayo .sideCard h2 + p {
+    color: #f7ebd8e6;
+    font-size: var(--lead);
+    line-height: 1.5;
+    text-wrap: balance;
   }
   /* What is happening is said on the rail of the belt instead. */
   .sideCard [data-j="status"],
@@ -1166,30 +1217,47 @@
   }
   .caption {
     position: absolute;
-    bottom: calc(var(--ph) * 0.03);
+    bottom: calc(var(--ph) * 0.028);
     left: 50%;
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 10px;
     margin: 0;
-    padding: 7px 13px;
-    border: 1px solid #fff3df40;
-    border-radius: 4px;
-    background: #24160bd9;
-    color: #fff3df;
-    font:
-      500 10.5px/1.3 var(--font-geist-mono),
-      Consolas,
-      monospace;
-    letter-spacing: 0.13em;
-    text-transform: uppercase;
+    padding: 9px 17px 9px 13px;
+    border: 1px solid #fff3df33;
+    border-radius: 99px;
+    background: #1b201ef0;
+    box-shadow: 0 16px 30px -14px #000000d9;
+    color: #fffdf8;
+    font-size: clamp(12.5px, 0.88cqw, 14px);
+    font-weight: 520;
+    line-height: 1.3;
     white-space: nowrap;
     translate: -50% 0;
   }
+  .caption::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #e2603a;
+    animation: beat 1.7s ease-out infinite;
+  }
+  @keyframes beat {
+    from {
+      box-shadow: 0 0 0 0 #e2603aa6;
+    }
+    to {
+      box-shadow: 0 0 0 9px #e2603a00;
+    }
+  }
   .board {
     inset: 0;
+    width: auto;
     translate: none;
-    /* The page is as tall as the wall allows. */
-    --page-w: min(20.5cqw, 34cqh);
-    --note-w: min(11.6cqw, 196px);
+    /* The runs that join the cards are drawn light, on the dark wall. */
+    --line: #fff3d673;
   }
   .board > div {
     position: static;
@@ -1199,17 +1267,16 @@
   }
   .board [data-j="hub"] {
     position: absolute;
-    top: 5%;
-    left: var(--d3);
-    width: min(28cqw, 340px);
-    translate: -50% 0;
+    top: var(--hub-top);
+    left: calc(var(--d3) - min(15cqw, 200px));
+    width: min(30cqw, 400px);
   }
   .board [data-j="agents"] {
     position: absolute;
     top: var(--row-top);
     /* Five equal columns whose middles are the five desks. */
-    right: calc(100% - var(--d5) - (var(--d2) - var(--d1)) / 2 + 5px);
-    left: calc(var(--d1) - (var(--d2) - var(--d1)) / 2 + 5px);
+    right: calc(100% - var(--d5) - (var(--d2) - var(--d1)) / 2 + var(--gap) / 2);
+    left: calc(var(--d1) - (var(--d2) - var(--d1)) / 2 + var(--gap) / 2);
     width: auto;
     margin: 0;
   }
@@ -1227,31 +1294,11 @@
     display: none;
   }
   .board [data-j="slot"] {
-    top: calc(5% + clamp(150px, 22cqh, 205px));
-    left: 6%;
+    top: var(--page-top);
+    left: var(--edge);
     width: var(--page-w);
     height: calc(var(--page-w) * 1.40789);
     translate: none;
-  }
-  /* What each agent leaves is pinned under its own card. */
-  .board [data-j="art"] {
-    top: calc(var(--row-top) + 168px);
-    right: auto;
-    bottom: auto;
-    width: var(--note-w);
-  }
-  .board [data-j="art"][data-art="0"] {
-    left: calc(var(--d1) - var(--note-w) / 2);
-  }
-  .board [data-j="art"][data-art="2"] {
-    left: calc(var(--d3) - var(--note-w) / 2);
-  }
-  .board [data-j="art"][data-art="3"] {
-    left: calc(var(--d4) - var(--note-w) / 2);
-  }
-  /* The last one leans in, so it stays on the stage. */
-  .board [data-j="art"][data-art="4"] {
-    left: min(calc(var(--d5) - var(--note-w) / 2), calc(100% - var(--note-w) - 14px));
   }
   .drops {
     position: absolute;
@@ -1264,16 +1311,16 @@
   .drops i {
     --across: calc((var(--to) - var(--from)) * 1cqw);
     --down: calc(
-      100cqh - var(--ph) * (1 - var(--lamp)) - var(--row-top) - 40px
+      100cqh - var(--ph) * (1 - var(--lamp)) - var(--row-top) - 60px
     );
     position: absolute;
-    top: calc(var(--row-top) + 40px);
+    top: calc(var(--row-top) + 60px);
     left: calc(var(--from) * 1%);
     width: 3px;
     height: hypot(var(--across), var(--down));
     background: radial-gradient(circle, #fff3d6 0 1.3px, transparent 1.6px) 0 0 / 3px
       10px repeat-y;
-    opacity: 0.28;
+    opacity: 0.3;
     transform-origin: 50% 0;
     translate: -50% 0;
     rotate: calc(-1 * atan2(var(--across), var(--down)));
@@ -1300,7 +1347,7 @@
     --to: var(--k5);
   }
   .drops i[data-state="done"] {
-    opacity: 0.6;
+    opacity: 0.62;
   }
   /* Work runs down the line while its agent is busy. */
   .drops i[data-state="active"],
@@ -1319,7 +1366,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .leaves {
+  .leaves,
+  .caption::before {
     animation: none;
   }
 }

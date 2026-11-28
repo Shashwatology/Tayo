@@ -502,14 +502,14 @@
 .block h2 {
   margin: 12px 0 8px;
   font-size: clamp(30px, 3.2vw, 50px);
-  line-height: 1;
-  letter-spacing: -0.035em;
+  line-height: 1.02;
+  letter-spacing: -0.024em;
 }
 .sub {
   max-width: 560px;
   margin: 0;
   color: var(--soft);
-  font-size: 14px;
+  font-size: clamp(14px, 1.02vw, 15.5px);
   line-height: 1.5;
 }
 .fine {
@@ -529,18 +529,16 @@
   color: var(--hot);
 }
 
+/* What is happening now, in plain words. */
 .status {
-  min-height: 3em;
+  min-height: 2.9em;
   margin: 16px 0 0;
   padding-top: 12px;
   border-top: 1px solid #1b201e24;
   color: var(--hot);
-  font-family: var(--font-geist-mono), Consolas, monospace;
-  font-size: 10px;
-  font-weight: 550;
-  letter-spacing: 0.08em;
-  line-height: 1.5;
-  text-transform: uppercase;
+  font-size: 12.5px;
+  font-weight: 560;
+  line-height: 1.45;
 }
 .legend {
   display: flex;
@@ -578,18 +576,20 @@
   display: grid;
   justify-items: center;
 }
+/* The lead agent is the dark card: it hands the work to the five light ones. */
 .hub {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 11px;
-  width: min(100%, 340px);
-  min-height: 52px;
-  padding: 8px 14px;
+  gap: 12px;
+  width: min(100%, 360px);
+  min-height: 54px;
+  padding: 9px 15px;
   border: 1px solid var(--ink);
-  border-radius: 5px;
-  background: var(--card);
-  box-shadow: 0 14px 30px -20px #2a1b0cb3;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fffdf8;
+  box-shadow: 0 18px 34px -20px #1c1208e6;
   transition: box-shadow 0.25s;
 }
 /* The small wordmark on the lead agent. */
@@ -601,7 +601,7 @@
   letter-spacing: -0.06em;
 }
 .mono i {
-  color: #d65330;
+  color: #e2603a;
   font-style: normal;
 }
 .hub::after,
@@ -630,17 +630,17 @@
 }
 .hubText {
   display: grid;
-  gap: 1px;
+  gap: 2px;
   min-width: 0;
 }
 .hub strong {
-  font-size: 13px;
-  font-weight: 650;
+  font-size: 13.5px;
+  font-weight: 620;
   letter-spacing: -0.01em;
 }
 .hub small {
-  color: var(--soft);
-  font-size: 11px;
+  color: #fffdf8b8;
+  font-size: 11.5px;
   line-height: 1.3;
 }
 .hub .dot {
@@ -663,6 +663,9 @@
 }
 .dot[data-status="build"] {
   border-color: #7d837c;
+}
+.hub .dot[data-status="build"] {
+  border-color: #fffdf899;
 }
 .agents {
   --gap: 10px;
@@ -704,42 +707,63 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 10px 10px 11px;
-  border: 1px solid #1b201e33;
-  border-radius: 5px;
+  gap: 6px;
+  padding: 12px 12px 13px;
+  border: 1px solid #1b201e26;
+  border-radius: 10px;
   background: var(--card);
-  box-shadow: 0 12px 26px -20px #2a1b0cb3;
+  box-shadow:
+    0 1px 0 #fff inset,
+    0 14px 28px -20px #2a1b0cc4;
   transition:
-    opacity 0.3s,
+    background 0.3s,
     border-color 0.3s,
     box-shadow 0.3s,
     transform 0.5s cubic-bezier(0.2, 1.3, 0.3, 1);
 }
 .agentTop {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  min-height: 26px;
   color: var(--soft);
+}
+/* The agent's sign sits on a small tile. */
+.agentTop::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: #1b201e0d;
+  transition: background 0.3s;
+}
+.agentTop > svg {
+  position: relative;
+  order: -1;
+  margin: 0 5.5px;
 }
 .agentTop .dot {
   margin-left: auto;
 }
 .num {
   font-family: var(--font-geist-mono), Consolas, monospace;
-  font-size: 9px;
-  letter-spacing: 0.08em;
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
 }
-.agent strong {
-  font-size: 13px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  line-height: 1.15;
+.agent > strong {
+  font-size: 13.5px;
+  font-weight: 640;
+  letter-spacing: -0.012em;
+  line-height: 1.18;
 }
 .agentLine {
   color: var(--soft);
-  font-size: 11px;
-  line-height: 1.35;
+  font-size: 11.5px;
+  line-height: 1.4;
 }
 /* What the agent has to show for its turn. Only a list has it on the row. */
 .agentDid {
@@ -749,10 +773,9 @@
 .agentDid b {
   margin-right: 7px;
   color: var(--hot);
-  font-family: var(--font-geist-mono), Consolas, monospace;
-  font-size: 8.5px;
-  font-weight: 550;
-  letter-spacing: 0.1em;
+  font-size: 9.5px;
+  font-weight: 640;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 .tools {
@@ -760,30 +783,45 @@
   flex-wrap: wrap;
   gap: 4px;
   margin-top: auto;
-  padding-top: 3px;
+  padding-top: 4px;
 }
 .tools i {
-  padding: 2px 5px;
-  border: 1px solid #1b201e2e;
-  border-radius: 3px;
-  font-family: var(--font-geist-mono), Consolas, monospace;
-  font-size: 8.5px;
+  padding: 2px 7px;
+  border: 1px solid #1b201e24;
+  border-radius: 99px;
+  color: #3a413c;
+  font-size: 10px;
   font-style: normal;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 520;
+  line-height: 1.5;
 }
+/* Waiting for its turn: the same card with the light off. Never see-through. */
 .agent[data-state="idle"] {
-  opacity: 0.5;
+  border-color: #1b201e1a;
+  background: #ebe6da;
+  box-shadow: none;
+}
+.agent[data-state="idle"] > strong {
+  color: #1b201ebd;
+}
+.agent[data-state="idle"] .agentLine,
+.agent[data-state="idle"] .tools {
+  opacity: 0.74;
 }
 .agent[data-state="active"] {
   border-color: var(--hot);
-  box-shadow: 0 16px 30px -14px #ba411fb0;
+  box-shadow:
+    0 0 0 3px #e2603a29,
+    0 18px 34px -14px #ba411fb8;
   transform: translateY(-5px) rotate(-0.6deg);
+}
+.agent[data-state="active"] .agentTop::before {
+  background: #e2603a26;
 }
 .hub[data-state="busy"] {
   box-shadow:
-    0 0 0 3px #ba411f33,
-    0 14px 30px -20px #2a1b0cb3;
+    0 0 0 3px #e2603a3d,
+    0 18px 34px -20px #1c1208e6;
 }
 .hub[data-state="busy"]::after,
 .hub[data-state="done"]::after,
@@ -792,7 +830,7 @@
 .agent[data-state="done"]::after {
   background: var(--hot);
 }
-/* Under the chart: the page itself, and what each agent leaves beside it. */
+/* Beside or under the chart: the page itself. */
 .bench {
   position: relative;
   width: 100%;
@@ -806,96 +844,40 @@
   height: 100%;
   translate: -50% 0;
 }
+/*
+ * What an agent leaves: a note pinned under its own card. It only has room
+ * on a wide stage (further down); a list says the same on the agent's row.
+ */
 .art {
-  --away: 0%;
-  position: absolute;
-  display: grid;
-  gap: 3px;
-  width: min(calc(50% - var(--sheet-w) / 2 - 26px), 222px);
-  padding: 11px 12px 11px;
-  border: 1px solid #1b201e2b;
-  border-radius: 4px;
-  background: var(--card);
-  box-shadow: 0 16px 32px -18px #2a1b0cc4;
-  transition:
-    transform 0.75s cubic-bezier(0.2, 1.2, 0.3, 1),
-    opacity 0.35s ease;
-}
-/* A pin. */
-.art::before {
-  content: "";
-  position: absolute;
-  top: -5px;
-  left: 16px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--hot);
-  box-shadow: 0 2px 3px #00000059;
-}
-.art[data-state="idle"] {
-  opacity: 0;
-  transform: translateX(var(--away)) scale(0.86);
-  transition:
-    transform 0.3s ease,
-    opacity 0.2s ease;
+  display: none;
 }
 .art small {
   color: var(--hot);
-  font-family: var(--font-geist-mono), Consolas, monospace;
-  font-size: 8.5px;
-  font-weight: 550;
-  letter-spacing: 0.1em;
+  font-size: 9.5px;
+  font-weight: 640;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 .art strong {
-  font-size: 13px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  line-height: 1.22;
+  font-size: 13.5px;
+  font-weight: 640;
+  letter-spacing: -0.012em;
+  line-height: 1.25;
 }
 .art span {
   color: var(--soft);
-  font-size: 11px;
+  font-size: 11.5px;
   line-height: 1.35;
-}
-.artRole,
-.artMail {
-  --away: 55%;
-  right: calc(50% + var(--sheet-w) / 2 + 16px);
-}
-.artDate,
-.artPrep {
-  --away: -55%;
-  left: calc(50% + var(--sheet-w) / 2 + 16px);
-}
-.artRole {
-  top: 3%;
-  rotate: -1.8deg;
-}
-.artMail {
-  bottom: 5%;
-  rotate: 1.3deg;
-}
-.artDate {
-  top: 9%;
-  rotate: 1.9deg;
-}
-.artPrep {
-  bottom: 2%;
-  rotate: -1.1deg;
 }
 .art .waiting {
   justify-self: start;
   margin-top: 3px;
-  padding: 2px 6px;
+  padding: 2px 8px;
   border: 1px dashed var(--hot);
-  border-radius: 3px;
+  border-radius: 99px;
   color: var(--hot);
-  font-family: var(--font-geist-mono), Consolas, monospace;
-  font-size: 8.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 10px;
+  font-weight: 560;
 }
 .art .question {
   padding-top: 5px;
@@ -903,7 +885,7 @@
   color: var(--ink);
   font-family: var(--serif);
   font-size: 15px;
-  line-height: 1.14;
+  line-height: 1.16;
 }
 
 /* Narrow: the page on the left, the chart as a numbered list on the right. */
@@ -919,9 +901,15 @@
   }
   .hub {
     grid-area: hub;
+    gap: 9px;
     width: auto;
     min-height: 42px;
-    padding: 6px 10px;
+    padding: 6px 11px;
+    border-radius: 9px;
+  }
+  .hub strong {
+    font-size: 13px;
+    white-space: nowrap;
   }
   .hub small {
     display: none;
@@ -958,6 +946,7 @@
     align-items: center;
     gap: 7px;
     padding: 7px 9px;
+    border-radius: 8px;
   }
   .agent::before {
     top: 50%;
@@ -972,13 +961,21 @@
   .agent[data-state="active"] {
     transform: translateX(4px);
   }
+  /* In a row the sign is small and comes after the number, without its tile. */
   .agentTop {
     display: contents;
+  }
+  .agentTop::before {
+    display: none;
+  }
+  .agentTop > svg {
+    order: 0;
+    margin: 0;
   }
   .agentTop .dot {
     order: 3;
   }
-  .agent strong {
+  .agent > strong {
     font-size: 12.5px;
   }
   .agentLine,
@@ -990,8 +987,7 @@
     align-self: center;
     width: var(--sheet-w);
   }
-  .bench::before,
-  .art {
+  .bench::before {
     display: none;
   }
 }
@@ -1006,10 +1002,11 @@
     grid-template-columns: auto auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 4px 7px;
-    padding: 8px 10px 9px;
+    padding: 9px 11px 10px;
   }
-  .agent strong {
+  .agent > strong {
     grid-area: 1 / 3;
+    font-size: 13px;
   }
   .agentTop .dot {
     grid-area: 1 / 4;
@@ -1018,11 +1015,14 @@
   .agentDid {
     display: block;
     grid-area: 2 / 1 / 3 / -1;
-    font-size: 11px;
+    font-size: 11.5px;
     line-height: 1.3;
     transition:
       opacity 0.3s ease,
       translate 0.45s cubic-bezier(0.2, 1.2, 0.3, 1);
+  }
+  .agent[data-state="idle"] .agentLine {
+    opacity: 0.74;
   }
   .agentDid {
     opacity: 0;
@@ -1035,6 +1035,101 @@
   .agent[data-state="done"] .agentDid {
     opacity: 1;
     translate: none;
+  }
+}
+/*
+ * Wide: the chart runs across the whole stage (story.module.css places the
+ * lead agent and the five cards above the five desks). The type is larger,
+ * and each agent's note is pinned under its own card.
+ */
+@container (min-width: 1000px) {
+  .hub {
+    min-height: 58px;
+    padding: 10px 16px;
+  }
+  .hub strong {
+    font-size: clamp(14px, 0.98cqw, 16px);
+  }
+  .hub small {
+    font-size: clamp(11.5px, 0.8cqw, 13px);
+  }
+  .agents {
+    --gap: clamp(10px, 0.9cqw, 16px);
+  }
+  .agent {
+    gap: 7px;
+    padding: clamp(12px, 0.95cqw, 16px);
+  }
+  .agent > strong {
+    font-size: clamp(13.5px, 1cqw, 16.5px);
+  }
+  .agentLine {
+    font-size: clamp(11.5px, 0.83cqw, 13.5px);
+  }
+  .tools i {
+    font-size: clamp(10px, 0.7cqw, 11.5px);
+  }
+  .art {
+    position: absolute;
+    top: calc(100% + 15px);
+    right: 6px;
+    left: 6px;
+    z-index: 1;
+    display: grid;
+    gap: 3px;
+    padding: 10px 12px 11px;
+    border: 1px solid #1b201e24;
+    border-radius: 7px;
+    background: var(--card);
+    box-shadow: 0 18px 34px -18px #1c1208e0;
+    rotate: -1deg;
+    transition:
+      transform 0.75s cubic-bezier(0.2, 1.2, 0.3, 1),
+      opacity 0.35s ease;
+  }
+  .agent:nth-child(even) .art {
+    rotate: 1deg;
+  }
+  /* A pin. */
+  .art::before {
+    content: "";
+    position: absolute;
+    top: -5px;
+    left: calc(50% - 4.5px);
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--hot);
+    box-shadow: 0 2px 3px #00000059;
+  }
+  .art[data-state="idle"] {
+    opacity: 0;
+  }
+  .art small {
+    font-size: clamp(9.5px, 0.66cqw, 10.5px);
+  }
+  .art strong {
+    font-size: clamp(13px, 0.92cqw, 15px);
+  }
+  /* An email's subject is shown as an inbox shows it: two lines at most. */
+  .art .subject {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .art span {
+    font-size: clamp(11px, 0.76cqw, 12.5px);
+  }
+  .art .question {
+    font-size: clamp(14px, 1cqw, 16.5px);
+  }
+}
+/* On a short wide stage a note keeps to its first lines, clear of the desks. */
+@media (max-height: 800px) {
+  .artMore {
+    display: none;
   }
 }
 
@@ -1267,6 +1362,7 @@
 @media (prefers-reduced-motion: reduce) {
   .hub,
   .agent,
+  .agentTop::before,
   .agentLine,
   .agentDid,
   .art,

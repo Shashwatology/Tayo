@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   agents,
   leadAgent,
@@ -29,10 +29,80 @@ const leftBy = (profile: SheetProfile): Record<Agent["id"], [string, string]> =>
 });
 
 /**
+ * What an agent pins under its card once it has had its turn. The résumé
+ * agent pins nothing: its work is the page itself. `data-art` is the agent's
+ * place in the five, which is how the engine knows when to show the note.
+ */
+function Pinned({
+  id,
+  index,
+  profile,
+}: {
+  id: Agent["id"];
+  index: number;
+  profile: SheetProfile;
+}) {
+  const note = (children: ReactNode) => (
+    <div
+      className={cx(s.art, fx.note)}
+      data-j="art"
+      data-art={index}
+      data-state="on"
+      aria-hidden="true"
+    >
+      {children}
+    </div>
+  );
+  if (id === "research")
+    return note(
+      <>
+        <small>01 · Sample role</small>
+        <strong className={fx.key}>{profile.role}</strong>
+        <span className={cx(fx.sub, s.artMore)}>
+          Every match links to the posting.
+        </span>
+      </>,
+    );
+  if (id === "outreach")
+    return note(
+      <>
+        <small>03 · Email draft</small>
+        <strong className={cx(fx.key, s.subject)}>{profile.subject}</strong>
+        <span className={cx(s.waiting, fx.sub, fx.wait)}>
+          Waiting for your yes
+        </span>
+      </>,
+    );
+  if (id === "scheduler")
+    return note(
+      <>
+        <small>04 · Interview</small>
+        <strong className={fx.key}>Tue · 10:30</strong>
+        <span className={fx.sub}>On your calendar once you confirm.</span>
+      </>,
+    );
+  if (id === "prep")
+    return note(
+      <>
+        <small>05 · Practise</small>
+        {profile.questions.map((question, at) => (
+          <span
+            className={cx(s.question, fx.sub, fx.q, at > 0 && s.artMore)}
+            key={question}
+          >
+            {question}
+          </span>
+        ))}
+      </>,
+    );
+  return null;
+}
+
+/**
  * The five-agent flowchart. In the pinned story (`live`) the scroll engine
- * lights each card in turn, the résumé sits in the slot beneath, and each
- * agent's work appears beside it. The reading-order version shows the same
- * chart with every card done.
+ * lights each card in turn, the résumé sits in its slot, and on a wide stage
+ * each agent's work is pinned under its card. The reading-order version shows
+ * the same chart with every card done.
  *
  * What moves while the story runs (pulses on the connectors, a card's own
  * progress, the notes being pinned up) is styled in flowfx.module.css and
@@ -233,6 +303,9 @@ export function AgentFlow({
                 </svg>
               </>
             )}
+            {live && profile && (
+              <Pinned id={agent.id} index={index} profile={profile} />
+            )}
           </li>
         ))}
       </ol>
@@ -242,53 +315,6 @@ export function AgentFlow({
           <i className={fx.halo} />
           {/* The scroll engine parks the résumé here. */}
           <div className={s.slot} data-j="slot" />
-          <div
-            className={cx(s.art, s.artRole, fx.note, fx.noteLeft)}
-            data-j="art"
-            data-art="0"
-            data-state="on"
-          >
-            <small>01 · Role found</small>
-            <strong className={fx.key}>{profile.role}</strong>
-            <span className={fx.sub}>
-              Sample role. Every match links to the posting.
-            </span>
-          </div>
-          <div
-            className={cx(s.art, s.artMail, fx.note, fx.noteLeft)}
-            data-j="art"
-            data-art="2"
-            data-state="on"
-          >
-            <small>03 · Email draft</small>
-            <strong className={fx.key}>{profile.subject}</strong>
-            <span className={cx(s.waiting, fx.sub, fx.wait)}>
-              Waiting for your yes
-            </span>
-          </div>
-          <div
-            className={cx(s.art, s.artDate, fx.note, fx.noteRight)}
-            data-j="art"
-            data-art="3"
-            data-state="on"
-          >
-            <small>04 · Interview</small>
-            <strong className={fx.key}>Tue · 10:30</strong>
-            <span className={fx.sub}>On your calendar once you confirm.</span>
-          </div>
-          <div
-            className={cx(s.art, s.artPrep, fx.note, fx.noteRight)}
-            data-j="art"
-            data-art="4"
-            data-state="on"
-          >
-            <small>05 · Practise</small>
-            {profile.questions.map((question) => (
-              <span className={cx(s.question, fx.sub, fx.q)} key={question}>
-                {question}
-              </span>
-            ))}
-          </div>
         </div>
       )}
     </div>
