@@ -139,10 +139,15 @@ test("a clearance, a sales territory and a managed service are not taken for ski
   for (const title of ["Account Executive, Rest of World", "Managed Services Lead", "Cleared Analyst, TS/SCI"])
     assert.equal(scoreOpening(other, opening(title)).score, 0, title);
   assert.deepEqual(scoreOpening(other, opening("API Platform Lead")), { score: 1, why: "Title names APIs" });
+  // GraphQL is a skill of its own: a title that names it names APIs only for a résumé that lists GraphQL.
   assert.deepEqual(scoreOpening(other, opening("GraphQL and TypeScript Lead")), {
     score: 1,
-    why: "Title names TypeScript, APIs",
+    why: "Title names TypeScript",
   });
+  assert.deepEqual(
+    scoreOpening(ask({ target: "Teacher", skills: ["TypeScript", "GraphQL"] }), opening("GraphQL and TypeScript Lead")),
+    { score: 1, why: "Title names TypeScript, GraphQL" },
+  );
   assert.deepEqual(scoreOpening(other, opening("Head of Engineering Leadership")), {
     score: 1,
     why: "Title names Leadership",

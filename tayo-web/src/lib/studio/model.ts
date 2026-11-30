@@ -1,3 +1,6 @@
+import { rankedEvidence, unknownIn } from "./matching.ts";
+import { prepPlan } from "./tracks.ts";
+
 export const stages = [
   "Saved",
   "Applied",
@@ -274,239 +277,35 @@ export function validWorkspace(v: unknown): v is Workspace {
   );
 }
 
-const skills: Record<string, string[]> = {
-  JavaScript: ["javascript", "js"],
-  TypeScript: ["typescript", "ts"],
-  React: ["react", "reactjs"],
-  "Next.js": ["next.js", "nextjs"],
-  Python: ["python", "pandas"],
-  SQL: ["sql", "postgresql", "mysql", "postgres"],
-  Java: ["java"],
-  "C++": ["c++"],
-  "C#": ["c#"],
-  Go: ["golang", "go programming"],
-  Rust: ["rust"],
-  "Node.js": ["node.js", "nodejs"],
-  HTML: ["html", "html5"],
-  CSS: ["css", "css3", "tailwind"],
-  Git: ["git", "github"],
-  Testing: ["testing", "playwright", "pytest", "jest", "quality assurance"],
-  APIs: ["api", "apis", "rest", "graphql"],
-  Algorithms: ["algorithms", "data structures", "dsa"],
-  AWS: ["aws", "amazon web services"],
-  Azure: ["azure"],
-  GCP: ["gcp", "google cloud"],
-  Docker: ["docker", "containers"],
-  Kubernetes: ["kubernetes", "k8s"],
-  Linux: ["linux"],
-  Security: ["security", "iam", "oauth"],
-  Analytics: ["analytics", "a/b testing", "dashboards"],
-  Excel: ["excel", "spreadsheets"],
-  Tableau: ["tableau"],
-  "Power BI": ["power bi"],
-  Statistics: ["statistics", "statistical", "regression"],
-  ML: ["machine learning", "scikit-learn", "pytorch"],
-  Figma: ["figma"],
-  Research: ["research", "usability testing"],
-  Design: ["design", "wireframes", "prototype"],
-  Strategy: ["strategy", "strategic"],
-  Roadmaps: ["roadmap", "roadmaps"],
-  Communication: ["communication", "presentation", "stakeholders"],
-  Leadership: ["leadership", "managed", "mentored"],
-  Consulting: ["consulting", "advisory"],
-  Finance: ["finance", "accounting", "audit", "valuation"],
-  Sales: ["sales", "prospecting", "crm"],
-  Marketing: ["marketing", "campaigns", "seo"],
-  Operations: ["operations", "logistics", "procurement"],
-  Writing: ["writing", "documentation", "editorial"],
-  Education: ["teaching", "curriculum", "instruction"],
-  "Project management": ["project management", "scrum", "agile"],
-};
-function escapePattern(text: string) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-const patterns = Object.entries(skills).map(([name, aliases]) => ({
-  name,
-  pattern: new RegExp(
-    "(?:^|[^a-z0-9])(?:" +
-      aliases.map(escapePattern).join("|") +
-      ")(?=$|[^a-z0-9])",
-    "i",
-  ),
-}));
-export function findSkills(text: string) {
-  return patterns.filter((s) => s.pattern.test(text)).map((s) => s.name);
-}
-export const skillNames: readonly string[] = Object.keys(skills);
-/** Which of the given skills `text` mentions. Only those names are looked for. */
-export function namedSkills(text: string, names: readonly string[]) {
-  const wanted = new Set(names);
-  return patterns
-    .filter((s) => wanted.has(s.name) && s.pattern.test(text))
-    .map((s) => s.name);
-}
-export function sourceLines(source: string) {
-  return [
-    ...new Set(
-      source
-        .split(/\n|(?<=[.!?])\s+(?=[A-Z])/)
-        .map((l) => l.trim())
-        .filter((l) => l.length > 10),
-    ),
-  ];
-}
-export function evidence(source: string) {
-  const lines = sourceLines(source);
-  return patterns.flatMap(({ name, pattern }) => {
-    const excerpt = lines.find((line) => pattern.test(line));
-    return excerpt ? [{ name, excerpt }] : [];
-  });
-}
-export function match(source: string, posting: string) {
-  const required = findSkills(posting);
-  const known = new Set(findSkills(source));
-  const found = required.filter((s) => known.has(s));
-  return {
-    found,
-    gaps: required.filter((s) => !known.has(s)),
-    total: required.length,
-    coverage: required.length
-      ? Math.round((found.length * 100) / required.length)
-      : null,
-  };
-}
-export function rankedEvidence(source: string, posting: string) {
-  const required = new Set(findSkills(posting));
-  return sourceLines(source)
-    .map((line) => ({
-      line,
-      hits: findSkills(line).filter((s) => required.has(s)).length,
-    }))
-    .filter((item) => item.hits > 0)
-    .sort((a, b) => b.hits - a.hits)
-    .slice(0, 5)
-    .map((item) => item.line);
-}
-
-const tracks = [
-  {
-    name: "Software engineering",
-    terms:
-      /engineer|developer|software|backend|frontend|full.stack|programmer|web development/i,
-    round: "Technical design and DSA",
-    prompts: [
-      "Walk through the data flow of a project you built. Where does it fail under load?",
-      "Given a stream of events, return the first duplicate. Explain your data structure, complexity and tests.",
-      "Compare a breadth-first and depth-first traversal. Which would you use for a shortest unweighted path?",
-    ],
-    exercise:
-      "Implement a hash-map or graph problem. Include an empty case, duplicates, time and space complexity.",
-    resource: "https://leetcode.com/explore/",
-  },
-  {
-    name: "Data and analytics",
-    terms: /data|analys|scientist|business intelligence|machine learning/i,
-    round: "SQL and analytical reasoning",
-    prompts: [
-      "Two dashboards disagree on active users. How would you reconcile them?",
-      "Write a window-function query for each customer’s most recent transaction.",
-      "Design an experiment with a primary metric, a guardrail and a stopping rule.",
-    ],
-    exercise:
-      "Create a query for retention by cohort. Test missing events and duplicate rows.",
-    resource: "https://www.postgresql.org/docs/current/tutorial.html",
-  },
-  {
-    name: "Product and design",
-    terms: /product|design|ux|ui |figma/i,
-    round: "Portfolio and product reasoning",
-    prompts: [
-      "Take one portfolio decision from discovery to release. Which alternatives did you rule out?",
-      "How would you test whether first-time users understand an onboarding step?",
-      "How would you prioritise two improvements with conflicting stakeholder requests?",
-    ],
-    exercise:
-      "Annotate a real artifact with the user need, trade-off, evidence and follow-up test.",
-    resource: "https://design-system.service.gov.uk/",
-  },
-  {
-    name: "Consulting and finance",
-    terms: /consult|advisory|audit|finance|account|risk|tax/i,
-    round: "Case and commercial judgement",
-    prompts: [
-      "A client’s revenue grew while margins fell. How would you structure the investigation?",
-      "Which controls would you test before relying on a financial report?",
-      "Summarise your recommendation to a client and name the largest uncertainty.",
-    ],
-    exercise:
-      "Build a two-scenario case model. State assumptions and show sensitivity to one input.",
-    resource:
-      "https://www.accaglobal.com/gb/en/student/exam-support-resources.html",
-  },
-  {
-    name: "Growth and sales",
-    terms: /sales|market|growth|account executive/i,
-    round: "Customer and funnel review",
-    prompts: [
-      "How would you qualify an opportunity before a first conversation?",
-      "A campaign loses conversions after signup. Which hypothesis would you test first?",
-      "Describe an outreach experiment and the outcome you observed.",
-    ],
-    exercise:
-      "Map one customer journey and design an experiment with an explicit decision rule.",
-    resource: "https://academy.hubspot.com/",
-  },
-  {
-    name: "Operations and delivery",
-    terms: /operations|project|program|delivery|logistics|procurement/i,
-    round: "Operating scenario",
-    prompts: [
-      "A delivery milestone slips by two weeks. What do you investigate first?",
-      "How would you agree a service-level target with two teams?",
-      "Which leading indicators would show a process change is working?",
-    ],
-    exercise: "Map dependencies and owners on a project you have delivered.",
-    resource: "https://www.pmi.org/learning/library",
-  },
-] as const;
-const generalTrack = {
-  name: "Role-specific practice",
-  round: "Role and experience review",
-  prompts: [
-    "Which part of your experience is closest to this role?",
-    "Describe a decision you owned, the evidence you used and what changed.",
-    "What would you want to learn in your first month?",
-  ],
-  exercise:
-    "Choose a responsibility in the posting and develop a worked example using your own experience.",
-  resource:
-    "https://www.careeronestop.org/JobSearch/Interview/interview-and-negotiate.aspx",
-};
-export function trackFor(role: string) {
-  return tracks.find((track) => track.terms.test(role)) ?? generalTrack;
-}
-export const trackNames: readonly string[] = tracks.map((track) => track.name);
-/** The title words that mark one of the listed fields, looked up by the field's name. */
-export function trackTerms(name: string): RegExp | undefined {
-  return tracks.find((track) => track.name === name)?.terms;
-}
-export function directions(source: string) {
-  const lines = sourceLines(source);
-  return tracks
-    .map((track) => ({
-      track,
-      lines: lines.filter((l) => track.terms.test(l)),
-    }))
-    .filter((x) => x.lines.length)
-    .sort((a, b) => b.lines.length - a.lines.length)
-    .slice(0, 3);
-}
+// The matching engine lives in its own files. They are re-exported here so every screen has one place to import from.
+export { findSkills, namedSkills, skillNames } from "./skills.ts";
+export {
+  evidence,
+  fitNotes,
+  match,
+  rankedEvidence,
+  resumeDraft,
+  sourceLines,
+  unknownIn,
+  unknownTerms,
+} from "./matching.ts";
+export {
+  directions,
+  prepPlan,
+  trackFor,
+  trackNames,
+  trackTerms,
+} from "./tracks.ts";
 export function letter(
   work: Workspace,
   job: Job,
   kind: "cover" | "referral" | "follow-up",
 ) {
-  const quotes = rankedEvidence(work.source, job.role + " " + job.description);
+  const quotes = rankedEvidence(
+    work.source,
+    job.role + " " + job.description,
+    job.company,
+  );
   const context = quotes[0]
     ? "\n\nA relevant example from my résumé:\n" + quotes[0]
     : "";
@@ -635,16 +434,17 @@ export function guideNotes(work: Workspace, research?: Research) {
     .join("\n");
 }
 export function prepGuide(work: Workspace, job: Job, research?: Research) {
-  const track = trackFor(job.role);
+  const plan = prepPlan(work.source, job);
   const employer = employerBrief(job.company);
-  const { gaps } = match(work.source, job.description + " " + job.role);
-  const quotes = rankedEvidence(work.source, job.role + " " + job.description);
+  const posting = job.role + " " + job.description;
+  const quotes = rankedEvidence(work.source, posting, job.company);
+  const unknown = unknownIn(job);
   return [
     `Interview guide · ${job.role}`,
     job.company + (job.location ? " · " + job.location : ""),
     job.url,
     "\nRound to practise",
-    track.round,
+    plan.round,
     "\nResearch before the interview",
     ...(employer
       ? [
@@ -656,10 +456,10 @@ export function prepGuide(work: Workspace, job: Job, research?: Research) {
     "Read the employer’s latest announcement and the job description. Write one question about team priorities and one about how success is measured.",
     ...researchLines(research),
     "\nPractice questions",
-    ...track.prompts.map((q, i) => i + 1 + ". " + q),
+    ...plan.prompts.map((q, i) => i + 1 + ". " + q),
     "\nWorked exercise",
-    track.exercise,
-    track.resource,
+    plan.exercise,
+    plan.resource,
     "\nEvidence from your résumé",
     ...(quotes.length
       ? quotes
@@ -670,13 +470,20 @@ export function prepGuide(work: Workspace, job: Job, research?: Research) {
       ? []
       : ["Draft a story with a specific situation, task, action and result."]),
     "\nStudy priorities",
-    ...(gaps.length
-      ? gaps.map((s) => "Practise " + s + " and create a small worked example.")
+    ...(plan.gaps.length
+      ? plan.gaps.map(
+          (s) => "Practise " + s + " and create a small worked example.",
+        )
       : ["Review the role, prepare one example and rehearse it aloud."]),
+    ...(unknown.length
+      ? [
+          "Tayo does not know these terms from the posting, so read up on them yourself: " +
+            unknown.join(", ") +
+            ".",
+        ]
+      : []),
     "\n30 / 60 / 90 days",
-    "30: Map the team, users, constraints and baseline metrics.",
-    "60: Ship a scoped improvement and collect feedback.",
-    "90: Measure impact and propose the next priority.",
+    ...plan.plan,
     "\nConfirm the actual interview format with the recruiter. These questions are for rehearsal.",
   ]
     .filter(Boolean)
