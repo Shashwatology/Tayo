@@ -340,6 +340,9 @@ export function createStory(root: HTMLElement): () => void {
   const progress = pick("progress");
   const ping = pick("ping");
   const chapters = Array.from(root.querySelectorAll<HTMLElement>("[data-ch]"));
+  /** The line said over the wall while the page is on its way to her. */
+  const aloft = chapters.find((chapter) => chapter.dataset.ch === "aloft") ?? null;
+  const aloftRange = CHAPTERS.find((entry) => entry[0] === "aloft");
   const statusLines = (
     statuses.find((node) => node.dataset.lines)?.dataset.lines ?? ""
   ).split("|");
@@ -385,6 +388,10 @@ export function createStory(root: HTMLElement): () => void {
   let hubAt: Point = desk;
   let dockBox: Box = desk;
   let selectAt: Point = desk;
+  /** Where the line said over the wall stands on the stage. It does not move with the row. */
+  let aloftBox: Box | null = null;
+  /** The part of her office's picture that can be seen: what its frame does not cut off. */
+  let officeSeen: Box = desk;
   /** Where the page is held up to be read and folded, and how wide it is there. */
   let present: Point & { w: number } = { x: 0, y: 0, w: 200 };
   /** The sheet is laid out at its largest size and scaled down from there. */
@@ -434,6 +441,18 @@ export function createStory(root: HTMLElement): () => void {
     hubAt = middle(boxOf(hub));
     dockBox = boxOf(dock);
     selectAt = select ? middle(boxOf(select)) : middle(dockBox);
+    aloftBox = aloft ? boxOf(aloft) : null;
+    // The picture is wider than its frame on a stage that is not as wide as
+    // the picture, and the frame hides what hangs over.
+    const frameBox = officeShot.parentElement ? boxOf(officeShot.parentElement) : office;
+    const seenLeft = Math.max(frameBox.x, office.x);
+    const seenTop = Math.max(frameBox.y, office.y);
+    officeSeen = {
+      x: seenLeft,
+      y: seenTop,
+      w: Math.min(frameBox.x + frameBox.w, office.x + office.w) - seenLeft,
+      h: Math.min(frameBox.y + frameBox.h, office.y + office.h) - seenTop,
+    };
     row.style.transform = before;
     if (screen) {
       screen.style.transform = "";
@@ -1086,6 +1105,29 @@ export function createStory(root: HTMLElement): () => void {
         (range && p >= range[1] && p < range[2]) || (wide && name === "agents")
           ? ""
           : null,
+      );
+    }
+    // The line said over the wall stays where it is while her office slides
+    // in under it. Tell it where that picture begins, so the words standing
+    // on the dark wall can be drawn in paper. Where the picture is not behind
+    // the whole height of the line, as on a tall screen, the line is left as
+    // it is.
+    if (
+      aloft &&
+      aloftBox &&
+      aloftBox.w > 0 &&
+      aloftRange &&
+      p > aloftRange[1] - 0.03 &&
+      p < aloftRange[2] + 0.06
+    ) {
+      const corner = toStage(officeSeen);
+      const behind =
+        corner.y <= aloftBox.y &&
+        corner.y + officeSeen.h * cam.k >= aloftBox.y + aloftBox.h;
+      put(
+        aloft,
+        "--wall",
+        behind ? (corner.x - aloftBox.x).toFixed(1) + "px" : "99999px",
       );
     }
 

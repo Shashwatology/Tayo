@@ -391,6 +391,29 @@
   color: var(--ink);
   font-size: clamp(44px, 7vw, 124px);
 }
+/*
+ * Her office slides in under these words before they leave, and its wall is
+ * dark. From --wall on (the left edge of her office's picture, measured from
+ * the left of the words and set by the engine) they are drawn in paper, so
+ * the line can be read all the way. The colour is a background cut to the
+ * letters; it is laid an em wider than the line on every side for the parts
+ * of letters that reach past the line's box.
+ */
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .aloft span {
+    color: transparent;
+    background-image: linear-gradient(
+      90deg,
+      var(--ink) calc(var(--wall, 99999px) + 1em),
+      var(--paper) calc(var(--wall, 99999px) + 1em)
+    );
+    background-repeat: no-repeat;
+    background-position: -1em -1em;
+    background-size: calc(100% + 2em) calc(100% + 2em);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+}
 
 /*
  * The Tayo system is a sorting room with five desks, one for each agent.
