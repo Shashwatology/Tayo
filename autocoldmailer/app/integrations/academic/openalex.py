@@ -53,7 +53,12 @@ class OpenAlexProvider(BaseAcademicProvider):
 
     @property
     def mailto(self) -> str | None:
-        return self._mailto or os.getenv("OPENALEX_MAILTO", "shashwatology.s@gmail.com")
+        """
+        Contact address OpenAlex asks for ("polite pool"). It is read from
+        OPENALEX_MAILTO and left out when that is not set: no address is built in.
+        """
+        configured: str = self._mailto or os.getenv("OPENALEX_MAILTO") or ""
+        return configured.strip() or None
 
     @property
     def is_configured(self) -> bool:
@@ -70,8 +75,12 @@ class OpenAlexProvider(BaseAcademicProvider):
         return ["search_works", "search_authors", "search_institutions", "citation_analysis", "topics"]
 
     def _get_headers(self) -> dict[str, str]:
+        user_agent = "TAYO-Academic-Intelligence/1.0"
+        contact = self.mailto
+        if contact:
+            user_agent = f"{user_agent} (mailto:{contact})"
         headers = {
-            "User-Agent": f"TAYO-Academic-Intelligence/1.0 (mailto:{self.mailto})",
+            "User-Agent": user_agent,
         }
         if self.api_key:
             headers["api_key"] = self.api_key.strip()

@@ -4,6 +4,9 @@ Master Engineering Directive V15.0
 
 Lightweight, grounded feedback collection for the 10-user beta cohort.
 Enforces category validation and audit logging without leaking PII.
+
+Every route needs a valid session token. Feedback is recorded for the caller,
+and a user can list only their own feedback; an operator account sees all of it.
 """
 
 import json
@@ -12,19 +15,21 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ..analytics.local_tracker import local_tracker
 from ..database import get_db
-from ..models import AuditLog
-from ..security import decode_access_token
+from ..models import AuditLog, User
+from .v1_auth import get_current_user
 
 logger = logging.getLogger("tayo.routers.feedback")
-security_bearer = HTTPBearer(auto_error=False)
 
-router = APIRouter(prefix="/api/v1/feedback", tags=["Beta Feedback"])
+router = APIRouter(
+    prefix="/api/v1/feedback",
+    tags=["Beta Feedback"],
+    dependencies=[Depends(get_current_user)],
+)
 
 FEEDBACK_CATEGORIES = {
     "confusing",
@@ -60,22 +65,18 @@ class FeedbackItemResponse(BaseModel):
 @router.post("", status_code=status.HTTP_201_CREATED)
 def submit_beta_feedback(
     payload: SubmitFeedbackRequest,
-    auth_header: Annotated[HTTPAuthorizationCredentials | None, Depends(security_bearer)] = None,
+    current_user: Annotated[User, Depends(get_current_user)],
     db: Session = Depends(get_db),
 ):
-    """Submits student qualitative feedback during the beta test."""
+    """Submits the caller's qualitative feedback during the beta test."""
     cat = payload.category.lower().strip()
     if cat not in FEEDBACK_CATEGORIES:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=422,
             detail=f"Invalid feedback category '{payload.category}'. Allowed: {sorted(list(FEEDBACK_CATEGORIES))}",
         )
 
-    user_id = None
-    if auth_header and auth_header.credentials:
-        token_data = decode_access_token(auth_header.credentials)
-        if token_data:
-            user_id = token_data.get("sub")
+    user_id = str(current_user.id)
 
     feedback_payload = {
         "category": cat,
@@ -118,13 +119,19 @@ def submit_beta_feedback(
 
 @router.get("", response_model=list[FeedbackItemResponse])
 def list_beta_feedback(
+    current_user: Annotated[User, Depends(get_current_user)],
     limit: int = Query(50, ge=1, le=200),
     category: str | None = None,
     db: Session = Depends(get_db),
 ):
-    """Lists recorded student feedback items for beta cohort review."""
-    query = db.query(AuditLog).filter(AuditLog.entity_type == "BETA_FEEDBACK").order_by(AuditLog.created_at.desc())
-    records = query.limit(limit).all()
+    """
+    Lists recorded feedback items. A user sees their own; an operator account
+    (role ADMIN) sees every item, for beta cohort review.
+    """
+    query = db.query(AuditLog).filter(AuditLog.entity_type == "BETA_FEEDBACK")
+    if (current_user.role or "").upper() != "ADMIN":
+        query = query.filter(AuditLog.user_id == current_user.id)
+    records = query.order_by(AuditLog.created_at.desc()).limit(limit).all()
 
     items = []
     for r in records:

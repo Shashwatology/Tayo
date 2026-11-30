@@ -92,6 +92,10 @@ logs/
 autocoldmailer/logs/
 
 # --- Private Files, Exports & User Resumes ---
+# A real person's profile and resume stay on the machine and are never committed.
+# The tracked autocoldmailer/data/profile.json is a made-up example of the format.
+data/private/
+autocoldmailer/data/private/
 resumes/
 autocoldmailer/resumes/
 exports/

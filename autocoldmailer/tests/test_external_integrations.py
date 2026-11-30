@@ -191,6 +191,33 @@ async def test_openalex_works_and_authors():
         assert works[0].cited_by_count == 42
 
 
+@pytest.mark.asyncio
+async def test_openalex_sends_a_contact_address_only_when_one_is_configured(monkeypatch):
+    """No address is built into the code: the User-Agent names one only if OPENALEX_MAILTO is set."""
+    mock_resp = MagicMock(status_code=200, json=lambda: {"results": []})
+
+    # Not configured: no address, and nothing that looks like one
+    monkeypatch.delenv("OPENALEX_MAILTO", raising=False)
+    provider = OpenAlexProvider()
+    assert provider.mailto is None
+    with patch("httpx.AsyncClient.get", new_callable=AsyncMock, return_value=mock_resp) as sent:
+        await provider.search_works("Genomics", per_page=1)
+    user_agent = sent.await_args.kwargs["headers"]["User-Agent"]
+    assert user_agent == "TAYO-Academic-Intelligence/1.0"
+    assert "@" not in user_agent and "mailto" not in user_agent
+
+    monkeypatch.setenv("OPENALEX_MAILTO", "   ")
+    assert OpenAlexProvider().mailto is None
+
+    # Configured: the project mailbox from the environment is used
+    monkeypatch.setenv("OPENALEX_MAILTO", "research-contact@example.test")
+    with patch("httpx.AsyncClient.get", new_callable=AsyncMock, return_value=mock_resp) as sent:
+        await OpenAlexProvider().search_works("Genomics", per_page=1)
+    assert sent.await_args.kwargs["headers"]["User-Agent"] == (
+        "TAYO-Academic-Intelligence/1.0 (mailto:research-contact@example.test)"
+    )
+
+
 # ==============================================================================
 # 5. USAJOBS TESTS
 # ==============================================================================

@@ -68,6 +68,11 @@ class GapAnalysisAgent(BaseAgent):
         if not match:
             raise AgentExecutionError(f"Match with ID '{match_id}' not found.")
 
+        # When the run is made for a named user, the match must be theirs.
+        acting_user_id = getattr(context, "user_id", None) if context else None
+        if acting_user_id and match.user_id != acting_user_id:
+            raise AgentExecutionError(f"Match with ID '{match_id}' not found.")
+
         profile = db.query(Profile).filter(Profile.user_id == match.user_id).first()
         user_skills = (
             [s.name for s in profile.skills] +

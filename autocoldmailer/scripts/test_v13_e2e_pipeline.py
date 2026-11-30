@@ -32,6 +32,8 @@ Transactional Email via Resend (Authorized system notification only)
 
 import asyncio
 import logging
+import os
+import secrets
 import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -91,19 +93,22 @@ async def run_v13_e2e_pipeline():
             db.add(org)
             db.flush()
 
-        # Check for authentic user Shashwat in DB
-        user = db.query(User).filter_by(id="user_shashwat_upadhyay").first()
+        # Run for an existing account when its address is given in TAYO_PROFILE_EMAIL,
+        # otherwise for a made-up fixture account. No account is named in this file.
+        own_email = os.getenv("TAYO_PROFILE_EMAIL", "").strip()
+        user = db.query(User).filter_by(email=own_email).first() if own_email else None
         profile = None
         if user:
             profile = db.query(Profile).filter_by(user_id=user.id).first()
-            print(f"  Loaded Authentic User: {user.full_name} ({user.email}) [ID: {user.id}]")
+            print(f"  Loaded existing account [ID: {user.id}]")
         else:
-            user = db.query(User).filter_by(email="v13_alice@stanford.edu").first()
+            user = db.query(User).filter_by(email="v13.fixture@example.test").first()
             if not user:
                 user = User(
-                    email="v13_alice@stanford.edu",
+                    email="v13.fixture@example.test",
                     full_name="Alice Chen (Robotics Fellow)",
-                    hashed_password=hash_password("AliceSecure2026!"),
+                    # A random password nobody knows: this fixture account is never signed in to.
+                    hashed_password=hash_password(secrets.token_urlsafe(32)),
                     role="RESEARCHER",
                     is_active=True,
                     is_verified=True,

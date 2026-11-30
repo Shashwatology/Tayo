@@ -60,7 +60,7 @@ During audit against `docs/TAYO_MASTER.md` and related docs:
 ## 4. Current Database State (Physical Counts)
 
 The local SQLite database (`autocoldmailer/data/autocoldmailer.db`) contains:
-- `users`: 14 rows (authentic user `user_shashwat_upadhyay` + test accounts)
+- `users`: 14 rows (the developer's own account + test accounts)
 - `organizations`: 14 rows
 - `profiles`: 13 rows
 - `profile_documents`: 24 rows

@@ -19,8 +19,16 @@ data/*.db
 data/*.sqlite
 data/*.sqlite3
 data/*.db3
+data/*.jsonl
+data/backups/
 postgres_data/
 n8n_data/
+
+# Personal files never go into an image (they are mounted at run time if needed)
+data/private/
+resumes/
+exports/
+*.xlsx
 
 # Environment files with secrets (these are passed via compose or env vars)
 .env

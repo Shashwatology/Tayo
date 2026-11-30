@@ -23,6 +23,7 @@ from app.agents.profile.schemas import (
 from app.agents.profile.specialists import IngestionInput, PortfolioIngestionAgent, ProfileQualityAgent, QualityInput
 from app.main import app
 from app.models import Profile, ProfileDocument, ProfileEvidence, Project, Skill, User
+from tests.conftest import auth_headers, create_test_user
 
 
 @pytest.fixture
@@ -183,7 +184,18 @@ async def test_profile_quality_agent():
 @pytest.mark.asyncio
 async def test_profile_manager_end_to_end_flow(db_session: Session, sample_resume_text: str):
     """Test full ProfileManager lifecycle: ingest -> parse -> ground -> score -> persist."""
-    user_id = "usr_test_alex_001"
+    # A document can only be ingested for a registered account: nothing creates one on the fly.
+    with pytest.raises(ValueError):
+        await profile_manager.ingest_document(
+            file_bytes=sample_resume_text.encode("utf-8"),
+            filename="alex_chen_resume.txt",
+            user_id="usr_never_registered",
+            organization_id=None,
+            db=db_session,
+        )
+    assert db_session.query(User).count() == 0
+
+    user_id = create_test_user(db_session, with_workspace=False).id
     result = await profile_manager.ingest_document(
         file_bytes=sample_resume_text.encode("utf-8"),
         filename="alex_chen_resume.txt",
@@ -217,13 +229,22 @@ async def test_profile_manager_end_to_end_flow(db_session: Session, sample_resum
 
 
 def test_profile_api_endpoints(db_session: Session, sample_resume_text: str):
-    """Test FastAPI v1 Profile endpoints: upload, retrieve, and quality."""
-    client = TestClient(app)
-    user_id = "usr_api_candidate_99"
+    """Test FastAPI v1 Profile endpoints: upload, retrieve, and quality (the caller's own profile only)."""
+    files = {"file": ("alex_resume.txt", sample_resume_text.encode("utf-8"), "text/plain")}
+
+    # 0. No session token: nothing is stored and nobody's profile is shown
+    anonymous = TestClient(app)
+    assert anonymous.post("/api/v1/profile/documents/upload?user_id=usr_api_candidate_99", files=files).status_code == 401
+    assert anonymous.get("/api/v1/profile?user_id=usr_api_candidate_99").status_code == 401
+    assert anonymous.get("/api/v1/profile/quality?user_id=usr_api_candidate_99").status_code == 401
+    assert db_session.query(User).count() == 0
+
+    user = create_test_user(db_session)
+    user_id = user.id
+    client = TestClient(app, headers=auth_headers(user))
 
     # 1. Upload valid resume
-    files = {"file": ("alex_resume.txt", sample_resume_text.encode("utf-8"), "text/plain")}
-    resp = client.post(f"/api/v1/profile/documents/upload?user_id={user_id}", files=files)
+    resp = client.post("/api/v1/profile/documents/upload", files=files)
     assert resp.status_code == 201
     data = resp.json()
     assert data["status"] == "success"
@@ -231,7 +252,7 @@ def test_profile_api_endpoints(db_session: Session, sample_resume_text: str):
     assert "quality_report" in data
 
     # 2. Retrieve canonical profile
-    get_resp = client.get(f"/api/v1/profile?user_id={user_id}")
+    get_resp = client.get("/api/v1/profile")
     assert get_resp.status_code == 200
     profile_data = get_resp.json()
     assert profile_data["user_id"] == user_id
@@ -239,7 +260,7 @@ def test_profile_api_endpoints(db_session: Session, sample_resume_text: str):
     assert len(profile_data["skills"]) >= 1
 
     # 3. Retrieve explainable quality assessment
-    quality_resp = client.get(f"/api/v1/profile/quality?user_id={user_id}")
+    quality_resp = client.get("/api/v1/profile/quality")
     assert quality_resp.status_code == 200
     q_data = quality_resp.json()
     assert "overall_quality" in q_data
@@ -248,6 +269,6 @@ def test_profile_api_endpoints(db_session: Session, sample_resume_text: str):
 
     # 4. Reject unsupported file extensions
     bad_files = {"file": ("malicious.exe", b"binarycontent", "application/octet-stream")}
-    bad_resp = client.post(f"/api/v1/profile/documents/upload?user_id={user_id}", files=bad_files)
+    bad_resp = client.post("/api/v1/profile/documents/upload", files=bad_files)
     assert bad_resp.status_code == 400
     assert "Unsupported file format" in bad_resp.json()["detail"]

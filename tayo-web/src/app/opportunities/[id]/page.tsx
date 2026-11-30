@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Navbar } from "@/components/navigation/Navbar";
 import { Button } from "@/components/ui/button";
+import { useResearchSession } from "@/lib/use-research-session";
 import {
   api,
   OpportunityDetailedResponse,
@@ -39,6 +40,7 @@ export default function OpportunityDetailPage() {
 
 function OpportunityDetail({ oppId }: { oppId: string }) {
   const router = useRouter();
+  const signedIn = useResearchSession();
   const [opp, setOpp] = useState<OpportunityDetailedResponse | null>(null);
   const [match, setMatch] = useState<MatchDetailResponse | null>(null);
   const [gaps, setGaps] = useState<GapItem[]>([]);
@@ -50,7 +52,7 @@ function OpportunityDetail({ oppId }: { oppId: string }) {
 
   useEffect(() => {
     const loadData = async () => {
-      if (!oppId) return;
+      if (!oppId || !signedIn) return;
       try {
         // 1. Fetch Opportunity Detail
         const oppData = await api.getOpportunity(oppId);
@@ -81,7 +83,7 @@ function OpportunityDetail({ oppId }: { oppId: string }) {
       }
     };
     void loadData();
-  }, [oppId]);
+  }, [oppId, signedIn]);
 
   const handleCalculateMatch = async () => {
     if (!oppId) return;

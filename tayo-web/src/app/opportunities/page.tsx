@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Navbar } from "@/components/navigation/Navbar";
 import { Button } from "@/components/ui/button";
+import { useResearchSession } from "@/lib/use-research-session";
 import {
   api,
   OpportunityListItem,
@@ -23,6 +24,7 @@ import {
 } from "lucide-react";
 
 export default function OpportunitiesPage() {
+  const signedIn = useResearchSession();
   const [opportunities, setOpportunities] = useState<OpportunityListItem[]>([]);
   const [matches, setMatches] = useState<Record<number, MatchSummaryItem>>({});
   const [total, setTotal] = useState(0);
@@ -40,6 +42,7 @@ export default function OpportunitiesPage() {
   }
 
   useEffect(() => {
+    if (!signedIn) return;
     let active = true;
     const fetchOpportunities = async () => {
       try {
@@ -79,7 +82,7 @@ export default function OpportunitiesPage() {
     };
     void fetchOpportunities();
     return () => { active = false; };
-  }, [request, page, selectedType, remoteOnly]);
+  }, [signedIn, request, page, selectedType, remoteOnly]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();

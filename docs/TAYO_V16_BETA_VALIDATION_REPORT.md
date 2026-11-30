@@ -30,7 +30,7 @@ In accordance with **Directive V16.0**, feature expansion was strictly halted. T
 BETA USER RECRUITMENT STATUS
 ============================================================
 REAL_BETA_USERS = 0
-INTERNAL_DEVELOPER_ACCOUNTS = 1 (user_shashwat_upadhyay)
+INTERNAL_DEVELOPER_ACCOUNTS = 1 (account id removed)
 SYNTHETIC_USERS_SUBSTITUTED = 0 (STRICT ZERO-FABRICATION RULE)
 TARGET_BETA_COHORT_SIZE = 10
 RECRUITMENT_PHASE = IN_PROGRESS (Cohort Onboarding Protocol Ready)
@@ -152,7 +152,7 @@ Detailed in `docs/TAYO_BETA_BUG_TRIAGE.md`:
 2. **BUG-V16-02 (P2): MyPy Return Value Incompatibility in Router Fallbacks**
    - *User Impact:* Potential type mismatch when querying demo user ID fallbacks.
    - *Root Cause:* `User.id` returned `Column[str] | str` in `v1_matches.py` and `v1_outreach.py`.
-   - *Resolution:* Explicitly cast fallback `return str(shashwat.id)`.
+   - *Resolution:* Explicitly cast the fallback user's id to `str`. (That fallback to a built-in user has since been removed: every route now takes the user from the session token.)
    - *Status:* **RESOLVED & VERIFIED (MyPy 100 files clean).**
 
 ---

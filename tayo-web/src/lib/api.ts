@@ -7,6 +7,8 @@
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ||
   (process.env.NODE_ENV === "development" ? "http://localhost:8000" : "");
 export const legacyApiAvailable = Boolean(API_BASE_URL);
+/** Sent on the window when the research service refuses a session that could not be renewed. */
+export const signedOutEvent = "tayo:research-signed-out";
 
 // ==========================================
 // AUTHENTICATION CONTRACTS
@@ -522,6 +524,17 @@ class TayoApiClient {
             signal: controller.signal,
           });
         }
+      }
+
+      // Still refused after trying to renew the session: the account is signed out. Say so to the app,
+      // so a guarded page sends the person to sign-in instead of showing a list of failed requests.
+      if (
+        res.status === 401 &&
+        !endpoint.includes("/auth/") &&
+        typeof window !== "undefined"
+      ) {
+        this.setTokens(null, null);
+        window.dispatchEvent(new Event(signedOutEvent));
       }
 
       if (!res.ok) {

@@ -65,9 +65,27 @@ class IntegrationHealthService:
         self._cached_results = status_map
         return status_map
 
-    async def get_system_status(self, force: bool = False) -> dict[str, Any]:
-        """Compile a full operational readiness report for all integrations."""
-        health_map = await self.check_all(force=force)
+    def snapshot(self) -> dict[str, str]:
+        """
+        Last known status of every provider, without calling any of them.
+        A probe of the search and scraping providers is a real, billed request,
+        so reading the status must not start one.
+        """
+        status_map: dict[str, str] = {}
+        for provider in integration_registry.list_all():
+            name = provider.provider_name
+            if not provider.is_configured:
+                status_map[name] = IntegrationHealthStatus.NOT_CONFIGURED.value
+            else:
+                status_map[name] = self._cached_results.get(name) or provider.get_status_info().health.value
+        return status_map
+
+    async def get_system_status(self, force: bool = False, probe: bool = True) -> dict[str, Any]:
+        """
+        Compile a full operational readiness report for all integrations.
+        With probe=False the report uses the last known statuses and calls no provider.
+        """
+        health_map = await self.check_all(force=force) if probe else self.snapshot()
         statuses: list[ProviderStatusInfo] = integration_registry.list_all_status()
 
         configured_count = sum(1 for s in statuses if s.configured)

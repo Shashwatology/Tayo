@@ -2,14 +2,26 @@
 
 **Document Version:** 1.0.0  
 **Base URL:** `http://localhost:8000`  
-**OpenAPI Interactive Docs:** `http://localhost:8000/docs`  
+**OpenAPI Interactive Docs:** `http://localhost:8000/docs` (development only; off on a hosted service unless `TAYO_ENABLE_API_DOCS=true`)  
+
+---
+
+## 0. Access
+
+- Every route needs `Authorization: Bearer <access token>`, except the health probes below and `POST /api/v1/auth/signup`, `/login`, `/refresh`, `/logout`. Without a valid token the answer is `401`.
+- The user is always the one named by the token. A `user_id` or `organization_id` in the query or the body is not read.
+- A row that belongs to another user (a match, an action plan step, an outreach draft, a private opportunity) answers `404`.
+- Operator routes need an account with the role `ADMIN`; other accounts get `403`.
+- Routes that start paid work answer `429` once the caller's limit is reached.
+
+The full rules and the route lists are in `SECURITY.md`, section 3, and `COST_CONTROL.md`, section 4.
 
 ---
 
 ## 1. System & Health Endpoints
 
 ### `GET /api/v1/health`
-Probes API runtime, PostgreSQL database reachability, and AI Gateway readiness.
+Public. Probes API runtime, PostgreSQL database reachability, and AI Gateway readiness. Reports states only: no error text and no spend figures.
 - **Response `200 OK`:**
 ```json
 {
@@ -18,7 +30,7 @@ Probes API runtime, PostgreSQL database reachability, and AI Gateway readiness.
   "version": "3.0.0",
   "services": {
     "api": { "status": "operational" },
-    "database": { "status": "connected", "error": null },
+    "database": { "status": "connected" },
     "ai_gateway": {
       "active_provider": "bedrock",
       "status": "healthy",
@@ -26,15 +38,14 @@ Probes API runtime, PostgreSQL database reachability, and AI Gateway readiness.
       "is_throttled": false
     },
     "cost_controls": {
-      "daily_spend_usd": 0.0,
-      "max_daily_cost_usd": 10.0
+      "status": "within_budget"
     }
   }
 }
 ```
 
 ### `GET /health` (Legacy)
-Lightweight database probe for Docker Compose healthcheck.
+Public. Lightweight database probe for Docker Compose healthcheck.
 - **Response `200 OK`:**
 ```json
 {
@@ -48,7 +59,7 @@ Lightweight database probe for Docker Compose healthcheck.
 ## 2. Agent Management Endpoints
 
 ### `GET /api/v1/agents/status`
-Returns the status, capabilities, and hierarchical configuration of all 9 agents in the TAYO organization.
+Needs a session token. Returns the status, capabilities, and hierarchical configuration of all 9 agents in the TAYO organization.
 - **Response `200 OK`:**
 ```json
 {
@@ -128,7 +139,7 @@ Returns the status, capabilities, and hierarchical configuration of all 9 agents
 ## 3. Cost & Telemetry Endpoints
 
 ### `GET /api/v1/usage/status`
-Returns real-time token metrics, daily spend, and budget limits.
+Operator accounts only. Returns real-time token metrics, daily spend, and budget limits.
 - **Response `200 OK`:**
 ```json
 {
@@ -149,10 +160,10 @@ Returns real-time token metrics, daily spend, and budget limits.
 ## 4. Operational Dashboard & Legacy Endpoints
 
 ### `GET /`
-Renders operational Jinja2 status dashboard (`dashboard.html`).
+Operator accounts only. Renders operational Jinja2 status dashboard (`dashboard.html`).
 
 ### `GET /api/dashboard/stats`
-Legacy counts endpoint for backward compatibility.
+Operator accounts only. Legacy counts endpoint for backward compatibility.
 - **Response `200 OK`:**
 ```json
 {

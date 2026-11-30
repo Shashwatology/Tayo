@@ -44,7 +44,7 @@ All engineering and product initiatives are rigorously grouped into 5 strict pri
 - **WHY IT MATTERS**: Grounds intelligence pipeline in authentic user capabilities and evidence rather than synthetic Alice Chen test profile.
 - **CURRENT STATUS**: **DONE (VERIFIED)**
 - **COMPLETION DETAILS**:
-  - Located `resumes/Shashwat_research_resume.pdf` (matches user Shashwat Anil Kumar Upadhyay).
+  - Located the developer's own research resume in `resumes/` (a folder ignored by git; file name and person's name removed).
   - Ingested into SQLite with 7 skills, 3 projects, 6 publications, 5 evidence claims, and 0.91 quality score.
   - Real-user matching, gap analysis, and action planning executed against 3 database opportunities with 0 errors.
 

@@ -58,7 +58,14 @@ class OpportunityManager:
         5. Deduplicate candidates in-batch and against the database.
         6. Persist records idempotently with citation evidence.
         7. Record health and execution telemetry.
+
+        Without `organization_id` the run feeds the shared catalog, which every
+        signed-in user can read. With it, new records belong to that workspace.
+        Either way the run only merges into records of its own scope or of the
+        shared catalog, never into another workspace's.
         """
+        dedupe_scope: list[str | None] = [None] if organization_id is None else [None, organization_id]
+
         execution_id = f"TAYO-DISC-{int(time.time())}-{uuid.uuid4().hex[:6].upper()}"
         start_time = time.time()
         started_at = datetime.now(UTC)
@@ -153,7 +160,9 @@ class OpportunityManager:
             stored_count = 0
             for candidate in unique_candidates:
                 try:
-                    existing = self.deduplicator.find_existing_opportunity(candidate, db)
+                    existing = self.deduplicator.find_existing_opportunity(
+                        candidate, db, organization_ids=dedupe_scope
+                    )
                     now_utc = datetime.now(UTC)
 
                     if existing is not None:
@@ -192,6 +201,7 @@ class OpportunityManager:
                     else:
                         # New opportunity: insert full canonical record
                         new_opp = Opportunity(
+                            organization_id=organization_id,
                             title=candidate.title,
                             institution=candidate.organization,
                             institution_name=candidate.institution or candidate.organization,

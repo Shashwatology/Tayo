@@ -8,6 +8,7 @@ Master Engineering Directive V7.0
 import asyncio
 import logging
 import os
+import secrets
 import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -38,7 +39,7 @@ from app.models import (  # noqa: E402
     Organization,
     User,
 )
-from app.security import hash_password  # noqa: E402
+from app.security import create_access_token, hash_password  # noqa: E402
 from app.services.excel_exporter import ExcelExporter  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -140,7 +141,8 @@ async def run_pipeline():
             user = User(
                 email="alice.chen@stanford.edu",
                 full_name="Alice Chen",
-                hashed_password=hash_password("AliceSecurePass2026!"),
+                # A random password nobody knows: this fixture account is never signed in to.
+                hashed_password=hash_password(secrets.token_urlsafe(32)),
                 role="RESEARCHER",
                 is_active=True,
                 is_verified=True,
@@ -399,14 +401,25 @@ async def run_pipeline():
         # STEP 10: n8n Integration Webhook Trigger Test
         # ----------------------------------------------------------------------
         print("\n[STEP 10/11] Simulating n8n Scheduled Discovery Webhook Trigger...")
-        test_client = TestClient(app)
-        n8n_payload = {"source_ids": ["nsf_reu", "stanford_sail"]}
-        n8n_resp = test_client.post("/api/v1/opportunities/discover", json=n8n_payload)
-        print(f"  HTTP Status     : {n8n_resp.status_code}")
-        n8n_data = n8n_resp.json()
-        print(f"  Execution ID    : {n8n_data.get('execution_id')}")
-        print(f"  Sources Run     : {n8n_data.get('sources_processed')}")
-        print(f"  Found / Stored  : {n8n_data.get('candidates_found')} / {n8n_data.get('candidates_stored')}")
+        # A service-wide discovery run is for operator accounts only, so the scheduler signs in as one.
+        operator_email = os.getenv("TAYO_OPERATOR_EMAIL", "").strip()
+        operator = db.query(User).filter_by(email=operator_email, role="ADMIN").first() if operator_email else None
+        if operator is None:
+            print("  Skipped: set TAYO_OPERATOR_EMAIL to the address of an operator account (role ADMIN) to run this step.")
+        else:
+            test_client = TestClient(app)
+            n8n_payload = {"source_ids": ["nsf_reu", "stanford_sail"]}
+            operator_token = create_access_token({"sub": operator.id, "email": operator.email})
+            n8n_resp = test_client.post(
+                "/api/v1/opportunities/discover",
+                json=n8n_payload,
+                headers={"Authorization": f"Bearer {operator_token}"},
+            )
+            print(f"  HTTP Status     : {n8n_resp.status_code}")
+            n8n_data = n8n_resp.json()
+            print(f"  Execution ID    : {n8n_data.get('execution_id')}")
+            print(f"  Sources Run     : {n8n_data.get('sources_processed')}")
+            print(f"  Found / Stored  : {n8n_data.get('candidates_found')} / {n8n_data.get('candidates_stored')}")
 
         # ----------------------------------------------------------------------
         # STEP 11: Real Database Excel Export Verification

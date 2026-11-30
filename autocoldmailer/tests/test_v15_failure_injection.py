@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 
 from app.agents.research.orchestrator import ResearchOrchestrator
 from app.database import get_db
+from app.integrations.academic.base import AcademicWork
 from app.integrations.email.base import EmailMessage
 from app.integrations.email.resend import ResendProvider
 from app.integrations.exceptions import IntegrationUnavailableError
@@ -34,11 +35,30 @@ async def test_search_provider_timeout_fallback_to_openalex():
     mock_tavily.provider_name = "tavily"
     orchestrator.tavily = mock_tavily
 
+    # OpenAlex is the provider the pipeline falls back to. A stand-in answers for it, so the
+    # test checks the fallback itself and does not depend on the live service (which answers
+    # 429 when it is busy, more so for requests that carry no contact address).
+    mock_openalex = MagicMock()
+    mock_openalex.is_configured = True
+    mock_openalex.search_works = AsyncMock(return_value=[
+        AcademicWork(
+            id="W-TEST-1",
+            title="Reinforcement Learning for Robot Manipulation",
+            publication_year=2026,
+            authors=["Dr. Researcher"],
+            primary_topic="Robotics",
+        )
+    ])
+    orchestrator.openalex = mock_openalex
+
     # Run discovery pipeline - Tavily times out, but pipeline gracefully recovers via remaining providers
     candidates = await orchestrator.execute_discovery_pipeline("reinforcement learning in robotics", max_candidates=2)
+    mock_tavily.search.assert_awaited_once()
+    mock_openalex.search_works.assert_awaited_once()
     assert len(candidates) >= 1
     # Pipeline successfully recovered candidates despite Tavily timing out
     assert any(c.title for c in candidates)
+    assert candidates[0].source_type == "OPENALEX_WORK"
 
 
 @pytest.mark.asyncio

@@ -1,43 +1,37 @@
 {
-  "name": "Shashwat Upadhyay",
+  "name": "Asha Example",
   "education": [
     {
-      "degree": "B.S. Data Science",
-      "institution": "IIT Madras"
+      "degree": "B.S. Computer Science",
+      "institution": "Example University"
     },
     {
-      "degree": "B.Voc Cyber Security",
-      "institution": "Unknown"
+      "degree": "Certificate in Data Analysis",
+      "institution": "Example Institute"
     }
   ],
   "research_interests": [
     "Machine Learning",
-    "Computer Vision",
-    "Multimodal AI",
-    "Physiological AI",
-    "Edge AI",
-    "Digital Twins",
-    "Intelligent Transportation"
+    "Natural Language Processing",
+    "Human-Computer Interaction"
   ],
   "technical_skills": [
     "Python",
-    "C++",
     "SQL",
     "Linux",
     "Git",
-    "Deep Learning",
-    "Feature Engineering"
+    "Statistics"
   ],
   "research_experience": [],
   "publications": [],
   "projects": [
     {
-      "name": "PhysioFM",
-      "description": "A multimodal physiological foundation model for contactless monitoring using synchronized RGB and thermal video to estimate heart rate and respiration."
+      "name": "Example Reading Assistant",
+      "description": "A made-up sample project: a small tool that summarises course notes."
     },
     {
-      "name": "IoMT Remote Monitoring",
-      "description": "IoMT-based remote-monitoring systems and computer vision pipelines for scientific imaging."
+      "name": "Example Sensor Dashboard",
+      "description": "A made-up sample project: a web page that charts readings from a classroom sensor."
     }
   ],
   "preferred_opportunity_types": [

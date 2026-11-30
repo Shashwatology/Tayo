@@ -64,16 +64,11 @@ class ProfileManager:
         # 1. Parse document into clean text with page anchors
         parse_result: DocumentParseResult = DocumentParser.parse(file_bytes, filename)
 
-        # 2. Ensure User and Profile root record exist
+        # 2. The document must belong to an existing account. An account is never
+        #    created here: it is created at signup only.
         user = db.query(User).filter(User.id == user_id).first()
         if not user:
-            user = User(
-                id=user_id,
-                email=f"user_{user_id[:8]}@tayo.internal",
-                full_name="TAYO Candidate",
-            )
-            db.add(user)
-            db.flush()
+            raise ValueError(f"User '{user_id}' does not exist. A document can only be ingested for a registered account.")
 
         profile = db.query(Profile).filter(Profile.user_id == user_id).first()
         if not profile:

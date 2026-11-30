@@ -32,6 +32,10 @@ class HumanApprovalGate:
         if not draft:
             raise AgentExecutionError(f"Draft '{draft_id}' not found.")
 
+        # Only the person the draft belongs to can sign it off.
+        if draft.user_id != reviewer_id:
+            raise AgentExecutionError(f"Draft '{draft_id}' not found.")
+
         if decision not in ["APPROVED", "REJECTED"]:
             raise ValueError(f"Invalid approval decision '{decision}'. Must be APPROVED or REJECTED.")
 

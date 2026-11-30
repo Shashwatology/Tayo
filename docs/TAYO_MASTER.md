@@ -594,7 +594,7 @@ The system includes a dedicated `ExcelExporter` (`app/services/excel_exporter.py
 
 ## 47. Live vs Fixture
 
-- **Live Data:** Live HTTP crawls of Stanford AI Lab (`ai.stanford.edu`) and NSF REU (`new.nsf.gov`); authentic resume of user Shashwat Anil Kumar Upadhyay.
+- **Live Data:** Live HTTP crawls of Stanford AI Lab (`ai.stanford.edu`) and NSF REU (`new.nsf.gov`); authentic resume of the developer (name removed).
 - **Fixture Data:** Canonical test profile fixture (Alice Chen, Stanford M.S. CS) preserved for test suite regression testing.
 
 ---
@@ -675,7 +675,7 @@ Configured for containerized multi-service deployment via `docker-compose.yml`:
 
 ## 57. Current Reality
 
-1. **Real User Profile:** Found authentic research resume on C: drive; ingested for user **Shashwat Anil Kumar Upadhyay** (<shashwatology.s@gmail.com>) with 7 skills, 3 projects, 6 publications, and 0.91 quality score.
+1. **Real User Profile:** Found authentic research resume on C: drive; ingested for the developer's own account (name and address removed) with 7 skills, 3 projects, 6 publications, and 0.91 quality score.
 2. **Matching Engine:** Successfully executed controlled real-user matching against 3 live opportunities in the database.
 3. **AWS Bedrock:** Authenticated in `us-east-1` with 121 catalogued models; live invocation held on cross-region inference profiles.
 4. **Outreach Sending:** 0 emails sent; sending permanently disabled.

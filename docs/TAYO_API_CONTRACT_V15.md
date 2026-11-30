@@ -17,6 +17,9 @@
 
 ## 2. Active Endpoints Inventory
 
+> **The "Auth Required" column below records the state at V15 and is no longer correct.**
+> Since the security review of November 2026, every route needs `Authorization: Bearer <token>` except the health probes (`/health`, `/healthz`, `/livez`, `/readyz`, `/api/v1/health*`) and `POST /api/v1/auth/signup`, `/login`, `/refresh`, `/logout`. No route reads a `user_id` from the query or the body, another user's rows answer `404`, some routes are for operator accounts only (`403` otherwise), and routes that start paid work answer `429` past the caller's limit. The current rules and route lists are in `SECURITY.md`, section 3, and `COST_CONTROL.md`, section 4.
+
 | Method | Path | Tags | Summary | Status Codes | Auth Required |
 | :--- | :--- | :--- | :--- | :---: | :---: |
 | `GET` | `/` | General | Read Root | `200` | OPTIONAL |

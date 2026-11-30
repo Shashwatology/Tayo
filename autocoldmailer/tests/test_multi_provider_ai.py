@@ -382,9 +382,20 @@ async def test_provider_health_service_probes_without_secrets():
     assert "mock" in status_map
 
 
-def test_api_v1_ai_providers_and_status_endpoints():
-    """Verify /api/v1/ai/providers and /api/v1/ai/status endpoints."""
-    client = TestClient(app)
+def test_api_v1_ai_providers_and_status_endpoints(db_session):
+    """Verify /api/v1/ai/providers and /api/v1/ai/status endpoints (signed-in users only)."""
+    from tests.conftest import auth_headers, create_test_user
+
+    anonymous = TestClient(app)
+    for path in ["/api/v1/ai/providers", "/api/v1/ai/status", "/api/v1/ai/models"]:
+        assert anonymous.get(path).status_code == 401
+
+    member = create_test_user(db_session)
+    client = TestClient(app, headers=auth_headers(member))
+
+    # A forced round of provider calls is an operator action
+    assert client.get("/api/v1/ai/status?refresh=true").status_code == 403
+    assert client.post("/api/v1/ai/health/probe").status_code == 403
 
     # 1. Test /api/v1/ai/providers
     resp = client.get("/api/v1/ai/providers")

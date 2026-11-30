@@ -1,13 +1,19 @@
+"""
+Prints page count and the first lines of resume PDFs, with addresses and
+phone numbers masked, so the right file can be picked for ingestion.
+
+Usage: python scripts/verify_candidate_resumes.py path/to/resume.pdf [more.pdf ...]
+"""
+
 import os
+import sys
 
 import pypdf
 
-candidates = [
-    r"C:\Users\Shashwat Upadhyay\Downloads\Shashwat_research_resume (2).pdf",
-    r"C:\Users\Shashwat Upadhyay\Downloads\Shashwat_s_Resume (1) (1).pdf",
-    r"C:\Users\Shashwat Upadhyay\Downloads\Shashwat_SDE_Resume.pdf",
-    r"C:\Users\Shashwat Upadhyay\Downloads\research resume.pdf"
-]
+candidates = sys.argv[1:]
+if not candidates:
+    print("Usage: python scripts/verify_candidate_resumes.py path/to/resume.pdf [more.pdf ...]")
+    sys.exit(1)
 
 for cand in candidates:
     if not os.path.exists(cand):

@@ -40,7 +40,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 logger = logging.getLogger("tayo.benchmark")
 
 CANDIDATE_FIXTURE = """
-Shashwat Anil Kumar Upadhyay
+Asha Example
 Education: M.S. in Computer Science (Distributed AI), B.Tech in Computer Science
 Skills: Python, PyTorch, Distributed Systems, Graph Neural Networks, Large Language Models
 Publications:
@@ -149,7 +149,7 @@ async def run_full_benchmark():
         },
         {
             "name": "Outreach Drafting",
-            "prompt": "Draft a concise 2-sentence research inquiry email from candidate Shashwat to SAIL citing their NeurIPS 2023 paper and interest in visiting fellowships.",
+            "prompt": "Draft a concise 2-sentence research inquiry email from candidate Asha to SAIL citing their NeurIPS 2023 paper and interest in visiting fellowships.",
             "schema_prompt": None,
         },
     ]

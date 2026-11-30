@@ -13,7 +13,7 @@ This project is designed to run either:
 The system is fully containerized. To deploy on a cloud VM (e.g., Oracle Cloud):
 
 1. Clone or copy this directory to the VM.
-2. Create a `.env` file with `POSTGRES_PASSWORD=your_secure_password`.
+2. Copy `.env.example` to `.env` and set your own values. Docker Compose will not start until `POSTGRES_PASSWORD`, `N8N_PASSWORD` and `SECRET_KEY` (at least 32 random characters) are set: nothing has a built-in password.
 3. Run the following command to start the Postgres database, n8n orchestrator, and the AutoColdMailer API:
 
 ```bash
@@ -24,6 +24,11 @@ docker-compose up -d
 - **AutoColdMailer API**: http://localhost:8000
 - **n8n Orchestrator**: http://localhost:5678
 - **PostgreSQL**: localhost:5432
+
+### Access
+Every API route needs a session token (`Authorization: Bearer <token>` from `POST /api/v1/auth/login`), except the health probes and the sign-in routes. Each user reaches their own data only. Routes that start paid work are limited per user, and a few are for operator accounts only. The rules are in `docs/SECURITY.md` (section 3) and `docs/COST_CONTROL.md` (section 4).
+
+No real person's profile or resume belongs in this repository. `data/profile.json` is a made-up example; put a real profile in `data/private/` and resumes in `resumes/` (both ignored by git).
 
 ## Next Stages
 The core API, Database schema, and Docker configs are built. The next steps will involve wiring up n8n workflows to call the API endpoints for discovery, matching, and email generation.
