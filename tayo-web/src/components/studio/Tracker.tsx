@@ -13,12 +13,14 @@ import { writeWithClaude } from "@/lib/ai/browser";
 import { ClaudeAction, useClaude } from "./ClaudeAssist";
 import { PostingFacts } from "./PostingFacts";
 import {
+  fitNotes,
   letter,
   match,
   matchesTerms,
   outcomes,
   rankedEvidence,
   stages,
+  unknownIn,
   type Application,
   type Stage,
   type Workspace,
@@ -52,8 +54,10 @@ function SubjectPacket({
   }, [live]);
   const recipient = app.recipient ?? "";
   const text = app.role + " " + app.description;
-  const comparison = match(work.source, text);
-  const excerpts = rankedEvidence(work.source, text);
+  const comparison = match(work.source, text, app.company);
+  const excerpts = rankedEvidence(work.source, text, app.company);
+  const unknown = unknownIn(app);
+  const notes = work.source ? fitNotes(work.source, app) : [];
   const draft = app.drafts?.[draftKind] ?? letter(work, app, draftKind);
   const claudeKinds = app.claudeDrafts ?? [];
   async function write() {
@@ -125,11 +129,11 @@ function SubjectPacket({
   ].join("\n");
   const evidenceDescription =
     comparison.coverage === null
-      ? "The posting contains no recognised keywords to compare."
+      ? "Tayo recognised no requirement in this posting to compare."
       : comparison.found.length +
-        " of " +
+        " of the " +
         comparison.total +
-        " recognised posting keywords appear in your résumé.";
+        " requirements Tayo recognised in this posting appear in your résumé.";
   return (
     <>
       <section className="stu-panel">
@@ -148,6 +152,22 @@ function SubjectPacket({
             <b>Study or verify</b> · {comparison.gaps.join(", ")}
           </p>
         )}
+        {unknown.length > 0 && (
+          <p>
+            <b>
+              {unknown.length === 1
+                ? "1 term not recognised"
+                : unknown.length + " terms not recognised"}
+            </b>{" "}
+            · {unknown.join(", ")}. Tayo does not know{" "}
+            {unknown.length === 1 ? "this term" : "these terms"}, so the count
+            above leaves {unknown.length === 1 ? "it" : "them"} out. Check{" "}
+            {unknown.length === 1 ? "it" : "them"} against your own experience.
+          </p>
+        )}
+        {notes.map((note) => (
+          <p key={note}>{note}</p>
+        ))}
         <details>
           <summary>Review job description</summary>
           <p className="stu-preserve">

@@ -1,16 +1,16 @@
 "use client";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ArrowRight, FileUp, Fingerprint, Route, Trash2 } from "lucide-react";
 import {
   directions,
   emptyStory,
   evidence,
-  findSkills,
   type Workspace,
 } from "@/lib/studio/model";
 import { readResume } from "@/lib/studio/files";
 import { useTayoAccount } from "@/lib/account/client";
 import { GitHubEvidence } from "./GitHubEvidence";
+import { loginIn } from "@/lib/studio/github";
 import {
   CompanySheet,
   useCompanySheet,
@@ -22,7 +22,10 @@ function sheetRequest(source: string, name: string, target: string): SheetReques
   return {
     name,
     target,
-    skills: findSkills(source),
+    // The server takes at most sixty names.
+    skills: evidence(source)
+      .map((skill) => skill.name)
+      .slice(0, 60),
     tracks: directions(source).map(({ track }) => track.name),
   };
 }
@@ -45,6 +48,7 @@ export function Profile({
   const [busy, setBusy] = useState(false);
   const [story, setStory] = useState({ ...emptyStory });
   const { user } = useTayoAccount();
+  const storyId = useId();
   const sheet = useCompanySheet(
     user ? { uid: user.uid, email: user.email ?? "" } : null,
   );
@@ -136,7 +140,7 @@ export function Profile({
               onChange={(e) => setSource(e.target.value)}
             />
           </label>
-          <GitHubEvidence add={line => {
+          <GitHubEvidence login={loginIn(source)} add={line => {
             const updated = [source.trim(), line].filter(Boolean).join("\n\n");
             if (source.includes(line) || updated.length > 60000) return false;
             setSource(updated);
@@ -194,12 +198,12 @@ export function Profile({
           </div>
           {paths.length ? (
             <div className="stu-paths">
-              {paths.map(({ track, lines }) => (
+              {paths.map(({ track, lines, task, resource }) => (
                 <article key={track.name}>
                   <h3>{track.name}</h3>
-                  <blockquote>{lines[0]}</blockquote>
-                  <p>{track.exercise}</p>
-                  <a href={track.resource} target="_blank" rel="noreferrer">
+                  {lines[0] && <blockquote>{lines[0]}</blockquote>}
+                  <p>{task}</p>
+                  <a href={resource} target="_blank" rel="noreferrer">
                     Study resource ↗
                   </a>
                 </article>
@@ -207,11 +211,23 @@ export function Profile({
             </div>
           ) : (
             <p>
-              No line in your résumé names a line of work Tayo recognises
-              yet. A line with a role title, such as “Software developer
-              intern”, adds a path here. You can still compare your experience
+              Tayo did not find a line of work in your résumé yet. A job
+              title, such as “Software developer intern”, or three skills from
+              one field add a path here. You can still compare your experience
               with a pasted job description in the tracker.
             </p>
+          )}
+          {citations.length > 0 && (
+            <>
+              <h3 className="stu-skills-title">
+                Skills Tayo found in your résumé
+              </h3>
+              <div className="stu-pills" aria-label="Skills found in your résumé">
+                {citations.map((skill) => (
+                  <span key={skill.name}>{skill.name}</span>
+                ))}
+              </div>
+            </>
           )}
           {citations.length > 0 && (
             <details>
@@ -275,9 +291,10 @@ export function Profile({
             {Object.keys(emptyStory).map((key) => {
               const field = key as keyof typeof emptyStory;
               return (
-                <label key={field}>
+                <label key={field} htmlFor={storyId + field}>
                   {field[0].toUpperCase() + field.slice(1)}
                   <input
+                    id={storyId + field}
                     required
                     maxLength={field === "title" ? 120 : 1000}
                     value={story[field]}
