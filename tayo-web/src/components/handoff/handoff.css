@@ -120,6 +120,14 @@
 .hf-footer a:hover {
   text-decoration: underline;
 }
+/* Text links are a line high. Each takes 3px above and below as its own, so
+   it is 24px high to press and the bar stays the height it was. */
+.hf-desknav a,
+.hf-signin,
+.hf-footer nav a {
+  margin: -3px 0;
+  padding: 3px 0;
+}
 .hf-nav-end {
   margin-left: auto;
   gap: 22px;
@@ -315,7 +323,7 @@
 .hf-eyebrow,
 .hf-control-head > span {
   font:
-    600 0.74rem/1.4 "Geist Variable",
+    600 0.75rem/1.4 "Geist Variable",
     sans-serif;
   letter-spacing: 0.105em;
   text-transform: uppercase;
@@ -616,8 +624,12 @@
   .hf h1 em {
     display: block;
   }
+  /* On a phone no words are set under 13px. Each line keeps the height it
+     had at the smaller size: the words under the picture must stay the same
+     height in every chapter, or the picture changes size as the story moves. */
   .hf-eyebrow {
-    font-size: 0.68rem;
+    font-size: 0.8125rem;
+    line-height: 0.952rem;
   }
   .hf-eyebrow > span {
     width: 18px;
@@ -636,7 +648,8 @@
     gap: 7px;
   }
   .hf-revision dt {
-    font-size: 0.73rem;
+    font-size: 0.8125rem;
+    line-height: 1.095rem;
   }
   .hf-revision dd {
     font-size: 0.95rem;
@@ -667,8 +680,13 @@
   .hf-steppers {
     display: none;
   }
+  /* Five chapter names share the width of the screen. They are 13px; on a
+     narrow phone their letters sit closer, so the longest (11 letters, 72px
+     wide when it is the bold one) stays on one line with a gap after it. */
   .hf-track button {
-    font-size: clamp(0.67rem, 2.65vw, 0.82rem);
+    font-size: 0.8125rem;
+    letter-spacing: clamp(-0.06em, calc((20vw - 82px) / 11), 0em);
+    line-height: calc(1.5 * clamp(0.67rem, 2.65vw, 0.82rem));
     min-height: 44px;
   }
   .hf-track .hf-step {
@@ -681,7 +699,7 @@
     font-size: 1.45rem;
   }
   .hf-photo-caption small {
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
   }
   .hf-after {
     grid-template-columns: 1fr;
@@ -689,7 +707,7 @@
   }
   .hf-footer nav {
     gap: 14px;
-    font-size: 0.79rem;
+    font-size: 0.8125rem;
   }
 }
 @media (max-width: 359px) {

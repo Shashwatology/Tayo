@@ -49,6 +49,12 @@
 .files a:hover {
   text-decoration: underline;
 }
+/* A line of text alone is 21 to 23px high: this gives the link enough height to press. */
+.actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
 .print {
   background: var(--ink);
   color: white;
@@ -82,7 +88,7 @@
 .eyebrow,
 .section h2 {
   font-family: "Geist Mono Variable", ui-monospace, monospace;
-  font-size: 0.81rem;
+  font-size: 0.8125rem;
   font-weight: 550;
   letter-spacing: 0.105em;
   text-transform: uppercase;
@@ -160,7 +166,7 @@
   border-top: 1px solid var(--rule);
   margin-top: auto;
   padding-top: 0.6rem;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .sheet section:last-of-type {

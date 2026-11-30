@@ -432,10 +432,11 @@
   gap: 10px;
   margin: 0;
   font-family: var(--font-geist-mono), Consolas, monospace;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 550;
   letter-spacing: 0.115em;
-  line-height: 1.5;
+  /* The height a line had when the label was set at 10px, so nothing under it moves. */
+  line-height: 15px;
   text-transform: uppercase;
 }
 .tick {
@@ -473,8 +474,9 @@
   margin: 26px 0 0;
   color: var(--soft);
   font-family: var(--font-geist-mono), Consolas, monospace;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.115em;
+  line-height: 15px;
   text-transform: uppercase;
 }
 /* Two lines said out loud while the sheet is in the air. */
@@ -547,7 +549,7 @@
   gap: 6px 14px;
   margin: 12px 0 0;
   color: var(--soft);
-  font-size: 11px;
+  font-size: 12px;
 }
 .legend span {
   display: inline-flex;
@@ -638,10 +640,15 @@
   font-weight: 620;
   letter-spacing: -0.01em;
 }
+/*
+ * No words in the chart are set under 12px. Where a size went up to get there,
+ * the line keeps the height it had (and, further down, the width), so the
+ * cards, the rows and the notes are the size they were.
+ */
 .hub small {
   color: #fffdf8b8;
-  font-size: 11.5px;
-  line-height: 1.3;
+  font-size: 12px;
+  line-height: 14.95px;
 }
 .hub .dot {
   margin-left: auto;
@@ -751,8 +758,9 @@
 }
 .num {
   font-family: var(--font-geist-mono), Consolas, monospace;
-  font-size: 9.5px;
+  font-size: 12px;
   letter-spacing: 0.06em;
+  line-height: 14.25px;
 }
 .agent > strong {
   font-size: 13.5px;
@@ -762,8 +770,8 @@
 }
 .agentLine {
   color: var(--soft);
-  font-size: 11.5px;
-  line-height: 1.4;
+  font-size: 12px;
+  line-height: 16.1px;
 }
 /* What the agent has to show for its turn. Only a list has it on the row. */
 .agentDid {
@@ -773,7 +781,7 @@
 .agentDid b {
   margin-right: 7px;
   color: var(--hot);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 640;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -790,10 +798,10 @@
   border: 1px solid #1b201e24;
   border-radius: 99px;
   color: #3a413c;
-  font-size: 10px;
+  font-size: 12px;
   font-style: normal;
   font-weight: 520;
-  line-height: 1.5;
+  line-height: 15px;
 }
 /* Waiting for its turn: the same card with the light off. Never see-through. */
 .agent[data-state="idle"] {
@@ -853,9 +861,10 @@
 }
 .art small {
   color: var(--hot);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 640;
   letter-spacing: 0.05em;
+  line-height: 14.25px;
   text-transform: uppercase;
 }
 .art strong {
@@ -866,8 +875,8 @@
 }
 .art span {
   color: var(--soft);
-  font-size: 11.5px;
-  line-height: 1.35;
+  font-size: 12px;
+  line-height: 15.525px;
 }
 .art .waiting {
   justify-self: start;
@@ -876,8 +885,9 @@
   border: 1px dashed var(--hot);
   border-radius: 99px;
   color: var(--hot);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 560;
+  line-height: 13.5px;
 }
 .art .question {
   padding-top: 5px;
@@ -975,6 +985,11 @@
   .agentTop .dot {
     order: 3;
   }
+  /* The number is larger than it was: it is drawn a little closer, so the sign and the name stay where they were. */
+  .num {
+    margin-right: -1.14px;
+    letter-spacing: -0.03em;
+  }
   .agent > strong {
     font-size: 12.5px;
   }
@@ -1015,8 +1030,10 @@
   .agentDid {
     display: block;
     grid-area: 2 / 1 / 3 / -1;
-    font-size: 11.5px;
-    line-height: 1.3;
+    /* 12px in the room 11.5px took: the letters sit a hair closer, the line is as high as it was. */
+    font-size: 12px;
+    letter-spacing: -0.225px;
+    line-height: 14.95px;
     transition:
       opacity 0.3s ease,
       translate 0.45s cubic-bezier(0.2, 1.2, 0.3, 1);
@@ -1051,7 +1068,8 @@
     font-size: clamp(14px, 0.98cqw, 16px);
   }
   .hub small {
-    font-size: clamp(11.5px, 0.8cqw, 13px);
+    font-size: clamp(12px, 0.8cqw, 13px);
+    line-height: calc(1.3 * clamp(11.5px, 0.8cqw, 13px));
   }
   .agents {
     --gap: clamp(10px, 0.9cqw, 16px);
@@ -1063,21 +1081,39 @@
   .agent > strong {
     font-size: clamp(13.5px, 1cqw, 16.5px);
   }
+  /*
+   * These used to go down to 11.5px, 10px, 9.5px and 11px on a narrower
+   * stage. They now stop at 12px. Each keeps the line height it had, and
+   * where the old size was smaller the letters sit that much closer, so a
+   * line takes the room it took and breaks where it broke.
+   */
   .agentLine {
-    font-size: clamp(11.5px, 0.83cqw, 13.5px);
+    font-size: clamp(12px, 0.83cqw, 13.5px);
+    letter-spacing: calc((clamp(11.5px, 0.83cqw, 12px) - 12px) * 0.45);
+    line-height: calc(1.4 * clamp(11.5px, 0.83cqw, 13.5px));
   }
   .tools i {
-    font-size: clamp(10px, 0.7cqw, 11.5px);
+    font-size: 12px;
+    line-height: calc(1.5 * clamp(10px, 0.7cqw, 11.5px));
+  }
+  /* In the story two sources share one row from a 1200px stage up: the ends
+     of a chip give way first. From 1334px they are the 7px they were. */
+  .stage .tools i {
+    padding-right: clamp(3px, calc(3cqw - 33px), 7px);
+    padding-left: clamp(3px, calc(3cqw - 33px), 7px);
   }
   .art {
     position: absolute;
     top: calc(100% + 15px);
-    right: 6px;
-    left: 6px;
+    /* Under 1440px a note is nearly as wide as its card and has less room at
+       its sides, so its words fit on the lines they had. From 1440px these
+       are the 6px and 12px they were. */
+    right: clamp(0px, calc(2.5cqw - 30px), 6px);
+    left: clamp(0px, calc(2.5cqw - 30px), 6px);
     z-index: 1;
     display: grid;
     gap: 3px;
-    padding: 10px 12px 11px;
+    padding: 10px clamp(8px, calc(1.667cqw - 12px), 12px) 11px;
     border: 1px solid #1b201e24;
     border-radius: 7px;
     background: var(--card);
@@ -1106,7 +1142,10 @@
     opacity: 0;
   }
   .art small {
-    font-size: clamp(9.5px, 0.66cqw, 10.5px);
+    font-size: 12px;
+    /* The label's spacing opens up as the note gets room for it. */
+    letter-spacing: clamp(0px, calc(0.9cqw - 10.8px), 0.6px);
+    line-height: calc(1.5 * clamp(9.5px, 0.66cqw, 10.5px));
   }
   .art strong {
     font-size: clamp(13px, 0.92cqw, 15px);
@@ -1120,10 +1159,19 @@
     line-clamp: 2;
   }
   .art span {
-    font-size: clamp(11px, 0.76cqw, 12.5px);
+    font-size: clamp(12px, 0.76cqw, 12.5px);
+    letter-spacing: calc((clamp(11px, 0.76cqw, 12px) - 12px) * 0.45);
+    line-height: calc(1.35 * clamp(11px, 0.76cqw, 12.5px));
+  }
+  .art .waiting {
+    padding-right: clamp(4px, calc(1.667cqw - 16px), 8px);
+    padding-left: clamp(4px, calc(1.667cqw - 16px), 8px);
+    letter-spacing: normal;
+    line-height: 13.5px;
   }
   .art .question {
     font-size: clamp(14px, 1cqw, 16.5px);
+    letter-spacing: normal;
   }
 }
 /* On a short wide stage a note keeps to its first lines, clear of the desks. */
@@ -1183,7 +1231,8 @@
 }
 .ping small {
   color: var(--soft);
-  font-size: 10.5px;
+  font-size: 12px;
+  line-height: 15.75px;
 }
 
 /* Paper tooth over everything, so the page and the picture share a surface. */
@@ -1267,7 +1316,7 @@
 }
 .pair figcaption {
   font-family: var(--font-geist-mono), Consolas, monospace;
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   text-align: center;
   text-transform: uppercase;
@@ -1357,6 +1406,41 @@
   }
   .blockDesk {
     grid-template-columns: 1fr;
+  }
+  /*
+   * On a phone no words are set under 13px. As above, a line keeps the
+   * height it had, and where it matters the room it took, so the cards and
+   * the list are the size they were.
+   */
+  .kicker,
+  .fine,
+  .legend,
+  .skipStory,
+  .pair figcaption,
+  .ping strong,
+  .ping small {
+    font-size: 13px;
+  }
+  .fine,
+  .skipStory {
+    line-height: 18px;
+  }
+  .ping strong {
+    line-height: 15px;
+  }
+  .status {
+    font-size: 13px;
+    letter-spacing: -0.23px;
+    line-height: 18.125px;
+  }
+  .num {
+    margin-right: -1.5px;
+    font-size: 13px;
+    letter-spacing: -0.06em;
+  }
+  .agent > strong {
+    font-size: 13px;
+    line-height: 14.75px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

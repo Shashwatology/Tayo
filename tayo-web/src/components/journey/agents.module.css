@@ -123,9 +123,11 @@
   border: 1px solid #1b201e2e;
   border-radius: 99px;
   font-family: var(--font-geist-mono), Consolas, monospace;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 550;
   letter-spacing: 0.08em;
+  /* The height its line had at 9px, so the badge is as high as it was. */
+  line-height: 13.5px;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -167,9 +169,10 @@
   margin-bottom: 4px;
   color: #5d655e;
   font-family: var(--font-geist-mono), Consolas, monospace;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 550;
   letter-spacing: 0.1em;
+  line-height: 13.5px;
   text-transform: uppercase;
 }
 .call span {
@@ -251,6 +254,14 @@
   color: var(--ink);
   font-weight: 600;
 }
+/* Text links are a line high. Each takes 3px above and below as its own, so
+   it is 24px high to press and the lines around it stay where they were. */
+.lead a,
+.roles a,
+.repos a {
+  margin: -3px 0;
+  padding: 3px 0;
+}
 .lead a:hover,
 .roles a:hover,
 .repos a:hover,
@@ -277,9 +288,10 @@
   gap: 8px;
   margin: 0;
   font-family: var(--font-geist-mono), Consolas, monospace;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 550;
   letter-spacing: 0.115em;
+  line-height: 15px;
   text-transform: uppercase;
 }
 .pulse {
@@ -353,9 +365,13 @@
   transform: scaleX(var(--w, 0));
   transform-origin: 0 50%;
 }
+/* The board's name is larger than it was, so it sits closer to the employer
+   and its letters closer to each other: the row still fits a narrow column. */
 .boards small {
+  margin: 0 -2px;
   color: #5d655e;
-  font-size: 10px;
+  font-size: 12px;
+  letter-spacing: -0.055em;
 }
 .boards b {
   margin-left: auto;
@@ -394,18 +410,20 @@
   flex-wrap: wrap;
   gap: 4px 14px;
   color: #5d655e;
-  font-size: 11px;
+  font-size: 12px;
 }
 .repos small span {
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
+/* 12px on the lines 11.5px had: the letters sit a hair closer and a line is as high as it was. */
 .stampLine {
   margin: 14px 0 0;
   color: #5d655e;
-  font-size: 11.5px;
-  line-height: 1.5;
+  font-size: 12px;
+  letter-spacing: -0.225px;
+  line-height: 17.25px;
 }
 .form {
   margin-top: 16px;
@@ -536,6 +554,27 @@
   }
   .live {
     grid-template-columns: 1fr;
+  }
+  /* On a phone no words are set under 13px. */
+  .badge,
+  .call span,
+  .facts dt,
+  .fine summary,
+  .panelKicker,
+  .boards small,
+  .roles small,
+  .repos small,
+  .stampLine,
+  .form label {
+    font-size: 13px;
+  }
+  /* Beside the small drawing a badge has little room on a narrow phone: its letters sit closer there. */
+  .badge {
+    letter-spacing: clamp(0em, calc((100vw - 330px) * 0.02), 0.08em);
+  }
+  .stampLine {
+    letter-spacing: normal;
+    line-height: 1.5;
   }
 }
 @media (max-width: 470px) {

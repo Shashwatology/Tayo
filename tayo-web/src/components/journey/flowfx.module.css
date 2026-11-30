@@ -755,11 +755,13 @@
     translate 0.28s cubic-bezier(0.2, 1.2, 0.3, 1),
     scale 0.28s cubic-bezier(0.2, 1.2, 0.3, 1);
 }
+/* 12px in the room 11px took, so the card under the pointer is the size it was. */
 .peek em {
   color: var(--soft);
-  font-size: 11px;
+  font-size: 12px;
   font-style: normal;
-  line-height: 1.3;
+  letter-spacing: -0.45px;
+  line-height: 14.3px;
 }
 .live .agent:hover .peek,
 .live .agent:focus-within .peek {

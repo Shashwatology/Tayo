@@ -367,6 +367,23 @@
   max-width: min(440px, calc(57cqw - var(--pic) * 0.2021 - 20px));
   text-wrap: pretty;
 }
+/*
+ * The label over the heading is 12px, and still one line that ends short of
+ * his hair, as it did at 10px. Mirrored: at that height his hair starts 1267
+ * across the 2752-wide picture. Where the wall has less room than the label's
+ * 43 letters want (each is 0.6em wide), they are set closer, down to no extra
+ * space between them. The second limit is the width of these lines.
+ */
+.heroTop > p:first-child {
+  letter-spacing: clamp(
+    0em,
+    min(
+      calc((57cqw - var(--pic) * 0.1596 - 26px) / 43 - 0.6em),
+      calc((38cqw - 19px) / 43 - 0.6em)
+    ),
+    0.115em
+  );
+}
 /* The two parts arrive as one run of lines. */
 .hero .heroTail > :nth-child(1) {
   --n: 3;
@@ -555,7 +572,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-top: 12px;
+  /* 5px of the space above it is the link's own, so it is 24px high to press. */
+  margin-top: 7px;
+  padding-top: 5px;
   border-bottom: 1px solid currentColor;
   color: var(--ink);
   font-size: 12px;
@@ -685,8 +704,11 @@
   background: #e9e6dc;
   color: var(--soft);
   font-family: var(--font-geist-mono), Consolas, monospace;
-  font-size: 9.5px;
+  /* The words on her screen are 12px at least. Each line keeps the height it
+     had at the smaller size, so the place the page docks into is unchanged. */
+  font-size: 12px;
   letter-spacing: 0.1em;
+  line-height: 14.25px;
   text-transform: uppercase;
 }
 .screenBar i {
@@ -731,17 +753,22 @@
   font-weight: 650;
   line-height: 1.25;
 }
+/* This line sets how wide the name is, and so where the two buttons stand:
+   it is 12px in the room 11px took, its letters a little closer. */
 .applicant small {
   color: var(--soft);
-  font-size: 11px;
+  font-size: 12px;
+  letter-spacing: -0.45px;
+  line-height: 16.5px;
 }
+/* 12px in the box 11.5px had: the padding gives up what the letters gained. */
 .pass,
 .select {
   flex: none;
-  padding: 7px 11px;
+  padding: 6.75px 10.45px;
   border: 1px solid #1b201e33;
   border-radius: 5px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1;
 }
@@ -749,6 +776,8 @@
   color: var(--soft);
 }
 .select {
+  padding-right: 10.25px;
+  padding-left: 10.25px;
   border-color: var(--ok);
   background: var(--ok);
   color: #fff;
@@ -1042,6 +1071,19 @@
   transform: translateX(-50%);
   visibility: visible;
 }
+/* This still screen is a small drawing laid over the picture: it keeps its small type. */
+.stillScreen .screenBar {
+  font-size: 9.5px;
+}
+.stillScreen .applicant small {
+  font-size: 11px;
+  letter-spacing: normal;
+}
+.stillScreen .pass,
+.stillScreen .select {
+  padding: 7px 11px;
+  font-size: 11.5px;
+}
 
 /* ---------- Tall screens: copy above, picture below ---------- */
 @media (max-aspect-ratio: 1/1) {
@@ -1070,6 +1112,10 @@
   }
   .hero .heroLede {
     max-width: 480px;
+  }
+  /* Here the label has the width of the screen less its margins to fit on. */
+  .heroTop > p:first-child {
+    letter-spacing: clamp(-0.035em, calc((90cqw - 19px) / 43 - 0.6em), 0.115em);
   }
   .step {
     top: 26px;
@@ -1386,6 +1432,29 @@
     to {
       background-position: 0 10px;
     }
+  }
+}
+/* On a phone no words are set under 13px. Each line and button keeps the box it had. */
+@media (max-width: 760px) {
+  .more {
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .screenBar,
+  .applicant small {
+    font-size: 13px;
+  }
+  .applicant small {
+    letter-spacing: -0.92px;
+  }
+  .pass,
+  .select {
+    padding: 6.25px 9.3px;
+    font-size: 13px;
+  }
+  .select {
+    padding-right: 8.65px;
+    padding-left: 8.65px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
