@@ -20,6 +20,8 @@ jobs:
       - run: npm run build
       - run: npm run test:gate
       - run: npm run test:mail
+      # The Claude routes against stand-ins for Firebase and Anthropic, with the daily limit per account.
+      - run: npm run test:ai
       - run: npx playwright install --with-deps chromium
       - name: Exercise browser journeys
         env:

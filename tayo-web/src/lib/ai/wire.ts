@@ -23,6 +23,20 @@ export function encodeEvent(event: StreamEvent) {
   return JSON.stringify(event) + "\n";
 }
 
+/**
+ * What to tell the person when a route answers no. The routes send a plain sentence, such as the
+ * daily limit with the time it starts again, and the page shows it as it is. Anything else, for
+ * example an error page from a proxy, becomes a general line.
+ */
+export async function refusalMessage(response: Response) {
+  const data: unknown = await response.json().catch(() => null);
+  const message =
+    data && typeof data === "object" && "error" in data ? data.error : "";
+  return typeof message === "string" && message
+    ? message
+    : "Claude could not be reached.";
+}
+
 function parseEvent(line: string): StreamEvent {
   try {
     const event: unknown = JSON.parse(line);

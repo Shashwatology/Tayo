@@ -1,23 +1,21 @@
 import "server-only";
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { AccountError, adminStore, requireAccount } from "@/lib/account/server";
-import {
-  newRoom,
-  transition,
-  type Action,
-  type Actor,
-  type Room,
-} from "./model";
+import { newRoom, type Action } from "./model";
 import { leaveMeeting, observerConfiguration } from "./observer";
+import {
+  digest,
+  RoomError,
+  serveRoom,
+  type Caller,
+  type Entry,
+  type Operation,
+  type RoomStore,
+} from "./rooms";
 
-type Entry = {
-  host: string;
-  digest: string;
-  room: Room;
+/** A room as Firestore holds it: the entry the rules read, and the stamp its TTL policy removes it by. */
+type Stored = Entry & {
   expiresAt: Date | import("firebase-admin/firestore").Timestamp;
-  meeting: string;
-  observerId?: string;
-  observerAttempt?: string;
 };
 export const reply = (data: unknown, status = 200) =>
   Response.json(data, {
@@ -27,7 +25,6 @@ export const reply = (data: unknown, status = 200) =>
       "Referrer-Policy": "no-referrer",
     },
   });
-const digest = (key: string) => createHash("sha256").update(key).digest();
 export async function input(request: Request) {
   const reader = request.body?.getReader();
   if (!reader) throw new AccountError(400, "A request body is required.");
@@ -102,76 +99,52 @@ export async function createSession(request: Request) {
     room,
     meeting,
     expiresAt: new Date(room.expires),
-  } satisfies Entry);
+  } satisfies Stored);
   return reply({ id: doc.id, token, room, meeting }, 201);
 }
 export async function serveSession(
   request: Request,
   id: string,
-  operation: "read" | "change" | "delete",
+  operation: Operation,
 ) {
   if (!/^[a-zA-Z0-9]{20}$/.test(id))
     throw new AccountError(404, "Session unavailable.");
   const key = request.headers.get("x-tayo-invite");
   if (key !== null && !/^[a-f0-9]{64}$/.test(key))
     throw new AccountError(404, "Session unavailable.");
-  const host = key ? null : await requireAccount(request);
+  // A request that carries an invite key is the candidate's, whatever else it carries. Only a request
+  // without one is checked against the signed-in account that created the room.
+  const caller: Caller = key
+    ? { invite: key }
+    : { uid: (await requireAccount(request)).uid };
   const action =
     operation === "change" ? ((await input(request)) as Action) : null;
   const db = await adminStore();
-  const doc = db.collection("shieldRooms").doc(id);
-  const result = await db.runTransaction(async (tx) => {
-    const entry = (await tx.get(doc)).data() as Entry | undefined;
-    if (!entry || Date.now() >= entry.room.expires)
-      throw new AccountError(404, "Session unavailable or expired.");
-    const candidate =
-      key && timingSafeEqual(digest(key), Buffer.from(entry.digest, "hex"));
-    if (!candidate && entry.host !== host?.uid)
-      throw new AccountError(404, "Session unavailable.");
-    const actor: Actor = candidate ? "candidate" : "host";
-    if (operation === "delete") {
-      tx.delete(doc);
-      return { data: { deleted: true }, leave: entry.observerId };
-    }
-    let room = entry.room;
-    if (action) {
-      try {
-        room = transition(room, actor, action);
-      } catch (error) {
-        throw new AccountError(
-          409,
-          error instanceof Error
-            ? error.message
-            : "Session action unavailable.",
-        );
-      }
-      tx.update(doc, { room });
-    }
-    const meeting =
-      actor === "host" || room.stage === "live" ? entry.meeting : "";
-    return {
-      data: {
-        room,
-        actor,
-        meeting,
-        observerAvailable:
-          actor === "host" &&
-          !!observerConfiguration() &&
-          !entry.observerAttempt,
-      },
-      leave: action?.type === "end" ? entry.observerId : undefined,
-    };
-  });
-  if (result.leave) {
-    try {
-      await leaveMeeting(result.leave);
-    } catch {
-      return reply({
-        ...result.data,
-        notice:
-          "Session saved. The meeting host can remove the observer while the provider disconnects it.",
-      });
-    }
+  const rooms = db.collection("shieldRooms");
+  const store: RoomStore = {
+    change: (roomId, step) =>
+      db.runTransaction(async (tx) => {
+        const doc = rooms.doc(roomId);
+        const outcome = step((await tx.get(doc)).data() as Entry | undefined);
+        if (outcome.write === "delete") tx.delete(doc);
+        else if (outcome.write) tx.update(doc, { room: outcome.write.room });
+        return outcome;
+      }),
+  };
+  try {
+    return reply(
+      await serveRoom(store, leaveMeeting, {
+        id,
+        caller,
+        operation,
+        action,
+        observerReady: !!observerConfiguration(),
+      }),
+    );
+  } catch (error) {
+    // The room rules refuse with their own error. The routes build their answer from AccountError.
+    if (error instanceof RoomError)
+      throw new AccountError(error.status, error.message);
+    throw error;
   }
-  return reply(result.data);
 }

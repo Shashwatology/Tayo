@@ -87,7 +87,7 @@ curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/resu
 
 ## Without Firestore, on one machine
 
-`TAYO_ACCOUNT_BOOK=memory` keeps the account records in the server process instead of Firestore. It is for trying the flow locally and for the tests. Records vanish when the process stops, and a Vercel deployment ignores the setting because its instances do not share memory.
+`TAYO_ACCOUNT_BOOK=memory` keeps the account records in the server process instead of Firestore. It is for trying the flow locally and for the tests. Records vanish when the process stops, and a Vercel deployment ignores the setting because its instances do not share memory. The same setting moves the daily count of Claude requests into the process ([ai.md](ai.md#daily-limit-per-account)).
 
 ## Tests
 

@@ -40,6 +40,8 @@ For the separate FastAPI research service, set `TAYO_CORS_ORIGINS` to the comma-
 | `users/{uid}/versions/{one,two,three}` | Owner read and erase. An active Plus entitlement allows writing these three slots. |
 | `entitlements/{uid}` | Owner read. Only the backend writes subscription state. |
 | `accounts/{uid}` | Server-only. The account's Google address and name, and which letters have gone out. See [mail.md](mail.md). |
+| `aiUsage/{uid}` | Server-only. The UTC day and how many Claude requests the account started on it, for the daily limit. See [ai.md](ai.md#daily-limit-per-account). |
+| `shieldRooms/{id}` | Server-only. One shared InterviewShield room: the host's uid, a hash of the candidate's invite key, the meeting link and the session record. The host account and the holder of the invite key can read it and take their own steps. Only the host account can delete it: a delete made with the invite key is refused with 403. The server stops serving a room seven days after it was created, and the included TTL configuration removes it by `expiresAt`. |
 | `billingAccounts/{uid}`, `billingCustomers/{id}` | Server-only mapping and checkout retry state. |
 | `billingEvents/{id}` | Server-only webhook receipt. The included TTL configuration uses `expiresAt`, set 32 days after processing. Verify the policy is active after deployment. |
 
@@ -99,7 +101,7 @@ TAYO_APP_ORIGIN=https://your-tayo-domain.example
 
 | Method and route | Requirement | Response |
 | --- | --- | --- |
-| GET `/api/billing/price` | Active configured price | Minor units and currency |
+| GET `/api/billing/price` | None | `configured: true` with minor units and currency when a live price is set up. `configured: false` with a reason, and status 200, when billing is not set up: that is an expected state, not an error. A 5xx only when Stripe cannot be reached |
 | POST `/api/billing/checkout` | Firebase ID token in Authorization bearer header | Server-created Stripe-hosted URL |
 | POST `/api/billing/portal` | Firebase identity with a billing customer | Stripe portal URL |
 | POST `/api/billing/webhook` | Valid Stripe signature over the original request body | Receipt acknowledgement |

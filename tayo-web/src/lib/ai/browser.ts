@@ -4,6 +4,7 @@ import { accountHeaders, friendlyAccountError } from "@/lib/account/client";
 import {
   isTailored,
   readStream,
+  refusalMessage,
   StreamError,
   type DraftKind,
   type JobBrief,
@@ -33,14 +34,8 @@ async function post(path: string, body: unknown, signal: AbortSignal) {
     throw new ClaudeError("The connection was interrupted.");
   }
   if (response.ok) return response;
-  const data: unknown = await response.json().catch(() => null);
-  const message =
-    data && typeof data === "object" && "error" in data ? data.error : "";
-  throw new ClaudeError(
-    typeof message === "string" && message
-      ? message
-      : "Claude could not be reached.",
-  );
+  // The route's own sentence, the daily limit among them, is shown beside the Claude button.
+  throw new ClaudeError(await refusalMessage(response));
 }
 
 export async function writeWithClaude(

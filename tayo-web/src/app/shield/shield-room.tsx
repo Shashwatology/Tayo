@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -25,6 +24,7 @@ import {
   type Actor,
   type Room,
 } from "@/lib/shield/model";
+import home from "@/components/editorial/home.module.css";
 import styles from "./shield.module.css";
 
 type Connection = { id: string; key?: string };
@@ -185,8 +185,9 @@ export default function ShieldRoom() {
   return (
     <div className={styles.shell}>
       <header className={styles.nav}>
-        <Link href="/" aria-label="Tayo homepage">
-            <Image src="/brand/tayo-lockup.svg" alt="Tayo" width={96} height={32} />
+        {/* The site's wordmark: the homepage's own markup and rule, so there is one drawing of it. */}
+        <Link className={home.brand} href="/" aria-label="Tayo home">
+          Tayo<span aria-hidden="true">.</span>
         </Link>
         <Link href="/studio">
           Candidate studio <ArrowUpRight size={14} />
@@ -249,7 +250,7 @@ export default function ShieldRoom() {
                       <small>
                         {value === "browser"
                           ? "Candidate consent and interviewer-led review."
-                          : "Candidate uploads a recent app-name check."}
+                          : "Candidate uploads a recent app-name check from their own device. It is self-reported and not signed."}
                       </small>
                     </span>
                   </label>
@@ -302,14 +303,18 @@ export default function ShieldRoom() {
                 <li>
                   <strong>A clear invitation</strong>
                   <p>
-                    The candidate sees the collection purpose and can withdraw.
+                    The candidate sees what is collected, and why, before
+                    agreeing, and can decline. In a shared room only the
+                    interviewer can delete the record.
                   </p>
                 </li>
                 <li>
                   <strong>A defined preflight</strong>
                   <p>
                     Desktop mode checks a short list of application names on the
-                    candidate’s device.
+                    candidate’s device. The candidate runs the check and uploads
+                    its report. The report is not signed, so it is the
+                    candidate’s own statement and not proof.
                   </p>
                 </li>
                 <li>
@@ -376,8 +381,10 @@ export default function ShieldRoom() {
                           ? "The shared record includes your device platform, the check time and listed app matches. If you enable extra observations in the checker, it also reports a count of capture-restricted windows and whether a virtual audio input was recognized. Many legitimate tools use these settings."
                         : "This browser session records your consent and the interviewer’s selected follow-up questions."}{" "}
                       Both participants can read the timeline. Shared-room
-                      access expires after seven days. You can withdraw and
-                      delete the room at any time.
+                      access expires after seven days.{" "}
+                      {connection
+                        ? "Only the interviewer can delete the room before then. Ask them if you want it removed."
+                        : "In a shared room only the interviewer can delete the record. This rehearsal stays in this tab and can be deleted at any time."}
                     </p>
                     {connection && (
                       <p>
@@ -426,7 +433,8 @@ export default function ShieldRoom() {
                               Download Windows checker <Download size={13} />
                             </a>
                             <small>
-                              Unsigned development build. macOS build
+                              Unsigned development build, with no published
+                              checksum to compare it against yet. macOS build
                               instructions are in the repository.
                             </small>
                             <input
@@ -466,7 +474,7 @@ export default function ShieldRoom() {
                         <p>
                           {room.mode === "browser"
                             ? "Candidate consent recorded. The browser session is ready to begin."
-                            : "Review the candidate-supplied report before starting."}
+                            : "Review the candidate-supplied report before starting. It was written on the candidate’s device and is not signed, so treat it as their own statement, not as proof."}
                         </p>
                         {canHost && (
                           <button
@@ -591,10 +599,11 @@ export default function ShieldRoom() {
             <div className={styles.privacy}>
               <small>
                 {connection
-                  ? "This room is available to the named host and the holder of the private invitation."
+                  ? "This room is available to the named host and the holder of the private invitation. Only the host can delete it."
                   : "Rehearsal data is cleared when this page reloads."}
               </small>
-              {!confirmDelete ? (
+              {/* The server refuses a delete made with the invite key, so the candidate is not offered one. */}
+              {!canHost ? null : !confirmDelete ? (
                 <button onClick={() => confirm(true)}>Delete session</button>
               ) : (
                 <div>
