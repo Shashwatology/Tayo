@@ -223,6 +223,62 @@ test("years and place are noted only when both sides state them", () => {
   assert.deepEqual(fitNotes("Built things.", partial), []);
 });
 
+test("a senior or entry-level title is weighed against the dated years when the posting names no number", () => {
+  const closed = cv.replace("Jan 2025 – Present", "Jan 2025 – Nov 2026");
+  const bare = { ...strong, description: strong.description.replace("- 4+ years building backend services in Python\n", "") };
+  assert.doesNotMatch(bare.description, /years/);
+  assert.deepEqual(fitNotes(closed, bare), [
+    "The title says senior and the posting gives no number of years. Tayo reads senior as five years or more; the dated jobs in your résumé add up to about 4.",
+  ]);
+  assert.deepEqual(fitNotes(closed, strong), [], "the posting's own number comes first");
+  assert.deepEqual(fitNotes(closed, { ...bare, role: "Staff Engineer, Payments" }), [
+    "The title says staff and the posting gives no number of years. Tayo reads staff or principal as eight years or more; the dated jobs in your résumé add up to about 4.",
+  ]);
+  assert.deepEqual(fitNotes(closed, { ...bare, role: "Backend Engineer, Payments" }), [], "a title with no level says nothing");
+  assert.deepEqual(fitNotes(closed, { ...bare, role: "Engineer, Seniors Care Platform" }), [], "senior is a whole word in the title");
+  assert.deepEqual(fitNotes(closed, { ...bare, role: "Staff Accountant" }), [], "staff is a level only before a craft such as engineer");
+  assert.deepEqual(fitNotes(closed, { ...bare, role: "Lead Generation Specialist" }), [], "a lead to be generated is not a level");
+  assert.match(fitNotes(closed, { ...bare, role: "Sr. Data Scientist" })[0], /^The title says senior and /);
+  const long = closed.replace("Dec 2022 – Dec 2024", "Dec 2018 – Dec 2024").replace("with 4 years", "with 8 years");
+  assert.deepEqual(fitNotes(long, bare), [], "about 8 years: a senior title is no surprise");
+  assert.deepEqual(fitNotes(long, { ...bare, role: "Graduate Engineer Trainee" }), [
+    "The title is an entry-level one. The dated jobs in your résumé add up to about 8 years.",
+  ]);
+  assert.deepEqual(fitNotes(closed, { ...bare, role: "Software Engineering Intern" }), [], "under five years an entry-level title is no surprise either");
+  assert.deepEqual(fitNotes("Built things.", bare), [], "no dated jobs: nothing to weigh the title against");
+});
+
+test("what a posting says about visas and the right to work is passed on, with the résumé's own line when it has one", () => {
+  const closed = cv.replace("Jan 2025 – Present", "Jan 2025 – Nov 2026");
+  const job = (text) => ({ ...strong, description: strong.description + "\n" + text });
+  assert.deepEqual(fitNotes(closed, job("We are unable to sponsor visas for this role.")), [
+    "The posting says the employer does not sponsor visas.",
+  ]);
+  assert.deepEqual(fitNotes(closed, job("This role is not eligible for sponsorship.")), [
+    "The posting says the employer does not sponsor visas.",
+  ]);
+  assert.deepEqual(fitNotes(closed, job("Visa sponsorship is available for the right person.")), [
+    "The posting says visa sponsorship is available.",
+  ]);
+  assert.deepEqual(fitNotes(closed, job("You must be authorized to work in the United States.")), [
+    "The posting asks that you already have the right to work in the United States.",
+  ]);
+  assert.deepEqual(fitNotes(closed, job("Applicants need the right to work here from day one.")), [
+    "The posting asks that you already have the right to work where the job is.",
+  ]);
+  assert.deepEqual(fitNotes(closed, job("You must be eligible to work in the UK without sponsorship.")), [
+    "The posting says the employer does not sponsor visas and asks that you already have the right to work in the UK.",
+  ]);
+  const stated = closed.replace("\n\nSUMMARY", "\nWork authorisation: Indian citizen\n\nSUMMARY");
+  assert.deepEqual(fitNotes(stated, job("No visa sponsorship.")), [
+    "The posting says the employer does not sponsor visas. Your résumé says: “Work authorisation: Indian citizen”.",
+  ]);
+  assert.deepEqual(fitNotes(stated, strong), [], "a posting that says nothing gets no note");
+  assert.deepEqual(fitNotes(closed, job("Our executive sponsor is the CTO, and Visa is one of our card networks.")), [], "a sponsor or a Visa that is not about work permits");
+  const cards = closed.replace("Designed APIs for merchant onboarding", "Integrated Visa and Mastercard for merchant onboarding");
+  assert.deepEqual(fitNotes(cards, job("No visa sponsorship.")), ["The posting says the employer does not sponsor visas."], "the card network in a résumé is not a visa");
+});
+
 test("a repository attached by the evidence check adds the statement as work, never the repository's name as a skill", () => {
   const attached =
     cv +

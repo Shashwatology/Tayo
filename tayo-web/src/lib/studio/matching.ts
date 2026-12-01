@@ -189,7 +189,97 @@ export function rankedEvidence(source: string, posting: string, company = "") {
     .map((item) => item.line);
 }
 
-/** What the posting asks for that is not a skill: years of experience and the place. Only what both sides state. */
+/**
+ * The levels a job title can name. When the posting gives no number of years, Tayo says which number
+ * it reads into the word and what the résumé's dated jobs add up to. "Staff" and "principal" count
+ * only before a craft: a staff accountant or a school principal is not this level.
+ */
+const craft =
+  "(?:[a-z/&+.-]+\\s+){0,3}(?:engineer|developer|scientist|designer|architect|researcher|analyst|consultant|programmer|manager)";
+const levels = [
+  {
+    title: new RegExp("\\b(staff|principal|distinguished)\\s+" + craft + "\\b", "i"),
+    reads: "staff or principal as eight years or more",
+    years: 8,
+  },
+  { title: /\b(senior|sr\.?|lead)\b(?!\s+gen)/i, reads: "", years: 5 },
+];
+const entryLevel =
+  /\b(?:intern(?:ship)?|trainee|apprentice(?:ship)?|fresher|junior|jr\.?|entry[- ]level|graduate\s+(?:engineer|developer|analyst|consultant|program(?:me)?|scheme|software|data))\b/i;
+
+// What a posting says about visas and the right to work.
+const visaSponsor =
+  /\bvisa\s+sponsorship\b|\bsponsor(?:s|ing)?\s+(?:(?:a|an|your|the|any|work|employment|h-?1b)\s+){0,3}(?:visas?|work\s+permits?|work\s+authori[sz]ation)\b|\b(?:visas?|work\s+permits?)\s+(?:can|will|may)\s+be\s+sponsored\b/i;
+const refusal =
+  /\b(?:no|not|unable|cannot|can(?:'|’)?t|won(?:'|’)?t|without|doesn(?:'|’)?t|don(?:'|’)?t|neither|nor|ineligible)\b/i;
+const rightToWork =
+  /\b(?:right\s+to\s+work|(?:legally\s+)?(?:authori[sz]ed|eligible|entitled|permitted|allowed)\s+to\s+work|work\s+authori[sz]ation|valid\s+work\s+(?:permit|visa))\b/i;
+const placeAfter =
+  /^\s+(?:in|within)\s+((?:the\s+)?[A-Z][A-Za-z]*(?:\.[A-Z])*\.?(?:\s+(?:of\s+)?[A-Z][A-Za-z]*){0,3})/;
+/** A line of the résumé that says where its owner may work. A card network is not a visa. */
+const ownPermit =
+  /\b(?:work\s+authori[sz]ation|right\s+to\s+work|(?:authori[sz]ed|eligible|permitted)\s+to\s+work|work\s+permit|visa\s+(?:status|holder)\b|visa\s*:|(?:require|need)s?\s+(?:a\s+)?visa\b|no\s+visa\s+(?:needed|required)|citizen(?:ship)?\b|nationality\b|permanent\s+resident|green\s+card)/i;
+
+/** Whether what is said about sponsoring is a no: a refusing word just before it, in the same clause, or just after. */
+function refused(sentence: string, at: number, length: number) {
+  const before = sentence
+    .slice(0, at)
+    .split(/[,;:—–]|\b(?:but|however|and)\b/i)
+    .at(-1)!
+    .split(/\s+/)
+    .slice(-8)
+    .join(" ");
+  const after = sentence
+    .slice(at + length)
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 3)
+    .join(" ");
+  return refusal.test(before) || refusal.test(after);
+}
+
+function permitNotes(source: string, description: string): string[] {
+  let no = false;
+  let yes = false;
+  let where: string | null = null;
+  for (const sentence of description.split(/(?<=[.!?])\s+|\n+/)) {
+    const sponsor = visaSponsor.exec(sentence) ?? /\bsponsorship\b/i.exec(sentence);
+    if (sponsor) {
+      if (refused(sentence, sponsor.index, sponsor[0].length)) no = true;
+      // Sponsorship with no mention of a visa may be of an event or a team: only a refusal is read as about visas.
+      else if (visaSponsor.test(sentence)) yes = true;
+    }
+    const right = rightToWork.exec(sentence);
+    if (right && where === null) {
+      const place = placeAfter.exec(sentence.slice(right.index + right[0].length));
+      where = place ? "in " + place[1] : "where the job is";
+    }
+  }
+  const notes: string[] = [];
+  if (no && where !== null)
+    notes.push(
+      `The posting says the employer does not sponsor visas and asks that you already have the right to work ${where}.`,
+    );
+  else if (no) notes.push("The posting says the employer does not sponsor visas.");
+  else if (where !== null)
+    notes.push(`The posting asks that you already have the right to work ${where}.`);
+  if (notes.length) {
+    const own = source
+      .split(/\r?\n/)
+      .map((line) => line.replace(/^[\s•*·-]+/, "").trim())
+      .find((line) => ownPermit.test(line));
+    if (own) notes[0] += ` Your résumé says: “${own.length > 140 ? own.slice(0, 139) + "…" : own}”.`;
+  }
+  if (yes && !no) notes.push("The posting says visa sponsorship is available.");
+  return notes;
+}
+
+/**
+ * What the posting asks for that is not a skill. Years and place are noted only when both sides state
+ * them. A level in the title is weighed against the dated years when the posting names no number.
+ * What the posting says about visas and the right to work is passed on as it is, with the résumé's
+ * own line on the matter when it has one.
+ */
 export function fitNotes(
   source: string,
   job: { role: string; description: string; location: string },
@@ -203,6 +293,21 @@ export function fitNotes(
     notes.push(
       `The posting asks for ${asked[1]}+ years. The dated jobs in your résumé add up to about ${parsed.years}.`,
     );
+  if (!asked && parsed.years !== null) {
+    const level = levels
+      .map((item) => ({ item, found: item.title.exec(job.role) }))
+      .find((each) => each.found);
+    if (level?.found) {
+      const word = level.found[1].toLowerCase().replace(/^sr\.?$/, "senior");
+      if (parsed.years < level.item.years)
+        notes.push(
+          `The title says ${word} and the posting gives no number of years. Tayo reads ${level.item.reads || word + " as five years or more"}; the dated jobs in your résumé add up to about ${parsed.years}.`,
+        );
+    } else if (entryLevel.test(job.role) && parsed.years >= 5)
+      notes.push(
+        `The title is an entry-level one. The dated jobs in your résumé add up to about ${parsed.years} years.`,
+      );
+  }
   const place = job.location.trim();
   if (place && parsed.location && !/remote|anywhere/i.test(place)) {
     const here = parsed.location.toLowerCase().split(/[^a-z]+/).filter((word) => word.length > 2);
@@ -210,6 +315,7 @@ export function fitNotes(
     if (here.length && !here.some((word) => there.includes(word)))
       notes.push(`The role is in ${place}. Your résumé gives ${parsed.location}.`);
   }
+  notes.push(...permitNotes(source, job.description));
   return notes;
 }
 
