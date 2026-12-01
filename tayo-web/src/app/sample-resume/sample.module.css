@@ -219,8 +219,10 @@
   .header h1 {
     font-size: clamp(2.65rem, 10vw, 4rem);
   }
+  /* On a phone anything to press is at least 44px high. The bar and the rows
+     of the file list give up padding for it, so they are the height they were. */
   .toolbar {
-    padding: 0.7rem 0.25rem;
+    padding: 0.5rem 0.25rem;
     min-height: 60px;
     gap: 0.35rem;
   }
@@ -233,10 +235,19 @@
   .actions a,
   .home,
   .print {
+    min-height: 44px;
     font-size: 0.82rem;
   }
   .print {
     padding: 0.5rem;
+  }
+  .files li {
+    padding: 2px 0;
+  }
+  .files a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
   .footer {
     align-items: flex-start;

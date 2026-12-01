@@ -721,6 +721,28 @@
   outline: 2px solid var(--hot);
   outline-offset: 3px;
 }
+/*
+ * In the list the cards are short and 5px apart. Each button takes half of
+ * that gap above and below, so there is more of it to press and no two of
+ * them overlap.
+ */
+@container (max-width: 640px) {
+  .turn {
+    inset: -2.5px 0;
+  }
+}
+/*
+ * While the chart's chapter is not showing, a card is not drawn, so its button
+ * takes no presses. The keyboard still reaches it, and that brings the chart
+ * back. Like a link in a chapter that is off (journey.module.css), it has room
+ * of its own to spare then, so that measured where the story is drawn smaller
+ * it is never under 44px high on a phone.
+ */
+[data-ch]:not([data-on]) .turn {
+  inset-block: -12px;
+  pointer-events: none;
+  transition: inset 0s linear 0.35s;
+}
 .live .agent:hover,
 .live .agent:focus-within {
   z-index: 5;

@@ -230,7 +230,6 @@ function WorkspaceScreen({ scope, gated, signedInAs, mail }: ScreenProps) {
         <div className="stu-top-right">
           <label className="stu-theme">
             <Monitor size={15} />
-            <span className="sr-only">Appearance</span>
             <select
               aria-label="Appearance"
               value={theme}
@@ -257,7 +256,8 @@ function WorkspaceScreen({ scope, gated, signedInAs, mail }: ScreenProps) {
         </div>
       </header>
       <div className="stu-shell">
-        <aside className="stu-rail">
+        {/* Not an aside: the nav inside is the landmark, and the page has one aside beside the work. */}
+        <div className="stu-rail">
           <span className="stu-rail-title">Workspace</span>
           <nav aria-label="Candidate workspace">
             {tabs.map((t) => (
@@ -277,7 +277,7 @@ function WorkspaceScreen({ scope, gated, signedInAs, mail }: ScreenProps) {
               {remember ? "Saved on this device" : "Session workspace"}
             </span>
           </div>
-        </aside>
+        </div>
         <main className="stu-main">
           {!gated && (
             <p className="stu-setup" role="note">

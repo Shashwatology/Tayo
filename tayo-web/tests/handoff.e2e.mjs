@@ -204,12 +204,13 @@ try {
       name: "Five specialist agents",
     });
     assert.equal(await specialists.getByRole("button").count(), 5);
-    const parent = await head.boundingBox();
     for (const role of roles) {
       const button = specialists.getByRole("button", {
         name: role,
         exact: true,
       });
+      // Both boxes are read together: pressing a desk lower down scrolls a short screen.
+      const parent = await head.boundingBox();
       const bounds = await button.boundingBox();
       assert(
         bounds.y >= parent.y + parent.height,

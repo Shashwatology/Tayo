@@ -62,3 +62,12 @@
 .grid li svg { flex:none; margin-top:2px; }
 .shell :focus-visible,.panel :focus-visible { outline:3px solid #a44024; outline-offset:3px; }
 @media(max-width:760px) { .login { grid-template-columns:1fr; gap:25px; } .intro .sheet { display:none; } .grid { grid-template-columns:1fr; } .grid p { min-height:0; } .login h1 br { display:none; } .kicker { font-size:.8125rem; } }
+/* On a phone anything to press is at least 44px high. A link in a bar, and the line that opens the older sign-in, take the difference back in their margins, so the bars and the card are the height they were. */
+@media(max-width:760px) {
+  .nav .brand { min-height:44px; margin-block:-4.6px; }
+  .nav nav a,.footer a { min-height:44px; min-width:44px; justify-content:center; margin-block:-10px; }
+  .legacy summary,.panel summary { padding-block:11.8px; margin-block:-9.8px; }
+  .legacy[open] summary,.panel[open] summary { margin-bottom:6.2px; }
+  .legacy .stack>a { display:flex; align-items:center; min-height:44px; padding:0; }
+  .stack input,.stack select { min-height:44px; }
+}

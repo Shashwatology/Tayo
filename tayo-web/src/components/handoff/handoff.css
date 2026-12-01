@@ -665,12 +665,57 @@
   .hf-copy .hf-textlink {
     font-size: 0.83rem;
   }
-  .hf .hf-copy .hf-key {
-    min-height: 42px;
-  }
+  /*
+   * On a phone anything to press is at least 44px high. Where that is more
+   * than it was, the difference is taken back in the margin, so the bar and
+   * the words under the picture are the height they were.
+   */
   .hf .hf-key {
+    min-height: 44px;
     padding: 9px 13px;
     font-size: 0.83rem;
+  }
+  .hf .hf-copy .hf-key {
+    margin-block: -1px;
+  }
+  /* The line under the link is its bottom edge, so the height is added above the words. */
+  .hf .hf-textlink {
+    margin-top: -17.1px;
+    padding-top: 20.1px;
+  }
+  .hf-nav-inner > a,
+  .hf-footer > a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin-block: -4px;
+  }
+  .hf .hf-studio {
+    margin-block: -1.5px;
+    padding-block: 11.5px;
+  }
+  .hf-menu {
+    width: 44px;
+    height: 44px;
+    margin-block: -4px;
+  }
+  .hf-pop a {
+    padding-block: 10px;
+  }
+  .hf-reads summary {
+    margin-block: -10px;
+    padding-block: 10px;
+  }
+  .hf-footer nav a {
+    min-width: 44px;
+    margin: -12.25px 0;
+    padding: 12.25px 0;
+    text-align: center;
+  }
+  /* On the narrowest phones the links no longer fit beside the wordmark: they go under it. */
+  .hf-footer {
+    flex-wrap: wrap;
+    gap: 20px 16px;
   }
   .hf-controls {
     display: block;

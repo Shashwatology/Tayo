@@ -576,6 +576,23 @@
     letter-spacing: normal;
     line-height: 1.5;
   }
+  /* On a phone anything to press is at least 44px high (see home.module.css):
+     a link takes the difference back in its margin. The button that opens
+     "How it works today" is simply that tall, and each agent's row 12px longer. */
+  .lead a,
+  .roles a,
+  .repos a {
+    margin: -12.25px 0;
+    padding: 12.25px 0;
+  }
+  .fine summary {
+    min-height: 44px;
+  }
+  .form input,
+  .form button,
+  .clear {
+    height: 44px;
+  }
 }
 @media (max-width: 470px) {
   .promises {

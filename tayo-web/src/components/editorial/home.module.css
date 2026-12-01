@@ -35,7 +35,7 @@
   top: 8px;
   transform: translateY(-160%);
   z-index: 30;
-  padding: 9px 16px;
+  padding: 10px 16px;
   background: white;
   color: black;
 }
@@ -644,10 +644,41 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+  /*
+   * On a phone anything to press is at least 44px high. A button is that
+   * tall. A link that is only words takes the difference as space of its own
+   * and gives it back in its margin, so the lines around it stay where they
+   * were.
+   */
+  .brand {
+    margin: -4.5px 0;
+    padding: 6.5px 0 10.5px;
+  }
+  .footer .brand {
+    margin: -5px 0;
+    padding: 7px 0 11px;
+  }
   .navCta {
     gap: 9px;
-    padding: 5px 5px 5px 12px;
+    padding: 7px 7px 7px 14px;
     font-size: 13px;
+  }
+  .filmHead button,
+  .mobileMenu > button {
+    width: 44px;
+    height: 44px;
+  }
+  .mobileMenu a {
+    padding: 11.5px 12px;
+  }
+  .sectionLink,
+  .explain a,
+  .footer nav a {
+    margin: -12.25px 0;
+    padding: 12.25px 0;
+  }
+  .lightButton {
+    min-height: 44px;
   }
   /* On a phone no words are set under 13px. */
   .kicker,
@@ -671,8 +702,8 @@
     letter-spacing: clamp(0em, calc((91vw - 316px) / 21), 0.115em);
   }
   .navCtaIcon {
-    width: 26px;
-    height: 26px;
+    width: 30px;
+    height: 30px;
   }
   .primary {
     padding: 13px 15px;
@@ -726,8 +757,9 @@
     flex-wrap: wrap;
     padding: 20px 0 30px;
   }
+  /* Two rows of links are 44px apart, so one row's links are not pressed for the other's. */
   .footer nav {
-    gap: 13px;
+    gap: 24.5px 13px;
   }
 }
 @media (max-width: 470px) {

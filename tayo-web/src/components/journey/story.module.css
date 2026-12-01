@@ -1436,7 +1436,11 @@
 }
 /* On a phone no words are set under 13px. Each line and button keeps the box it had. */
 @media (max-width: 760px) {
+  /* The link is 44px high to press. What it gains is above the words and is
+     taken back in the margin, so the words and the line under them stay put. */
   .more {
+    margin-top: -13px;
+    padding-top: 25px;
     font-size: 13px;
     line-height: 18px;
   }

@@ -809,3 +809,47 @@
     font-size: 13px;
   }
 }
+/* On a phone anything to press is at least 44px high. Like the block above, this comes after the
+   sizes it has to outrank. */
+@media (max-width: 760px) {
+  .stu button,
+  .stu select,
+  .stu a:is(.stu-btn, .stu-outline, .stu-text),
+  .stu :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea) {
+    min-height: 44px;
+  }
+  .stu-logo {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .stu-user,
+  .stu-icon,
+  .stu-status button {
+    min-width: 44px;
+  }
+  /* A row that opens: its own padding does what the block's did, so it is 44px high and only 9.5px taller. */
+  .stu details {
+    padding-top: 0.5px;
+  }
+  .stu summary {
+    padding: 11.5px 0;
+  }
+  .stu details[open] > summary {
+    margin-bottom: 3.5px;
+  }
+  /* A tick box is as small as it was: the line beside it is part of what is pressed, and that is 44px high. */
+  .stu label.stu-check {
+    min-height: 44px;
+  }
+  .stu-stage-filters button {
+    padding-inline: 14px;
+  }
+}
+/* The account button is 14px wider than it was. On the narrowest phones the stroke
+   between the wordmark and "Candidate studio" gives way, so the bar still fits. */
+@media (max-width: 359px) {
+  .stu-divider {
+    display: none;
+  }
+}

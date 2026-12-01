@@ -70,7 +70,8 @@
   letter-spacing: -0.055em;
 }
 .heading h1 {
-  font-size: clamp(49px, 6.6vw, 88px);
+  /* 49px at the least, or less on a phone under 356px wide, where the one long word would not fit. */
+  font-size: clamp(min(49px, 13.8vw), 6.6vw, 88px);
   line-height: 1.02;
   margin: 14px 0 0;
 }
@@ -139,9 +140,31 @@
   border-color: #9c4830;
   background: #f9eee7;
 }
+/*
+ * The round control is drawn here, in a box large enough to press: 24px, and
+ * 44px on a phone. The ring is the 13px the browser's own control was and is
+ * where that was: the rest of the box is clear and is taken back in the margin.
+ */
 .option input {
-  accent-color: #aa4125;
-  margin-top: 4px;
+  --ring: #767a70;
+  --dot: transparent;
+  --focus: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: -1.5px -5.5px -5.5px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--dot) 0 3.25px, transparent 3.75px),
+    radial-gradient(circle, transparent 0 5px, var(--ring) 5.5px 6.25px, transparent 6.75px),
+    radial-gradient(circle, transparent 0 8px, var(--focus) 8.5px 10.5px, transparent 11px);
+  cursor: pointer;
+}
+.option input:checked {
+  --ring: #aa4125;
+  --dot: #aa4125;
 }
 .option strong,
 .option small {
@@ -170,6 +193,24 @@
 .shell :is(button, a, input):focus-visible {
   outline: 3px solid #d77242;
   outline-offset: 3px;
+}
+/* The round control shows it has the keyboard with a ring close around it, not around its whole box. */
+.card .option input:focus-visible {
+  --focus: #d77242;
+  outline: none;
+}
+/* Where the system sets the colours, the browser draws its own control. */
+@media (forced-colors: active) {
+  .card .option input,
+  .card .option input:focus-visible {
+    -webkit-appearance: auto;
+    appearance: auto;
+    width: 13px;
+    height: 13px;
+    margin: 4px 0 0;
+    background: none;
+    outline: revert;
+  }
 }
 .shell button:disabled {
   opacity: 0.5;
@@ -339,6 +380,22 @@
   .timeline time,
   .privacy button {
     font-size: 13px;
+  }
+  /* On a phone anything to press is at least 44px high. The link in the bar
+     takes the difference back in its margin, so the bar is the height it was. */
+  .nav a + a,
+  .card > a,
+  .actions a,
+  .privacy button {
+    min-height: 44px;
+  }
+  .nav a + a {
+    margin-block: -10px;
+  }
+  .option input {
+    width: 44px;
+    height: 44px;
+    margin: -11.5px -15.5px -15.5px;
   }
   .main {
     padding-top: 35px;
