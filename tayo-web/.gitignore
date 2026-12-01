@@ -42,3 +42,8 @@ firestore-debug.log
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Firebase service-account keys must never be committed
+*adminsdk*.json
+service-account*.json
+serviceAccount*.json

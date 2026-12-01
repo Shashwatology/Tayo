@@ -54,7 +54,7 @@ This document establishes the verified operational baseline at the start of V16.
 
 Physical inspection of the local SQLite database verifies:
 - **Total Relational Tables**: 44
-- **Users**: 27 (1 authentic developer account `shashwatology.s@gmail.com`, 1 seed test fixture `alice.chen@stanford.edu`, 25 automated E2E test runs)
+- **Users**: 27 (1 authentic developer account (address removed), 1 seed test fixture `alice.chen@stanford.edu`, 25 automated E2E test runs)
 - **Profiles**: 14
 - **Opportunities**: 22 authentic opportunities discovered and persisted
 - **Matches**: 31 calculated match fit records

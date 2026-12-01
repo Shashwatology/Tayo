@@ -32,7 +32,8 @@ def auth_user():
     """Create a verified test user with clean session credentials."""
     db = SessionLocal()
     unique_email = f"student_{uuid.uuid4().hex[:8]}@tayo.edu"
-    raw_password = "SecurePassword2026!"
+    # A throwaway value made up for each run: it is not a password anybody uses
+    raw_password = f"throwaway-{uuid.uuid4().hex}"
 
     user = User(
         email=unique_email,
@@ -246,11 +247,32 @@ def test_application_outcome_recording_and_listing(auth_user):
         assert itm["outcome_status"] == "APPLIED"
 
 
-def test_admin_beta_summary_metrics():
-    """Verify GET /api/v1/dashboard/admin/beta-summary returns privacy-safe aggregate counts."""
-    resp = client.get("/api/v1/dashboard/admin/beta-summary")
+def test_admin_beta_summary_metrics(auth_user):
+    """Verify GET /api/v1/dashboard/admin/beta-summary returns privacy-safe aggregate counts to an operator only."""
+    from tests.conftest import auth_headers, create_test_user
+
+    # No session token
+    assert client.get("/api/v1/dashboard/admin/beta-summary").status_code == 401
+
+    # An ordinary signed-in student is refused
+    login_resp = client.post(
+        "/api/v1/auth/login",
+        json={"email": auth_user["email"], "password": auth_user["password"]},
+    )
+    member_headers = {"Authorization": f"Bearer {login_resp.json()['access_token']}"}
+    assert client.get("/api/v1/dashboard/admin/beta-summary", headers=member_headers).status_code == 403
+
+    # An operator account (role ADMIN, set in the database) gets the counts
+    db = SessionLocal()
+    try:
+        operator_headers = auth_headers(create_test_user(db, role="ADMIN", full_name="Beta Operator"))
+    finally:
+        db.close()
+
+    resp = client.get("/api/v1/dashboard/admin/beta-summary", headers=operator_headers)
     assert resp.status_code == 200
     data = resp.json()
+    assert data["authentic_developer_users"] >= 1
     assert "total_registered_users" in data
     assert "total_opportunities_count" in data
     assert "outcomes_breakdown" in data

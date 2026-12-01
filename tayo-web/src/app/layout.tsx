@@ -3,6 +3,7 @@ import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
+import { siteUrl } from "@/lib/site";
 
 export const viewport: Viewport = {
   themeColor: "#F8F7F3",
@@ -11,23 +12,23 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.TAYO_APP_ORIGIN || (process.env.VERCEL_URL ? "https://" + process.env.VERCEL_URL : "http://localhost:3000")),
+  metadataBase: new URL(siteUrl()),
   title: "Tayo | Career Studio and InterviewShield",
   description:
     "Turn your experience into a job search, a tailored application and a focused interview plan. Run consent-based interviews with Tayo InterviewShield.",
   keywords: [
-    "TAYO",
-    "opportunity intelligence",
-    "research internships",
-    "fellowships",
-    "career operating system",
-    "academic matching",
+    "Tayo",
+    "career studio",
+    "résumé",
+    "job search",
+    "interview preparation",
+    "InterviewShield",
   ],
   authors: [{ name: "TAYO" }],
   openGraph: {
     title: "Tayo | Career Studio and InterviewShield",
     description:
-      "TAYO understands your profile, discovers relevant opportunities, and helps you take the next step.",
+      "Turn your experience into a job search, a tailored application and a focused interview plan.",
     type: "website",
   },
 };

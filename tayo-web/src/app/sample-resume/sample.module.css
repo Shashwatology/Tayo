@@ -49,6 +49,12 @@
 .files a:hover {
   text-decoration: underline;
 }
+/* A line of text alone is 21 to 23px high: this gives the link enough height to press. */
+.actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
 .print {
   background: var(--ink);
   color: white;
@@ -82,7 +88,7 @@
 .eyebrow,
 .section h2 {
   font-family: "Geist Mono Variable", ui-monospace, monospace;
-  font-size: 0.81rem;
+  font-size: 0.8125rem;
   font-weight: 550;
   letter-spacing: 0.105em;
   text-transform: uppercase;
@@ -160,7 +166,7 @@
   border-top: 1px solid var(--rule);
   margin-top: auto;
   padding-top: 0.6rem;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .sheet section:last-of-type {
@@ -213,8 +219,10 @@
   .header h1 {
     font-size: clamp(2.65rem, 10vw, 4rem);
   }
+  /* On a phone anything to press is at least 44px high. The bar and the rows
+     of the file list give up padding for it, so they are the height they were. */
   .toolbar {
-    padding: 0.7rem 0.25rem;
+    padding: 0.5rem 0.25rem;
     min-height: 60px;
     gap: 0.35rem;
   }
@@ -227,10 +235,19 @@
   .actions a,
   .home,
   .print {
+    min-height: 44px;
     font-size: 0.82rem;
   }
   .print {
     padding: 0.5rem;
+  }
+  .files li {
+    padding: 2px 0;
+  }
+  .files a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
   .footer {
     align-items: flex-start;

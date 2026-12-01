@@ -32,7 +32,7 @@ services:
       - DB_POSTGRESDB_PASSWORD=${POSTGRES_PASSWORD:?Set the database password}
       - N8N_BASIC_AUTH_ACTIVE=true
       - N8N_BASIC_AUTH_USER=${N8N_USER:-admin}
-      - N8N_BASIC_AUTH_PASSWORD=${N8N_PASSWORD:-tayon8npass}
+      - N8N_BASIC_AUTH_PASSWORD=${N8N_PASSWORD:?Set the n8n password}
     ports:
       - "127.0.0.1:5678:5678" # Put behind a reverse proxy in production
     volumes:
@@ -69,6 +69,12 @@ services:
       - FIRECRAWL_API_KEY=${FIRECRAWL_API_KEY:-}
       - OPENALEX_API_KEY=${OPENALEX_API_KEY:-}
       - RESEND_API_KEY=${RESEND_API_KEY:-}
+      # Contact address sent to OpenAlex; left out of the request when empty
+      - OPENALEX_MAILTO=${OPENALEX_MAILTO:-}
+      # Per-user and service-wide ceilings for paid discovery calls (docs/COST_CONTROL.md)
+      - DISCOVERY_USER_MINUTE_LIMIT=${DISCOVERY_USER_MINUTE_LIMIT:-3}
+      - DISCOVERY_USER_DAILY_LIMIT=${DISCOVERY_USER_DAILY_LIMIT:-20}
+      - DISCOVERY_GLOBAL_DAILY_LIMIT=${DISCOVERY_GLOBAL_DAILY_LIMIT:-200}
       - SECRET_KEY=${SECRET_KEY:?Set a unique signing key of at least 32 characters}
       - APP_ENV=${APP_ENV:-production}
       - ENVIRONMENT=${APP_ENV:-production}

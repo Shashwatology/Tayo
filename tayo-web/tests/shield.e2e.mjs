@@ -9,11 +9,15 @@ assert.equal(typeof (await guest.json()).error, "string");
 const invalidRoom = await fetch(origin + "/api/shield/wrong");
 assert.equal(invalidRoom.status, 404);
 assert.equal(typeof (await invalidRoom.json()).error, "string");
+// Where billing is not set up the price route answers 200 with `configured: false`;
+// a 503 is left for a real failure, such as Stripe not answering.
 const pricing = await fetch(origin + "/api/billing/price");
 assert.ok([200, 503].includes(pricing.status));
 const price = await pricing.json();
-if (pricing.ok) assert.ok(price.unitAmount > 0 && price.currency === "inr");
-else assert.equal(typeof price.error, "string");
+if (!pricing.ok) assert.equal(typeof price.error, "string");
+else if (price.configured)
+  assert.ok(price.unitAmount > 0 && price.currency === "inr");
+else assert.equal(price.unitAmount, undefined);
 const browser = await chromium.launch({
   executablePath: process.env.TAYO_CHROMIUM || undefined,
 });

@@ -2,10 +2,15 @@
 TAYO Real User to Opportunity Controlled Matching Test
 Master Engineering Directive V11.0 — Phase 24
 Executes controlled matching, gap analysis, and action planning
-for the authentic profile of Shashwat Anil Kumar Upadhyay against 3 real DB opportunities.
+for one existing account's profile against 3 real DB opportunities.
+
+The account is named by its address, never written into the code:
+    python scripts/test_real_user_matching.py you@example.org
+or set TAYO_PROFILE_EMAIL.
 """
 
 import asyncio
+import os
 import sys
 from pathlib import Path
 
@@ -28,19 +33,24 @@ from app.models import Match, Opportunity, Profile, User  # noqa: E402
 
 
 async def run_controlled_test():
+    email = sys.argv[1] if len(sys.argv) > 1 else os.getenv("TAYO_PROFILE_EMAIL")
+    if not email:
+        print("Usage: python scripts/test_real_user_matching.py you@example.org  (or set TAYO_PROFILE_EMAIL)")
+        return
+
     db = SessionLocal()
     try:
-        user_id = "user_shashwat_upadhyay"
-        user = db.query(User).filter(User.id == user_id).first()
-        profile = db.query(Profile).filter(Profile.user_id == user_id).first()
+        user = db.query(User).filter(User.email == email).first()
+        profile = db.query(Profile).filter(Profile.user_id == user.id).first() if user else None
 
         if not user or not profile:
-            print("Error: Real user or profile not found in DB.")
+            print("Error: no account with that address, or it has no profile yet.")
             return
+        user_id = user.id
 
         print("=" * 80)
         print("TAYO CONTROLLED REAL-USER MATCHING TEST")
-        print(f"Candidate: {user.full_name} ({user.email})")
+        print(f"Account ID: {user.id}")
         print(f"Profile ID: {profile.id}")
         print("=" * 80)
 

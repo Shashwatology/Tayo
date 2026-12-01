@@ -7,10 +7,12 @@ and prevents false merges while preserving full audit provenance.
 import hashlib
 import logging
 import re
+from collections.abc import Sequence
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 from sqlalchemy.orm import Session
 
+from ...access import opportunity_scope
 from ...models import Opportunity
 from .schemas import OpportunityCandidate
 
@@ -135,26 +137,39 @@ class OpportunityDeduplicator:
         return list(seen_fingerprints.values()), duplicates_count
 
     def find_existing_opportunity(
-        self, candidate: OpportunityCandidate, db: Session
+        self,
+        candidate: OpportunityCandidate,
+        db: Session,
+        organization_ids: Sequence[str | None] | None = None,
     ) -> Opportunity | None:
         """
         Finds a matching existing opportunity in the database using high-precision signals:
         1. Canonical URL match
         2. External ID match (if present)
         3. Normalized title + organization match
+
+        `organization_ids` limits the search to those workspaces (None in the list
+        stands for the shared catalog), so a run never merges into a row that
+        belongs to another workspace. Leaving it out searches every row.
         """
         norm_candidate_url = normalize_url(candidate.url)
 
+        def in_scope():
+            query = db.query(Opportunity)
+            if organization_ids is not None:
+                query = query.filter(opportunity_scope(organization_ids))
+            return query
+
         # 1. Query by exact URL or canonical URL
         if candidate.url:
-            opp_by_url = db.query(Opportunity).filter(Opportunity.url == candidate.url).first()
+            opp_by_url = in_scope().filter(Opportunity.url == candidate.url).first()
             if opp_by_url:
                 return opp_by_url
 
         # Check all URLs if candidate URL is present
         if norm_candidate_url:
             all_url_opps = (
-                db.query(Opportunity)
+                in_scope()
                 .filter(Opportunity.url.isnot(None))
                 .all()
             )
@@ -165,7 +180,7 @@ class OpportunityDeduplicator:
         # 2. Query by external_id if present
         if candidate.external_id:
             opp_by_ext = (
-                db.query(Opportunity)
+                in_scope()
                 .filter(Opportunity.external_id == candidate.external_id)
                 .first()
             )
@@ -174,7 +189,7 @@ class OpportunityDeduplicator:
 
         # 3. Query by exact Title + Institution/Organization
         exact_title_match = (
-            db.query(Opportunity)
+            in_scope()
             .filter(
                 Opportunity.title == candidate.title,
                 Opportunity.institution == candidate.organization,
@@ -190,7 +205,7 @@ class OpportunityDeduplicator:
 
         if candidate_title_key and candidate_org_key:
             potential_opps = (
-                db.query(Opportunity)
+                in_scope()
                 .filter(Opportunity.institution.isnot(None))
                 .all()
             )

@@ -173,12 +173,12 @@ Executed via `autocoldmailer/scripts/test_v13_e2e_pipeline.py`:
 TAYO V13.0 MASTER END-TO-END PIPELINE EXECUTION (PHASE 23)
 ================================================================================
 [STEP 1/11] Setting up Tenant Organization & Researcher User...
-  Loaded Authentic User: Shashwat Anil Kumar Upadhyay (shashwatology.s@gmail.com) [ID: user_shashwat_upadhyay]
+  Loaded Authentic User: [name removed] ([address removed]) [ID: removed]
   Tenant Org: Stanford AI Laboratory [ID: 1425b474-d05c-4d8b-84bd-b3c510305230]
 
 [STEP 2/11] Verifying Researcher Profile Intelligence...
   Profile Status: ACTIVE (Authentic User Ingested)
-  Skills in Profile: 7 (Computer Vision & ViTs, Multimodal Foundation Models, Python, Cybersecurity & Behavioral Analytics...)
+  Skills in Profile: 7 ([skill names removed])
 
 [STEP 3/11] Running Research Orchestrator across Live Providers...
   Orchestrator discovered 5 deduplicated candidates.
@@ -205,7 +205,7 @@ TAYO V13.0 MASTER END-TO-END PIPELINE EXECUTION (PHASE 23)
 
 [STEP 9/11] Drafting Outreach Email...
   Draft ID: f128c2b7-afd4-4606-83e6-83a8f1058ddc
-  Subject: Prospective Research Inquiry: Research Fellow (Robot Learning & Manipulation) - Shashwat Anil Kumar Upadhyay
+  Subject: Prospective Research Inquiry: Research Fellow (Robot Learning & Manipulation) - [name removed]
   Draft Status: DRAFTED (Permanently locked to DRAFTED)
 
 [STEP 10/11] Enforcing Human Approval Gate (AUTO_SEND=false)...

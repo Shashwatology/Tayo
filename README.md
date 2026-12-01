@@ -27,16 +27,24 @@ Open [localhost:3000](http://localhost:3000). The local candidate workflow works
 | `/sample-resume` | Inspectable, printable A4 candidate sample with runnable project evidence |
 | `/studio?tab=agents` | Outreach, live job research, résumé PDF design, Google Calendar and GitHub evidence. See the [agent and motion handoff](docs/design/handoff-review.md). |
 | `/studio` | Résumé import, skill map, STAR evidence, employer job discovery, tailored application, tracker, interview practice, study file and INR offers |
-| `/shield` | Local rehearsal and private shared pilot rooms, consent, preflight, follow-ups, export and deletion |
+| `/shield` | Local rehearsal and private shared pilot rooms, consent, preflight, follow-ups, export, and deletion by the host |
 | `/login`, `/plans` | Firebase Google sign-in, cloud workspaces, Stripe recurring checkout and billing portal |
 | `/dashboard` | Original research-opportunity application, backed by the separate FastAPI service |
 
 ## Integrations
 
 - Research reads 47 Greenhouse, Lever and Ashby employer boards, Freelancer projects and We Work Remotely. The daily snapshot records feed availability and deduplicated source URLs. The Chrome MV3 extension fills supported empty contact fields when requested. The applicant reviews the employer form and submits. [Extension](extension/README.md)
+- After a first Google sign-in Tayo sends a welcome email over SMTP, one reminder when the studio still has no résumé 30 minutes later, and an Excel sheet of employers whose open roles match the candidate’s target. [Email setup](tayo-web/docs/mail.md) · [How the web app is put together](tayo-web/docs/architecture.md)
 - Firestore isolates candidates’ saved records. Stripe manages paid cloud checkpoints. Gmail status suggestions, reviewed mail and private calendar events request the Google scope needed for that action. Owner configuration activates these workflows. [Account and billing setup](tayo-web/docs/accounts-and-billing.md)
-- Desktop checker sources compare application names with a short list. The Windows binary is an unsigned pilot build. macOS signing and notarization require Apple tooling. The optional Recall bot documents meeting attendance with media recording off. Coverage and false-positive rates require pilots. [Pilot details](docs/delivery/PILOT.md)
+- Desktop checker sources compare application names with a short list. The candidate runs the checker and uploads its report, an unsigned file, so the report is a self-reported signal and not proof. The Windows binary is an unsigned pilot build. macOS signing and notarization require Apple tooling. The optional Recall bot documents meeting attendance with media recording off. Coverage and false-positive rates require pilots. [Limits of the desktop check](#limits-of-the-desktop-check) · [Pilot details](docs/delivery/PILOT.md)
 - Use **tayo-web** as the Vercel project root. The original FastAPI service needs a separate host, database and signing key. [Legacy architecture](docs/ARCHITECTURE.md) · [V16 documentation](docs/TAYO_V16_README.md)
+
+## Limits of the desktop check
+
+- **The report is self-reported.** The checker runs on the candidate’s own machine and saves a plain JSON file, which the candidate then uploads. Nothing signs that file, and the server cannot tell whether the checker wrote it, so a candidate can write or edit one by hand. A report with no matches is the candidate’s own statement. It is not proof that nothing was running, and it should not be offered to anyone as proof.
+- **The checker is not code-signed.** `tayo-web/public/checker/TayoChecker.exe` is an unsigned development build, so Windows cannot show who published it. The macOS app is built from source, and is signed and notarized only when the person building it supplies an Apple identity.
+- **No checksum is published yet.** Until one is, a download cannot be checked against anything. To publish one with each release, run `checker/windows/build.ps1`. It rebuilds the file, runs its self-test and prints the file’s SHA-256 last. Commit the rebuilt file, then put that SHA-256 in the release notes and beside the download link on `/shield`, replacing the line there that says none is published. The release notes are the copy that does not sit on the same site as the file.
+- **Checking a download.** Work out the SHA-256 of the file you downloaded and compare it with the published value, character for character: `Get-FileHash -Algorithm SHA256 .\TayoChecker.exe` in PowerShell, `certutil -hashfile TayoChecker.exe SHA256` in Command Prompt, or `shasum -a 256 TayoChecker.exe` on macOS and Linux. A match shows the file is the one that was released. It says nothing about the reports made with it.
 
 ## Test and build
 

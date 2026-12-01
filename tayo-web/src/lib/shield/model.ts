@@ -110,7 +110,9 @@ export function transition(
         consent: true,
         stage: room.mode === "browser" ? "ready" : "invited",
       };
-      text = "Candidate agreed to the session notice, version 1";
+      // The number names the notice shown on the Shield page. Raise it when that notice changes in
+      // substance. Version 2 says that only the interviewer can delete a shared room.
+      text = "Candidate agreed to the session notice, version 2";
       break;
     case "check": {
       if (actor !== "candidate" || !room.consent || room.mode !== "desktop")
@@ -176,9 +178,12 @@ export function reportText(room: Room) {
     room.role,
     "Session: " + room.stage,
     "Preflight: " + room.mode,
+    // The report is a file from the candidate's own device with no signature, and the record says so.
     "Evidence: " +
       (room.check
-        ? "candidate-supplied app-name report (" + room.check.platform + ")"
+        ? "candidate-supplied app-name report (" +
+          room.check.platform +
+          "), self-reported and not signed"
         : "session workflow only"),
     "Review the original answers and allow the candidate to explain any flag.",
     "",

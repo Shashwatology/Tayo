@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import Studio from "@/components/studio/Studio";
 import { loginPath, pathWithQuery, signInConfigured } from "@/lib/account/gate";
 import { sessionAccount } from "@/lib/account/session";
+import { mailSettings, reminderMinutes } from "@/lib/mail/settings";
 import "./studio.css";
 export const metadata: Metadata = {
   title: "Candidate studio · Tayo",
@@ -14,8 +15,9 @@ type Query = Record<string, string | string[] | undefined>;
 export default async function StudioPage({ searchParams }: { searchParams: Promise<Query> }) {
   // Decided per request, never at build time: the deployment's sign-in setup and the visitor's session.
   await connection();
-  if (!signInConfigured()) return <Studio account={null} />;
+  const mail = { on: mailSettings() !== null, minutes: reminderMinutes() };
+  if (!signInConfigured()) return <Studio account={null} mail={mail} />;
   const account = await sessionAccount();
   if (!account) redirect(loginPath(pathWithQuery("/studio", await searchParams)));
-  return <Studio account={account.uid} />;
+  return <Studio account={account.uid} mail={mail} />;
 }

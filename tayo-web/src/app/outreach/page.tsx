@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Navbar } from "@/components/navigation/Navbar";
 import { Button } from "@/components/ui/button";
+import { useResearchSession } from "@/lib/use-research-session";
 import {
   api,
   OutreachDraftItem,
@@ -28,6 +29,7 @@ function OutreachContent() {
 }
 
 function DraftList({ initialOppId }: { initialOppId: string | null }) {
+  const signedIn = useResearchSession();
 
   const [drafts, setDrafts] = useState<OutreachDraftItem[]>([]);
   const [selectedDraft, setSelectedDraft] = useState<OutreachDraftItem | null>(null);
@@ -58,8 +60,8 @@ function DraftList({ initialOppId }: { initialOppId: string | null }) {
   }, [initialOppId]);
 
   useEffect(() => {
-    void fetchDrafts();
-  }, [fetchDrafts]);
+    if (signedIn) void fetchDrafts();
+  }, [signedIn, fetchDrafts]);
 
   const handleSelectDraft = (d: OutreachDraftItem) => {
     setSelectedDraft(d);

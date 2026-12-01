@@ -25,7 +25,7 @@ Over the course of Directive V15.0, the system transitioned from an MVP-ready pr
 
 The V14 operational baseline established:
 - **User Authentication**: PBKDF2 salt-hashed passwords + JWT Bearer authentication.
-- **Artifact Ingestion**: Real CV extraction for Shashwat Anil Kumar Upadhyay (7 skills, 3 projects, 6 publications).
+- **Artifact Ingestion**: Real CV extraction for the developer's own resume (7 skills, 3 projects, 6 publications).
 - **Dual AI Engine**: Google Gemini `gemini-3.5-flash-lite` + Groq `qwen/qwen3.8-27b`.
 - **Search Pipeline**: Multi-source discovery across Tavily, Exa, Firecrawl, OpenAlex.
 - **Safety**: Mandatory `HumanApprovalGate` modal and permanent `AUTO_SEND=false` enforcement.

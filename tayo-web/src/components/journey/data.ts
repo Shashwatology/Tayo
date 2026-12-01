@@ -44,13 +44,13 @@ export const agents: Agent[] = [
     name: "Research agent",
     short: "Finds open roles that match your skills.",
     working: "Research agent · finds a role that fits the work you have done",
-    does: "Reads employer job boards, compares each posting with the skills on your résumé and keeps the roles worth your time.",
+    does: "Reads employer job boards, puts the openings closest to your target role and your résumé’s skills first, and says why. You choose which to keep.",
     reads:
       "Public postings on employer boards. Every role links back to the original listing.",
     tools: ["Greenhouse", "Lever"],
     status: "live",
     today:
-      "47 employer boards through Greenhouse, Lever and Ashby, plus Freelancer projects and We Work Remotely, matched to your skills in your browser. A daily run records what each feed returned.",
+      "47 employer boards through Greenhouse, Lever and Ashby, plus Freelancer projects and We Work Remotely. Studio lists the openings closest to your target role and to the skills found in your résumé first, one employer at a time or across all 47, and says why. For that, Tayo’s server receives the target role and the names of those skills. The résumé text stays in your browser. A daily run records what each feed returned.",
     next: "Sites with no open feed, such as LinkedIn and Fiverr. Today you paste those links in yourself.",
     approval: "It never applies for you.",
     icon: Search,
@@ -66,7 +66,7 @@ export const agents: Agent[] = [
     tools: ["GitHub", "Your PDF"],
     status: "partial",
     today:
-      "On-device PDF reading, skill evidence, and a role-specific résumé you edit and save as an A4 PDF in Studio. Studio can read a public GitHub repository once you confirm your part in it. Where Claude is switched on and you are signed in, you can ask it to tailor the summary and bullets to one role. The GitHub lookup runs live on this page.",
+      "On-device PDF reading, skill evidence, and a role-specific résumé you edit and save as an A4 PDF in Studio. Studio can attach a public GitHub repository and asks GitHub whether your account has commits in it. What it cannot confirm is saved as your own statement. Where Claude is switched on and you are signed in, you can ask it to tailor the summary and bullets to one role. The GitHub lookup runs live on this page.",
     next: "Pulling GitHub projects into the draft without retyping, and a choice of page designs.",
     approval: "You edit the draft and download it yourself.",
     icon: FileText,
@@ -81,7 +81,7 @@ export const agents: Agent[] = [
     tools: ["Gmail"],
     status: "partial",
     today:
-      "Where Google sign-in is enabled, Studio sends the email from your own Gmail when you press Approve and send. Where Claude is switched on and you are signed in, you can ask it to write the draft from your résumé and the job description.",
+      "Studio writes a referral draft from your résumé and the posting, to copy or to open in your own mail app. Where Google sign-in is enabled, Studio sends the email from your own Gmail when you press Approve and send. Where Claude is switched on and you are signed in, you can ask it to write the draft from your résumé and the job description.",
     next: "Finding the right contact and timed follow-ups.",
     approval: "Every email needs your click. There is no auto-send.",
     icon: Mail,
@@ -97,7 +97,7 @@ export const agents: Agent[] = [
     tools: ["Gmail", "Calendar"],
     status: "partial",
     today:
-      "Studio can read recent subject lines to suggest a stage and add a private interview event to your Google Calendar.",
+      "Studio gives you a calendar file or a Google Calendar link for an interview without sign-in. With Google sign-in it can read recent subject lines to suggest a stage and add a private interview event to your Google Calendar.",
     next: "Proposing time slots, reminders and rescheduling.",
     approval: "You confirm the stage and the calendar entry.",
     icon: CalendarClock,

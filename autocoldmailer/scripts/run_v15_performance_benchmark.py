@@ -8,6 +8,7 @@ NO FABRICATED RESULTS.
 """
 
 import logging
+import os
 import statistics
 import sys
 import time
@@ -80,28 +81,38 @@ def run_benchmark():
     logger.info("STARTING TAYO V15 PERFORMANCE BENCHMARK (REAL REPEATED REQUESTS)")
     logger.info("==================================================================")
 
+    # The account to measure is named by its address in TAYO_PROFILE_EMAIL. Without it,
+    # the owner of the newest match is used. Every request below is made as that account
+    # and can only reach that account's own rows.
     db = SessionLocal()
-    user = db.query(User).filter_by(id="user_shashwat_upadhyay").first() or db.query(User).first()
-    opp = db.query(Opportunity).first()
-    match = db.query(Match).first()
-    db.close()
+    own_email = os.getenv("TAYO_PROFILE_EMAIL", "").strip()
+    if own_email:
+        user = db.query(User).filter_by(email=own_email).first()
+        match = db.query(Match).filter_by(user_id=user.id).order_by(Match.created_at.desc()).first() if user else None
+    else:
+        match = db.query(Match).order_by(Match.created_at.desc()).first()
+        user = db.query(User).filter_by(id=match.user_id).first() if match else None
+    opp = db.query(Opportunity).filter_by(id=match.opportunity_id).first() if match else None
 
     assert user is not None, "No user available in database!"
+    assert match is not None, "No match available in database for that user!"
     assert opp is not None, "No opportunity available in database!"
-    assert match is not None, "No match available in database!"
 
     token = create_access_token({"sub": user.id, "email": user.email})
+    opp_id = opp.id
+    match_id = match.id
+    db.close()
     headers = {"Authorization": f"Bearer {token}"}
 
     endpoints_to_measure = [
         ("Dashboard Summary", "GET", "/api/v1/dashboard/summary", headers, None),
         ("Profile Retrieve", "GET", "/api/v1/profile/me", headers, None),
         ("Opportunity List (20 items)", "GET", "/api/v1/opportunities?page=1&page_size=20", headers, None),
-        ("Opportunity Detail", "GET", f"/api/v1/opportunities/{opp.id}", headers, None),
-        ("Match Fit Calculation", "POST", "/api/v1/matches/calculate", headers, {"opportunity_id": opp.id, "user_id": user.id}),
-        ("Match Action Plan", "GET", f"/api/v1/matches/{match.id}/action-plan", headers, None),
-        ("Match Gap Analysis", "GET", f"/api/v1/matches/{match.id}/gaps", headers, None),
-        ("Outreach Draft Generate", "POST", "/api/v1/outreach/drafts/generate", headers, {"match_id": match.id, "user_id": user.id}),
+        ("Opportunity Detail", "GET", f"/api/v1/opportunities/{opp_id}", headers, None),
+        ("Match Fit Calculation", "POST", "/api/v1/matches/calculate", headers, {"opportunity_id": opp_id}),
+        ("Match Action Plan", "GET", f"/api/v1/matches/{match_id}/action-plan", headers, None),
+        ("Match Gap Analysis", "GET", f"/api/v1/matches/{match_id}/gaps", headers, None),
+        ("Outreach Draft Generate", "POST", "/api/v1/outreach/drafts/generate", headers, {"match_id": match_id}),
     ]
 
     results = []

@@ -9,7 +9,10 @@
     "lint": "eslint",
     "test": "node --test tests/*.test.mjs",
     "test:gate": "node --test scripts/test-studio-gate.mjs",
-    "test:browser": "node tests/home.e2e.mjs && node tests/handoff.e2e.mjs && node tests/studio.e2e.mjs && node tests/shield.e2e.mjs"
+    "test:browser": "node tests/home.e2e.mjs && node tests/handoff.e2e.mjs && node tests/studio.e2e.mjs && node tests/shield.e2e.mjs",
+    "test:mail": "node --test scripts/test-mail-http.mjs",
+    "test:ai": "node --test scripts/test-ai-http.mjs",
+    "check:setup": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-setup.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
@@ -18,6 +21,7 @@
     "@radix-ui/react-slot": "^1.3.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "exceljs": "^4.4.0",
     "fast-xml-parser": "5.12.1",
     "firebase": "^13.4.0",
     "firebase-admin": "^14.5.1",
@@ -26,6 +30,7 @@
     "lenis": "^1.3.29",
     "lucide-react": "^1.51.0",
     "next": "16.4.6",
+    "nodemailer": "^10.6.1",
     "pdfjs-dist": "^6.5.438",
     "react": "19.2.8",
     "react-dom": "19.2.8",
@@ -43,12 +48,17 @@
     "@types/three": "^0.187.0",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
+    "mailparser": "^3.15.0",
+    "smtp-server": "^3.21.7",
     "tailwindcss": "^4",
     "typescript": "^5"
   },
   "overrides": {
     "@firebase/firestore": {
       "@grpc/grpc-js": "1.14.7"
+    },
+    "exceljs": {
+      "uuid": "^11.1.1"
     }
   },
   "engines": {

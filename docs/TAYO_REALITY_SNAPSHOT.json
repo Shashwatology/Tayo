@@ -19,7 +19,7 @@
   },
   "status": {
     "overall": "FREE_FIRST_AI_OPERATIONAL",
-    "summary": "Free-first multi-provider AI gateway activated supporting Google Gemini API, Local Ollama, OpenRouter free models, and Groq LPU, while preserving Bedrock as optional/future. Provider registry, health monitor, dynamic model inventory, and capability router operational. Strict prohibition against silent mock fallback verified. 71 automated pytest unit and integration tests passing. Authentic candidate profile of Shashwat Anil Kumar Upadhyay ingested with 0.91 quality score. Typed API client implemented in Next.js 16 frontend.",
+    "summary": "Free-first multi-provider AI gateway activated supporting Google Gemini API, Local Ollama, OpenRouter free models, and Groq LPU, while preserving Bedrock as optional/future. Provider registry, health monitor, dynamic model inventory, and capability router operational. Strict prohibition against silent mock fallback verified. 71 automated pytest unit and integration tests passing. Authentic candidate profile of the developer ingested with 0.91 quality score. Typed API client implemented in Next.js 16 frontend.",
     "active_ai_architecture": "FREE_FIRST_MULTI_PROVIDER",
     "live_gemini_status": "NOT_CONFIGURED",
     "live_ollama_status": "NOT_RUNNING",
@@ -35,23 +35,24 @@
   "user_profile": {
     "discovery_method": "TARGETED_LOCAL_FS_SEARCH",
     "status": "LIVE_VERIFIED_AND_INGESTED",
-    "user_id": "user_shashwat_upadhyay",
-    "full_name": "Shashwat Anil Kumar Upadhyay",
-    "email": "shashwatology.s@gmail.com",
-    "location": "Mumbai, India",
-    "profile_id": "4373e058-5f43-465f-81ae-8761fda4f13d",
+    "privacy_note": "Personal details of the developer whose own resume was used for this run (name, address, location, education, research focus, file names) have been removed from this record. The counts and scores below are unchanged.",
+    "user_id": "[redacted]",
+    "full_name": "[redacted]",
+    "email": "[redacted]",
+    "location": "[redacted]",
+    "profile_id": "[redacted]",
     "resume_files_discovered": [
       {
-        "filename": "Shashwat_research_resume.pdf",
+        "filename": "[redacted].pdf",
         "size_bytes": 227446,
-        "source_path": "C:/Users/Shashwat Upadhyay/Downloads/Shashwat_research_resume (2).pdf",
-        "local_repo_path": "autocoldmailer/resumes/Shashwat_research_resume.pdf"
+        "source_path": "[redacted: a file in the developer's own Downloads folder]",
+        "local_repo_path": "autocoldmailer/resumes/ (ignored by git)"
       },
       {
-        "filename": "Shashwat_comprehensive_resume.pdf",
+        "filename": "[redacted].pdf",
         "size_bytes": 86083,
-        "source_path": "C:/Users/Shashwat Upadhyay/Downloads/Shashwat_s_Resume (1) (1).pdf",
-        "local_repo_path": "autocoldmailer/resumes/Shashwat_comprehensive_resume.pdf"
+        "source_path": "[redacted: a file in the developer's own Downloads folder]",
+        "local_repo_path": "autocoldmailer/resumes/ (ignored by git)"
       }
     ],
     "extracted_counts": {
@@ -65,14 +66,10 @@
       "evidence_claims": 5
     },
     "education": [
-      "Indian Institute of Technology Madras — B.S., Data Science and Applications (2023–2028)",
-      "Shah & Anchor Kutchhi Engineering College, Mumbai — B.Voc., Cyber Security (2024–2028)"
+      "[redacted: 2 education records]"
     ],
     "research_focus": [
-      "Healthcare AI & Physiological Foundation Models (PhysioFM)",
-      "Trustworthy & Adversarial Machine Learning (VLM Preprocessing Attacks)",
-      "Intelligent Infrastructure & Digital Twins (IMPACT, AMRUT Centre)",
-      "Quantitative Finance & Statistical Risk Modeling (WorldQuant)"
+      "[redacted: 4 research areas]"
     ],
     "quality_report": {
       "overall_quality": 0.91,

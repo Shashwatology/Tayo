@@ -25,7 +25,7 @@ PROFILE → UNDERSTAND → DISCOVER → RESEARCH → VERIFY → MATCH → GAP AN
 | **Outreach Sending** | **STRICTLY LOCKED** | Automated external sending permanently disabled (`AUTO_SEND=false`). `HumanApprovalGate` & `EmailRouter` safety gates validated |
 | **Transactional Email** | **OPERATIONAL** | Resend configured as primary transactional provider; secondary failover to Brevo; audit logging to `email_delivery_events` |
 | **Excel Exporter** | **VERIFIED** | `TAYO_Opportunities.xlsx` populated directly from DB with 153+ data rows across 11 sheets |
-| **Real User Profile** | **DISCOVERED & INGESTED** | Authentic research resume for **Shashwat Anil Kumar Upadhyay** active with 7 skills, 3 projects, 6 publications |
+| **Real User Profile** | **DISCOVERED & INGESTED** | Authentic research resume of the developer (name removed) active with 7 skills, 3 projects, 6 publications |
 | **Frontend App** | **FRONTEND HUB COMPLETE** | Next.js 16.3.8 + Tailwind 4; typed TypeScript client + Integration Hub section displaying live provider health & probe |
 | **Production Readiness** | **OPERATIONAL LOCAL / HYBRID** | Full intelligence lifecycle executed end-to-end with real search, scraping, bibliometrics, and transactional alerts |
 
@@ -595,7 +595,7 @@ The system includes a dedicated `ExcelExporter` (`app/services/excel_exporter.py
 
 ## 47. Live vs Fixture
 
-- **Live Data:** Live HTTP crawls of Stanford AI Lab (`ai.stanford.edu`) and NSF REU (`new.nsf.gov`); authentic resume of user Shashwat Anil Kumar Upadhyay.
+- **Live Data:** Live HTTP crawls of Stanford AI Lab (`ai.stanford.edu`) and NSF REU (`new.nsf.gov`); authentic resume of the developer (name removed).
 - **Fixture Data:** Canonical test profile fixture (Alice Chen, Stanford M.S. CS) preserved for test suite regression testing.
 
 ---
@@ -676,7 +676,7 @@ Configured for containerized multi-service deployment via `docker-compose.yml`:
 
 ## 57. Current Reality
 
-1. **Real User Profile:** Found authentic research resume on C: drive; ingested for user **Shashwat Anil Kumar Upadhyay** (<shashwatology.s@gmail.com>) with 7 skills, 3 projects, 6 publications, and 0.91 quality score.
+1. **Real User Profile:** Found authentic research resume on C: drive; ingested for the developer's own account (name and address removed) with 7 skills, 3 projects, 6 publications, and 0.91 quality score.
 2. **Matching Engine:** Successfully executed controlled real-user matching against 3 live opportunities in the database.
 3. **AWS Bedrock:** Authenticated in `us-east-1` with 121 catalogued models; live invocation held on cross-region inference profiles.
 4. **Outreach Sending:** 0 emails sent; sending permanently disabled.
@@ -718,7 +718,7 @@ Configured for containerized multi-service deployment via `docker-compose.yml`:
   [+] Relational Database Schema        READY (Multi-tenant, indexed, Alembic head)
   [+] Security & Governance Gates       READY (PBKDF2 600k, JWT, SSRF guard, Approval Gate)
   [+] Deterministic Scoring Engines     READY (8-dimension fit, gap analysis, action plans)
-  [+] Real User Ingestion               READY (Shashwat Upadhyay profile & evidence ingested)
+  [+] Real User Ingestion               READY (developer's own profile & evidence ingested)
   [-] Live AI Inference Layer           BLOCKED (Bedrock model IDs require regional alignment)
   [-] Frontend Application              NOT READY (Landing page only; missing dashboard/auth)
   [-] Containerized Infrastructure      NOT TESTED (Docker daemon offline locally)

@@ -122,7 +122,13 @@ class TAYOOrchestrator(BaseAgent):
         # Stage 3: Research & Verify Discovered Opportunities
         opp_id = getattr(inp, "target_opportunity_id", None)
         if not opp_id and discovery_summary.candidates_stored > 0:
-            first_opp = db.query(Opportunity).order_by(Opportunity.id.desc()).first()
+            # The run above feeds the shared catalog: pick from it, never from another workspace.
+            first_opp = (
+                db.query(Opportunity)
+                .filter(Opportunity.organization_id.is_(None))
+                .order_by(Opportunity.id.desc())
+                .first()
+            )
             if first_opp:
                 opp_id = first_opp.id
 

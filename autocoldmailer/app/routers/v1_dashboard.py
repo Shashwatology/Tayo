@@ -2,26 +2,33 @@
 TAYO Real-Time User Dashboard API v1
 Provides consolidated metrics answering immediately: 'What should I do next?'
 Returns profile completeness, top matches, pending actions, and outreach approval counts.
+
+Every route needs a valid session token. The summary is always the caller's own:
+a user id sent in the query is not read. The beta summary covers every user and
+is for operator accounts only.
 """
 
 import json
 import logging
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from ..access import visible_opportunity_filter
 from ..database import get_db
 from ..integrations.registry import integration_registry
 from ..models import ActionPlan, ApplicationOutcome, AuditLog, Match, Opportunity, OutreachDraft, Profile, Skill, User
-from ..security import decode_access_token
+from .v1_auth import get_current_user, require_admin
 
 logger = logging.getLogger("tayo.routers.dashboard")
 
-router = APIRouter(prefix="/api/v1/dashboard", tags=["Dashboard Intelligence"])
-security_bearer = HTTPBearer(auto_error=False)
+router = APIRouter(
+    prefix="/api/v1/dashboard",
+    tags=["Dashboard Intelligence"],
+    dependencies=[Depends(get_current_user)],
+)
 
 
 class DashboardSummaryResponse(BaseModel):
@@ -42,37 +49,17 @@ class DashboardSummaryResponse(BaseModel):
     integrations_health: dict[str, str]
 
 
-def resolve_target_user(
-    auth_header: HTTPAuthorizationCredentials | None,
-    explicit_user_id: str | None,
-    db: Session,
-) -> User | None:
-    if explicit_user_id and explicit_user_id != "undefined":
-        return db.query(User).filter(User.id == explicit_user_id).first()
-    if auth_header and auth_header.credentials:
-        payload = decode_access_token(auth_header.credentials)
-        if payload and "sub" in payload:
-            return db.query(User).filter(User.id == payload["sub"]).first()
-    # Default to authentic user
-    shashwat = db.query(User).filter(User.id == "user_shashwat_upadhyay").first()
-    if shashwat:
-        return shashwat
-    return db.query(User).first()
-
-
 @router.get("/summary", response_model=DashboardSummaryResponse)
 def get_dashboard_summary(
-    user_id: str | None = Query(None, description="Optional user ID"),
-    auth_header: Annotated[HTTPAuthorizationCredentials | None, Depends(security_bearer)] = None,
+    current_user: Annotated[User, Depends(get_current_user)],
     db: Session = Depends(get_db),
 ):
     """
-    Returns real, dynamic operational status and action queues for the user's dashboard.
+    Returns real, dynamic operational status and action queues for the caller's own dashboard.
     """
-    user = resolve_target_user(auth_header, user_id, db)
-    u_id = user.id if user else "usr_default_demo_01"
-    u_name = user.full_name if user else "Researcher"
-    u_email = user.email if user else "researcher@tayo.ai"
+    u_id = str(current_user.id)
+    u_name = current_user.full_name
+    u_email = current_user.email
 
     # Profile stats
     profile = db.query(Profile).filter(Profile.user_id == u_id).first()
@@ -85,8 +72,8 @@ def get_dashboard_summary(
         "is_complete": profile is not None and skills_count > 0,
     }
 
-    # Opportunities count
-    opps_count = db.query(Opportunity).count()
+    # Opportunities the caller may see: the shared catalog and their own discoveries
+    opps_count = db.query(Opportunity).filter(visible_opportunity_filter(db, current_user)).count()
 
     # Matches for user
     matches = (
@@ -192,14 +179,17 @@ class BetaAdminSummaryResponse(BaseModel):
 
 @router.get("/admin/beta-summary", response_model=BetaAdminSummaryResponse)
 def get_admin_beta_summary(
+    _operator: Annotated[User, Depends(require_admin)],
     db: Session = Depends(get_db),
 ):
     """
     Returns aggregate operational metrics and funnel counts for the beta operator.
+    Operator accounts only: the counts cover every user of the service.
     Guarantees strict privacy: zero PII, zero passwords, zero raw CV texts, zero private emails.
     """
     total_users = db.query(User).count()
-    dev_users = db.query(User).filter(User.id == "user_shashwat_upadhyay").count()
+    # Operator (developer) accounts are the ones holding the ADMIN role.
+    dev_users = db.query(User).filter(User.role == "ADMIN").count()
     external_beta = 0  # In accordance with non-negotiable rules: zero fabricated beta users
 
     profiles_count = db.query(Profile).count()

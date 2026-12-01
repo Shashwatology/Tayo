@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import type { Counted } from "./quota";
 import type { DraftKind, JobBrief, Tailored } from "./wire";
 
 export const MODEL = "claude-opus-5-5";
@@ -159,10 +160,15 @@ export class InputError extends Error {
   }
 }
 
-export function failure(status: number, code: string, error: string) {
+export function failure(
+  status: number,
+  code: string,
+  error: string,
+  headers: Record<string, string> = {},
+) {
   return Response.json(
     { error, code },
-    { status, headers: { "Cache-Control": "no-store" } },
+    { status, headers: { ...headers, "Cache-Control": "no-store" } },
   );
 }
 export function hasKey(env: Record<string, string | undefined>) {
@@ -179,6 +185,45 @@ export function inputFailure(error: unknown) {
   return error instanceof InputError
     ? failure(error.status, "invalid_request", error.message)
     : failure(400, "invalid_request", "This request could not be read.");
+}
+/** The answer once an account has started its Claude requests for the day. Midnight UTC is 5:30 am in India. */
+export function limitReached(limit: number, retryAfterSeconds: number) {
+  return failure(
+    429,
+    "daily_limit",
+    "You have used today’s " +
+      limit +
+      (limit === 1 ? " Claude request" : " Claude requests") +
+      ". The count starts again at midnight UTC (5:30 am IST).",
+    { "Retry-After": String(retryAfterSeconds) },
+  );
+}
+/** The answer when the day's count could not be checked, so the request was not passed on. */
+export function countUnavailable() {
+  return failure(
+    503,
+    "usage_unavailable",
+    "Tayo could not check today’s Claude count, so nothing was sent to Claude. Try again shortly.",
+  );
+}
+/**
+ * Counts the request and turns a "no" into the route's answer. Null means it may go on to Claude.
+ * Closed, not open: when the count cannot be checked the request is refused with 503, because
+ * letting it through would mean unlimited paid calls for as long as the store cannot be reached.
+ */
+export async function countOrRefuse(
+  take: () => Promise<Counted>,
+  limit: number,
+  retryAfterSeconds: number,
+  onFailure: (error: unknown) => void = () => {},
+): Promise<Response | null> {
+  try {
+    const counted = await take();
+    return counted.allowed ? null : limitReached(limit, retryAfterSeconds);
+  } catch (error) {
+    onFailure(error);
+    return countUnavailable();
+  }
 }
 
 export async function readJson(request: Request, limit = limits.bytes) {

@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from ..access import create_personal_organization
 from ..database import get_db
 from ..models import Membership, Organization, RefreshToken, User
 from ..schemas import (
@@ -116,6 +117,22 @@ def get_current_user(
     return user
 
 
+def require_admin(
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> User:
+    """
+    Allows operator accounts only (users.role == 'ADMIN').
+    Protects figures that cover every user and actions that start service-wide work.
+    No API route grants this role: the operator sets it in the database.
+    """
+    if (current_user.role or "").upper() != "ADMIN":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Operator access required.",
+        )
+    return current_user
+
+
 def get_tenant_context(
     current_user: Annotated[User, Depends(get_current_user)],
     x_organization_id: Annotated[str | None, Header()] = None,
@@ -196,22 +213,8 @@ def signup(
     db.add(new_user)
     db.flush()
 
-    # Create default tenant organization for user
-    org_slug = f"org-{new_user.id[:8]}"
-    default_org = Organization(
-        name=f"{new_user.full_name}'s Workspace",
-        slug=org_slug,
-        billing_tier="FREE",
-    )
-    db.add(default_org)
-    db.flush()
-
-    membership = Membership(
-        user_id=new_user.id,
-        organization_id=default_org.id,
-        role="OWNER",
-    )
-    db.add(membership)
+    # Create the user's own workspace (their tenant organization)
+    default_org = create_personal_organization(db, new_user)
     db.commit()
     db.refresh(new_user)
 

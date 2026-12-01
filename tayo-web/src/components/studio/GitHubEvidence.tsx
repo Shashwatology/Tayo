@@ -1,44 +1,76 @@
 "use client";
 
 import { useRef, useState } from "react";
+import {
+  checkEvidence,
+  checkSummary,
+  evidenceBlock,
+  evidenceLine,
+  readLogin,
+  readRepository,
+  type Check,
+} from "@/lib/studio/github";
 
-type Evidence = { name: string; url: string; description: string; language: string };
-
-export function GitHubEvidence({ add }: { add: (line: string) => boolean }) {
+/**
+ * Attaches a GitHub repository to the résumé as evidence. Before anything is saved, GitHub is asked
+ * whether the account the person names has commits in it, and the saved line says what GitHub showed.
+ * What could not be confirmed is saved as the person's own statement, and saving is never refused.
+ * `login` offers an account name, such as the one a résumé links to, until the person types their own.
+ */
+export function GitHubEvidence({ add, login: offered = "" }: { add: (line: string) => boolean; login?: string }) {
   const [address, setAddress] = useState("");
-  const [repo, setRepo] = useState<Evidence | null>(null);
+  const [typed, setTyped] = useState<string | null>(null);
+  const login = typed ?? offered;
+  const [check, setCheck] = useState<Check | null>(null);
   const [contribution, setContribution] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
-  const revision = useRef(0);
+  const running = useRef<AbortController | null>(null);
 
-  async function load() {
-    const run = ++revision.current;
+  // A check answers for the repository and the account as they were typed: change either and it is dropped.
+  function forget() {
+    running.current?.abort();
+    running.current = null;
+    setBusy(false);
+    setCheck(null);
+    setStatus("");
+  }
+
+  async function run() {
+    const repository = readRepository(address);
+    if (!repository) {
+      setStatus("Enter github.com/owner/repository or owner/repository.");
+      return;
+    }
+    const account = readLogin(login);
+    if (account === null) {
+      setStatus("Enter a GitHub username, for example octocat, or leave it empty.");
+      return;
+    }
+    running.current?.abort();
+    const controller = new AbortController();
+    running.current = controller;
     setBusy(true);
-    setRepo(null);
-    setStatus("Reading public repository metadata…");
+    setCheck(null);
+    setStatus(account ? "Asking GitHub about this repository and the commits by @" + account + "…" : "Asking GitHub about this repository…");
     try {
-      const match = address.trim().match(/^(?:https:\/\/github\.com\/)?([a-z\d](?:[a-z\d-]{0,38}))\/([a-z\d_.-]{1,100})\/?$/i);
-      if (!match || [".", ".."].includes(match[2])) throw new Error("Enter github.com/owner/repository or owner/repository.");
-      const response = await fetch("https://api.github.com/repos/" + match[1] + "/" + match[2], {
-        headers: { Accept: "application/vnd.github+json" }, cache: "no-store", signal: AbortSignal.timeout(10000),
-      });
-      if (!response.ok) throw new Error(response.status === 403 || response.status === 429 ? "GitHub temporarily limited requests. Try later." : "Could not read this public repository.");
-      const item = await response.json();
-      if (run !== revision.current) return;
-      if (typeof item.full_name !== "string" || item.private) throw new Error("Choose a public repository.");
-      setRepo({ name: item.full_name, url: "https://github.com/" + item.full_name, description: String(item.description || ""), language: String(item.language || "") });
-      setStatus("Source loaded. Describe the part you personally contributed.");
-    } catch (error) {
-      if (run === revision.current) setStatus(error instanceof Error ? error.message : "Repository unavailable.");
+      const result = await checkEvidence(repository, account, { signal: controller.signal });
+      if (controller.signal.aborted) return;
+      setCheck(result);
+      setStatus("");
+    } catch {
+      // The boxes changed while GitHub was being asked, so this answer is no longer wanted.
     } finally {
-      if (run === revision.current) setBusy(false);
+      if (running.current === controller) {
+        running.current = null;
+        setBusy(false);
+      }
     }
   }
 
   function confirm() {
-    if (!repo || !contribution.trim()) return;
-    const accepted = add(contribution.trim() + "\nProject source: " + repo.url);
+    if (!check || !contribution.trim()) return;
+    const accepted = add(evidenceBlock(contribution, check));
     if (accepted) {
       setStatus("Evidence added. Review the text, then build your career map.");
       setContribution("");
@@ -47,13 +79,21 @@ export function GitHubEvidence({ add }: { add: (line: string) => boolean }) {
 
   return <fieldset className="stu-github">
     <legend>GitHub project evidence</legend>
-    <label>Public repository<input value={address} placeholder="owner/repository" maxLength={170} onChange={e => {
-      revision.current++; setBusy(false); setRepo(null); setStatus(""); setContribution(""); setAddress(e.target.value);
-    }} /></label>
-    <button type="button" className="stu-outline" disabled={busy || !address.trim()} onClick={load}>Read from GitHub</button>
-    {repo && <><p><a href={repo.url} rel="noreferrer" target="_blank">{repo.name} ↗</a>{repo.language && " · " + repo.language}</p>
-      {repo.description && <p>{repo.description}</p>}
+    <div className="stu-pair">
+      <label>Public repository<input value={address} placeholder="owner/repository" maxLength={300} onChange={e => {
+        forget(); setContribution(""); setAddress(e.target.value);
+      }} /></label>
+      <label>Your GitHub username<input value={login} placeholder="e.g. octocat" maxLength={40} autoComplete="off" autoCapitalize="none" spellCheck={false} onChange={e => {
+        forget(); setTyped(e.target.value);
+      }} /></label>
+    </div>
+    <small>Tayo asks GitHub whether this account has commits in the repository, and saves what GitHub shows with your contribution. Without a username nothing can be checked, and your contribution is saved as your own statement. Your browser asks GitHub’s public API directly: the request does not pass through Tayo’s server.</small>
+    <button type="button" className="stu-outline" disabled={busy || !address.trim()} onClick={run}>{busy ? "Checking…" : "Check on GitHub"}</button>
+    {check && <>{check.about && <p><a href={check.about.url} rel="noreferrer" target="_blank">{check.about.name} ↗</a>{check.about.language && " · " + check.about.language}</p>}
+      {check.about?.description && <p>{check.about.description}</p>}
+      <p className="stu-checked" data-found={check.outcome.kind === "commits"} aria-live="polite">{checkSummary(check)}</p>
       <label>Your contribution<textarea value={contribution} rows={2} maxLength={1000} onChange={e => setContribution(e.target.value)} /></label>
+      <small>Saved under your words: “{evidenceLine(check)}”</small>
       <button type="button" className="stu-outline" disabled={!contribution.trim()} onClick={confirm}>Add to résumé source</button></>}
     <span role="status">{status}</span>
   </fieldset>;

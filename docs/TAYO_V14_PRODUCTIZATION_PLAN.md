@@ -22,7 +22,7 @@
    - Groq: **LIVE & HEALTHY** (fast classification and extraction).
    - OpenRouter: **LIVE & HEALTHY** (fallback gateway).
 3. **Database**:
-   - SQLite local with 44 physical tables, including authentic user profile `user_shashwat_upadhyay`, opportunities, sources, and citations.
+   - SQLite local with 44 physical tables, including the developer's own authentic profile, opportunities, sources, and citations.
 
 ### What is Partially Implemented or Disconnected
 1. **Missing Backend REST Endpoints**:

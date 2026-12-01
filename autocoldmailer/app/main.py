@@ -52,12 +52,29 @@ if os.getenv("APP_ENV", "development").lower() != "production":
     models.Base.metadata.create_all(bind=database.engine)
 
 
+def api_docs_enabled() -> bool:
+    """
+    The interactive API pages (/docs, /redoc, /openapi.json) are served in
+    development. On a hosted service (production or staging) they are off unless
+    TAYO_ENABLE_API_DOCS=true is set.
+    """
+    override = os.getenv("TAYO_ENABLE_API_DOCS", "").strip().lower()
+    if override in {"true", "1", "yes"}:
+        return True
+    if override in {"false", "0", "no"}:
+        return False
+    return os.getenv("APP_ENV", "development").strip().lower() not in {"prod", "production", "staging"}
+
+
+_docs_enabled = api_docs_enabled()
+
 app = FastAPI(
     title="TAYO Opportunity Intelligence Engine",
     description="Agentic career and research opportunity intelligence platform.",
     version="3.0.0",
-    docs_url="/docs",
-    redoc_url="/redoc",
+    docs_url="/docs" if _docs_enabled else None,
+    redoc_url="/redoc" if _docs_enabled else None,
+    openapi_url="/openapi.json" if _docs_enabled else None,
 )
 
 configure_cors(app)
@@ -111,8 +128,15 @@ app.include_router(dashboard.router)
 # ==============================================================================
 
 @app.get("/")
-def read_root(request: Request, db: Session = Depends(database.get_db)):
-    """Render operational dashboard or fallback to structured JSON."""
+def read_root(
+    request: Request,
+    _operator: models.User = Depends(v1_auth.require_admin),
+    db: Session = Depends(database.get_db),
+):
+    """
+    Render operational dashboard or fallback to structured JSON.
+    Operator accounts only: the counts cover every user of the service.
+    """
     contacts_count = db.query(models.Contact).count()
     opportunities_count = db.query(models.Opportunity).count()
     queue_count = db.query(models.EmailQueue).count()
@@ -143,7 +167,9 @@ def legacy_health_check(db: Session = Depends(database.get_db)):
         db.execute(text("SELECT 1"))
         return {"status": "healthy", "database": "connected"}
     except Exception as e:
-        return {"status": "unhealthy", "database": "disconnected", "error": str(e)}
+        # Public route: the reason goes to the server log, not to the caller.
+        logger.error(f"Health check: database unavailable ({type(e).__name__}): {e}")
+        return {"status": "unhealthy", "database": "disconnected"}
 
 
 @app.get("/healthz")
@@ -161,8 +187,10 @@ def readyz_probe(db: Session = Depends(database.get_db)):
         return {"status": "ready"}
     except Exception as e:
         from fastapi import HTTPException, status
+        # Public route: the reason goes to the server log, not to the caller.
+        logger.error(f"Readiness probe: database unavailable ({type(e).__name__}): {e}")
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"Database unavailable: {str(e)}",
+            detail="Database unavailable.",
         ) from e
 

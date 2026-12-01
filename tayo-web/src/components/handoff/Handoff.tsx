@@ -422,7 +422,14 @@ export default function Handoff() {
           </header>
           <div className="hf-body">
             <div className="hf-spread">
-              <figure className="hf-figure">
+              <figure
+                className="hf-figure"
+                aria-label={
+                  (chapter < 2 ? "The handoff" : current.caption) +
+                  " · " +
+                  (chapter < 2 ? "An interactive résumé story" : current.credit)
+                }
+              >
                 <div className="hf-frame" ref={film} data-chapter={chapter}>
                   <canvas
                     className="hf-canvas"
@@ -445,11 +452,6 @@ export default function Handoff() {
                     <small>{current.credit}</small>
                   </div>
                 </div>
-                <figcaption className="sr-only">
-                  {chapter < 2 ? "The handoff" : current.caption}
-                  {" · "}
-                  {chapter < 2 ? "An interactive résumé story" : current.credit}
-                </figcaption>
               </figure>
               <div className="hf-copy">
                 <p className="hf-eyebrow">

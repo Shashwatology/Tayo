@@ -1,9 +1,11 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { accountFailure, requireAccount } from "@/lib/account/server";
+import { dailyLimit, secondsToNextDay } from "./quota";
 import {
   buildRequest,
   claudeFailure,
+  countOrRefuse,
   failure,
   hasKey,
   inputFailure,
@@ -14,6 +16,7 @@ import {
   type Brief,
   type Task,
 } from "./tasks";
+import { takeRequest } from "./usage";
 import { encodeEvent, type StreamEvent } from "./wire";
 
 let cached: Anthropic | undefined;
@@ -33,17 +36,48 @@ export async function admit<T>(
   request: Request,
   read: (body: unknown) => T,
 ): Promise<T | Response> {
-  if (!claudeConfigured()) return notConfigured();
+  const limit = dailyLimit(process.env);
+  // A limit of 0 is the operator switching Claude off, so it answers exactly as a missing key does.
+  if (!claudeConfigured() || limit === 0) return notConfigured();
+  let uid: string;
   try {
-    await requireAccount(request);
+    ({ uid } = await requireAccount(request));
   } catch (error) {
     return accountFailure(error);
   }
+  let brief: T;
   try {
-    return read(await readJson(request));
+    brief = read(await readJson(request));
   } catch (error) {
     return inputFailure(error);
   }
+  // Counted last, so a signed-out or malformed request costs the account nothing, and immediately
+  // before Claude is called, by the three routes together. The place is not handed back if Claude
+  // then fails or the person presses Stop: Anthropic may already have billed tokens by then, and a
+  // refund would let a loop of cancelled requests run without end.
+  // If the count itself cannot be checked the request is refused (503), never let through.
+  const now = Date.now();
+  const refusal = await countOrRefuse(
+    () => takeRequest(uid, limit, now),
+    limit,
+    secondsToNextDay(now),
+    logCountFailure,
+  );
+  if (refusal) {
+    if (refusal.status === 429)
+      console.info("Claude daily limit reached", { limit });
+    return refusal;
+  }
+  return brief;
+}
+
+// A short code only: Firestore's status number, or "timeout". Never the account.
+function logCountFailure(error: unknown) {
+  const code =
+    typeof error === "object" && error && "code" in error
+      ? String(error.code)
+      : "unknown";
+  console.error("Claude request count failed", { code });
 }
 
 // Logs carry counts and identifiers only, never résumé, job or draft text.

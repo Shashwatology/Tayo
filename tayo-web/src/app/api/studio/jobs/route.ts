@@ -1,5 +1,11 @@
-import { boards, safeUrl, type Board, type Job } from "@/lib/studio/model";
-import { additionalBoard } from "@/lib/studio/additional-boards";
+import { boards, postingUrl, safeUrl, type Board, type Job } from "@/lib/studio/model";
+import {
+  additionalBoard,
+  additionalList,
+  type Listed,
+} from "@/lib/studio/additional-boards";
+import { AskError, readAsk } from "@/lib/studio/fit";
+import { rankBoard, readBoard, readBody } from "@/lib/studio/research";
 
 type GreenhouseJob = {
   id: number;
@@ -7,12 +13,14 @@ type GreenhouseJob = {
   absolute_url: string;
   content?: string;
   location?: { name: string };
+  /** Sent only with the posting text. */
+  departments?: { name?: string }[];
 };
 type LeverJob = {
   id: string;
   text: string;
   hostedUrl: string;
-  categories?: { location?: string };
+  categories?: { location?: string; department?: string; team?: string };
   descriptionPlain?: string;
   lists?: { text?: string; content?: string }[];
 };
@@ -29,20 +37,23 @@ function plainText(html: string) {
     .trim()
     .slice(0, 10000);
 }
+/** A title as one line: some boards send a stray tab or a doubled space. */
+const titleLine = (value: unknown) =>
+  typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
 function fromGreenhouse(row: GreenhouseJob, board: Board): Job {
   return {
     id: board + "/" + row.id,
-    role: row.title,
+    role: titleLine(row.title),
     company: boards[board].name,
     location: row.location?.name ?? "",
-    url: safeUrl(row.absolute_url),
+    url: postingUrl(row.absolute_url),
     description: plainText(row.content ?? ""),
   };
 }
 function fromLever(row: LeverJob, board: Board): Job {
   return {
     id: board + "/" + row.id,
-    role: row.text,
+    role: titleLine(row.text),
     company: boards[board].name,
     location: row.categories?.location ?? "",
     url: safeUrl(row.hostedUrl),
@@ -54,6 +65,86 @@ function fromLever(row: LeverJob, board: Board): Job {
     ),
   };
 }
+const noStore = { "Cache-Control": "no-store" };
+const unavailable =
+  "This source is temporarily unavailable. Retry or add the role manually.";
+const unreachable =
+  "The employer board could not be reached. Retry or add a posting manually.";
+/** Marketplaces, feeds and Ashby boards are read by additional-boards.ts. */
+const isAdditional = (key: Board) =>
+  ["ashby", "freelancer", "rss"].includes(boards[key].type);
+const names = (values: unknown[]) =>
+  [
+    ...new Set(
+      values.filter(
+        (value): value is string => typeof value === "string" && !!value.trim(),
+      ),
+    ),
+  ].join(" · ");
+
+/** One board's openings, and whether the text of each posting came with them. */
+type Listing = { rows: Listed[]; text: boolean };
+
+/**
+ * Every opening one source lists now, each with the department or team it is filed under.
+ * The same list is asked for whoever is looking: nothing about a person is sent on to an employer.
+ * `withText` also asks a Greenhouse board for the text of each posting. Its plain list leaves that
+ * out, and for a large employer it is several megabytes, so it is asked for only when there are
+ * skills to look for in it. If that download is slow or fails, the plain list is read instead, so a
+ * slow employer costs the posting text and not the whole board.
+ * A Response is a refusal to pass on. Throws when the source cannot be reached.
+ */
+async function listBoard(
+  key: Board,
+  withText: boolean,
+): Promise<Listing | Response> {
+  const source = boards[key];
+  if (isAdditional(key)) {
+    const rows = await additionalList(key);
+    return rows
+      ? { rows, text: true }
+      : Response.json({ error: unavailable }, { status: 404 });
+  }
+  const greenhouse = source.type === "greenhouse";
+  /** The board's answer, or null when the board refuses. Throws when it is late or cannot be reached. */
+  const read = async (text: boolean, wait: number) => {
+    const res = await fetch(
+      greenhouse
+        ? "https://boards-api.greenhouse.io/v1/boards/" +
+            source.slug +
+            "/jobs" +
+            (text ? "?content=true" : "")
+        : "https://api.lever.co/v0/postings/" + source.slug + "?mode=json",
+      {
+        signal: AbortSignal.timeout(wait),
+        next: { revalidate: 300 },
+        redirect: "error",
+      },
+    );
+    return res.ok ? { data: await res.json(), text: text || !greenhouse } : null;
+  };
+  const got =
+    (greenhouse && withText
+      ? await read(true, 7000).catch(() => null)
+      : null) ?? (await read(false, 8500));
+  if (!got)
+    return Response.json(
+      { error: "The employer board is temporarily unavailable." },
+      { status: 502 },
+    );
+  const rows: Listed[] = greenhouse
+    ? (got.data.jobs as GreenhouseJob[]).map((row) => ({
+        job: fromGreenhouse(row, key),
+        department: names((row.departments ?? []).map((item) => item?.name)),
+      }))
+    : (got.data as LeverJob[]).map((row) => ({
+        job: fromLever(row, key),
+        department: names([row.categories?.department, row.categories?.team]),
+      }));
+  return { rows: rows.filter(({ job }) => job.url && job.role), text: got.text };
+}
+
+/** One board's openings without their posting text, or one posting in full to be saved. Takes nothing about the person. */
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const board = params.get("board") ?? "stripe";
@@ -70,23 +161,37 @@ export async function GET(request: Request) {
     );
   const key = board as Board;
   const source = boards[key];
-  if (source.type === "ashby" || source.type === "freelancer" || source.type === "rss") {
+  if (id === null) {
+    try {
+      const listed = await listBoard(key, false);
+      if (listed instanceof Response) return listed;
+      return Response.json({
+        jobs: listed.rows.map(({ job }) => ({ ...job, description: "" })),
+      });
+    } catch {
+      return Response.json(
+        { error: isAdditional(key) ? unavailable : unreachable },
+        { status: 502 },
+      );
+    }
+  }
+  if (isAdditional(key)) {
     try {
       return await additionalBoard(key, id);
     } catch {
-      return Response.json({ error: "This source is temporarily unavailable. Retry or add the role manually." }, { status: 502 });
+      return Response.json({ error: unavailable }, { status: 502 });
     }
   }
-  const suffix = id ? "/" + id : "";
   const url =
     source.type === "greenhouse"
       ? "https://boards-api.greenhouse.io/v1/boards/" +
         source.slug +
-        "/jobs" +
-        suffix
+        "/jobs/" +
+        id
       : "https://api.lever.co/v0/postings/" +
         source.slug +
-        suffix +
+        "/" +
+        id +
         "?mode=json";
   try {
     const res = await fetch(url, {
@@ -105,30 +210,52 @@ export async function GET(request: Request) {
         { status: res.status === 404 ? 404 : 502 },
       );
     const data = await res.json();
-    if (id)
-      return Response.json({
-        job:
-          source.type === "greenhouse"
-            ? fromGreenhouse(data, key)
-            : fromLever(data, key),
-      });
-    const rows: Job[] =
+    const job: Job =
       source.type === "greenhouse"
-        ? data.jobs.map((j: GreenhouseJob) => fromGreenhouse(j, key))
-        : data.map((j: LeverJob) => fromLever(j, key));
-    // Filter in the browser so candidates never send their target or résumé to an employer.
-    return Response.json({
-      jobs: rows
-        .filter((row) => row.url && row.role)
-        .map((row) => ({ ...row, description: "" })),
-    });
+        ? fromGreenhouse(data, key)
+        : fromLever(data, key);
+    return Response.json({ job });
   } catch {
+    return Response.json({ error: unreachable }, { status: 502 });
+  }
+}
+
+/**
+ * One board's openings, ordered for one person: closest first, each with the reason.
+ * The browser sends the employer, a target role and the names of the skills and fields found in the
+ * résumé. The résumé text never arrives here.
+ */
+export async function POST(request: Request) {
+  let ask: ReturnType<typeof readAsk>;
+  let key: Board;
+  try {
+    const body = await readBody(request);
+    ask = readAsk(body);
+    key = readBoard(body);
+  } catch (error) {
+    const known = error instanceof AskError;
+    return Response.json(
+      { error: known ? error.message : "This request could not be read." },
+      { status: known ? error.status : 400, headers: noStore },
+    );
+  }
+  try {
+    // The posting text is only worth asking for when there are skills to look for in it.
+    const looking = ask.skills.length > 0;
+    const listed = await listBoard(key, looking);
+    if (listed instanceof Response) return listed;
     return Response.json(
       {
-        error:
-          "The employer board could not be reached. Retry or add a posting manually.",
+        jobs: rankBoard(ask, listed.rows),
+        // True when skills were to be looked for in the postings and their text could not be read this time.
+        titlesOnly: looking && !listed.text,
       },
-      { status: 502 },
+      { headers: noStore },
+    );
+  } catch {
+    return Response.json(
+      { error: isAdditional(key) ? unavailable : unreachable },
+      { status: 502, headers: noStore },
     );
   }
 }

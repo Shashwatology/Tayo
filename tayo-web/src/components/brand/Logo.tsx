@@ -4,11 +4,17 @@ import React from "react";
 import { cn } from "@/lib/utils";
 
 export interface LogoProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** "mark" is the old glyph alone. The other two are the wordmark: the site has one, and no lock-up. */
   variant?: "mark" | "wordmark" | "lockup";
   size?: "sm" | "md" | "lg" | "xl";
   showTagline?: boolean;
 }
 
+/**
+ * The wordmark as the rest of the site draws it (home.module.css `.brand`):
+ * "Tayo." in a serif, with the dot in orange. Each size is as tall as the
+ * glyph that used to stand here, so the bars that hold it keep their height.
+ */
 export function Logo({
   variant = "lockup",
   size = "md",
@@ -17,10 +23,10 @@ export function Logo({
   ...props
 }: LogoProps) {
   const sizeMap = {
-    sm: { icon: "w-5 h-5", text: "text-base tracking-[0.14em]", lockup: "gap-2" },
-    md: { icon: "w-7 h-7", text: "text-xl tracking-[0.16em]", lockup: "gap-2.5" },
-    lg: { icon: "w-9 h-9", text: "text-2xl tracking-[0.18em]", lockup: "gap-3" },
-    xl: { icon: "w-12 h-12", text: "text-3xl tracking-[0.2em]", lockup: "gap-3.5" },
+    sm: { icon: "w-5 h-5", text: "text-[20px]" },
+    md: { icon: "w-7 h-7", text: "text-[28px]" },
+    lg: { icon: "w-9 h-9", text: "text-[36px]" },
+    xl: { icon: "w-12 h-12", text: "text-[48px]" },
   };
 
   const currentSize = sizeMap[size];
@@ -32,7 +38,6 @@ export function Logo({
       className={cn("text-foreground flex-shrink-0", currentSize.icon)}
       aria-hidden="true"
     >
-      {/* TAYO Geometric Glyphs */}
       <path
         d="M10 14H38"
         stroke="currentColor"
@@ -61,37 +66,29 @@ export function Logo({
   const renderWordmark = () => (
     <span
       className={cn(
-        "font-bold font-sans text-foreground select-none leading-none",
-        currentSize.text
+        "font-semibold text-foreground select-none leading-none",
+        currentSize.text,
       )}
+      style={{
+        fontFamily: 'Georgia, "Times New Roman", serif',
+        letterSpacing: "-0.09em",
+      }}
     >
-      TAYO
+      Tayo
+      <span style={{ marginLeft: "0.04em", color: "#e2603a" }}>.</span>
     </span>
   );
 
   return (
     <div
-      className={cn(
-        "inline-flex items-center select-none group",
-        currentSize.lockup,
-        className
-      )}
+      className={cn("inline-flex flex-col select-none group", className)}
       {...props}
     >
-      {variant === "mark" && renderMark()}
-      {variant === "wordmark" && renderWordmark()}
-      {variant === "lockup" && (
-        <>
-          {renderMark()}
-          <div className="flex flex-col">
-            {renderWordmark()}
-            {showTagline && (
-              <span className="text-[9px] font-mono uppercase tracking-[0.2em] text-[#666666] mt-0.5">
-                Your Next Move
-              </span>
-            )}
-          </div>
-        </>
+      {variant === "mark" ? renderMark() : renderWordmark()}
+      {variant !== "mark" && showTagline && (
+        <span className="text-xs font-mono uppercase tracking-[0.2em] text-[#666666] mt-1.5">
+          Your Next Move
+        </span>
       )}
     </div>
   );

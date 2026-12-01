@@ -100,7 +100,7 @@ The following external public web sources and integrations were contacted live o
    - Real Bedrock Invocations: **0**
    - Current Spend: **$0.00**
    - Status: Awaiting AWS automatic 2-hour account verification hold (`AccessDeniedException: Your account is currently being verified.`).
-   - Credential Authentication: **PASSED** (Account `255330795779`, User `Tayo-bedrock`).
+   - Credential Authentication: **PASSED** (account number and user name removed from this document).
 
 ---
 
@@ -108,7 +108,7 @@ The following external public web sources and integrations were contacted live o
 
 1. **Amazon Bedrock Live Inference**:
    - Status: **AWAITING AWS ACCOUNT VERIFICATION**
-   - Authentication: **PASSED** (Verified STS Account: `255330795779`, IAM User: `arn:aws:iam::255330795779:user/Tayo-bedrock`).
+   - Authentication: **PASSED** (STS account and IAM user verified; the account number and user name have been removed from this document).
    - Bedrock Engine Response: `AccessDeniedException: Your account is currently being verified. Verification normally takes less than 2 hours.`
    - Impact: Live model calls are temporarily held by AWS until account verification completes. System safely remains in MockAI mode ($0.00 spend).
 

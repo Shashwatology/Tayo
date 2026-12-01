@@ -19,6 +19,7 @@ Validates the complete live user journey against real backend endpoints:
 """
 
 import logging
+import secrets
 import sys
 import uuid
 from pathlib import Path
@@ -46,8 +47,9 @@ def run_v14_e2e_test():
     # STAGE 1: Signup / Login
     # -------------------------------------------------------------
     logger.info("[STAGE 1] Testing User Authentication (Signup & Login)...")
-    test_email = f"student_{uuid.uuid4().hex[:6]}@tayo.edu"
-    test_password = "SecurePassword2026!"
+    test_email = f"student_{uuid.uuid4().hex[:6]}@example.test"
+    # A fresh random password for this throwaway account; it is not kept anywhere.
+    test_password = secrets.token_urlsafe(24)
 
     # 1. Signup
     signup_resp = client.post(
@@ -148,7 +150,7 @@ def run_v14_e2e_test():
     # STAGE 6: Opportunity List & Search
     # -------------------------------------------------------------
     logger.info("[STAGE 6] Testing Opportunity List & Search...")
-    list_resp = client.get("/api/v1/opportunities?page=1&page_size=10")
+    list_resp = client.get("/api/v1/opportunities?page=1&page_size=10", headers=headers)
     assert list_resp.status_code == 200
     opp_list = list_resp.json()
     assert opp_list["total"] > 0, "No opportunities in database!"
@@ -160,7 +162,7 @@ def run_v14_e2e_test():
     # STAGE 7: Opportunity Detail Inspection
     # -------------------------------------------------------------
     logger.info(f"[STAGE 7] Inspecting Opportunity Detail #{target_opp_id}...")
-    detail_resp = client.get(f"/api/v1/opportunities/{target_opp_id}")
+    detail_resp = client.get(f"/api/v1/opportunities/{target_opp_id}", headers=headers)
     assert detail_resp.status_code == 200
     opp_detail = detail_resp.json()
     logger.info(f" -> Opportunity institution: {opp_detail.get('institution')}, Sources: {len(opp_detail.get('sources', []))}")

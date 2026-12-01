@@ -1,5 +1,6 @@
 // Drives the three Studio AI routes in the production bundle against a local
 // stand-in for the Anthropic API. It needs no key and reaches no outside service.
+// The daily count of requests per account is kept in the server process, not Firestore.
 // Run `npm run build`, then `node --test scripts/test-ai-http.mjs`.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
@@ -33,6 +34,29 @@ const tailored = {
 const seen = [];
 const logged = [];
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+// Far more than the tests that are not about the limit send as one account in a day.
+const roomy = "200";
+const part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+// The Admin SDK accepts unsigned tokens only when it is pointed at an emulator.
+function tokenFor(uid) {
+  const now = Math.floor(Date.now() / 1000);
+  return (
+    part({ alg: "none", typ: "JWT" }) +
+    "." +
+    part({
+      iss: "https://securetoken.google.com/" + projectId,
+      aud: projectId,
+      auth_time: now,
+      user_id: uid,
+      sub: uid,
+      iat: now,
+      exp: now + 3600,
+      firebase: { identities: {}, sign_in_provider: "custom" },
+    }) +
+    "."
+  );
+}
+const as = (uid) => ({ Authorization: "Bearer " + tokenFor(uid) });
 let mode = "ok";
 let upstream;
 let nextApp;
@@ -168,41 +192,35 @@ before(async () => {
     const chunks = [];
     req.on("data", (chunk) => chunks.push(chunk));
     req.on("end", () => {
+      const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
       if (req.url.includes("accounts:lookup")) {
+        // Whichever account is asked about exists, so a test can sign in as one of its own.
         res.writeHead(200, { "content-type": "application/json" });
-        return res.end(JSON.stringify({ users: [{ localId: "tester" }] }));
+        return res.end(
+          JSON.stringify({
+            users: (body.localId || []).map((localId) => ({ localId })),
+          }),
+        );
       }
       if (!req.url.startsWith("/v1/messages")) return res.writeHead(404).end();
-      answer(req, res, JSON.parse(Buffer.concat(chunks).toString("utf8")));
+      answer(req, res, body);
     });
   });
   await new Promise((done) => upstream.listen(0, "127.0.0.1", done));
   const host = "127.0.0.1:" + upstream.address().port;
-  // The Admin SDK accepts unsigned tokens only when it is pointed at an emulator.
   Object.assign(process.env, {
     ANTHROPIC_API_KEY: "local-stand-in-key",
     ANTHROPIC_BASE_URL: "http://" + host,
     FIREBASE_AUTH_EMULATOR_HOST: host,
     FIREBASE_PROJECT_ID: projectId,
     K_SERVICE: "local-ai-test",
+    // The count lives in this process. On Vercel that setting is ignored, so the marker is removed.
+    TAYO_ACCOUNT_BOOK: "memory",
+    TAYO_AI_DAILY_LIMIT: roomy,
   });
   delete process.env.ANTHROPIC_AUTH_TOKEN;
-  const now = Math.floor(Date.now() / 1000);
-  const part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
-  token =
-    part({ alg: "none", typ: "JWT" }) +
-    "." +
-    part({
-      iss: "https://securetoken.google.com/" + projectId,
-      aud: projectId,
-      auth_time: now,
-      user_id: "tester",
-      sub: "tester",
-      iat: now,
-      exp: now + 3600,
-      firebase: { identities: {}, sign_in_provider: "custom" },
-    }) +
-    ".";
+  delete process.env.VERCEL;
+  token = tokenFor("tester");
   consoles = { info: console.info, error: console.error };
   for (const level of ["info", "error"])
     console[level] = (...args) =>
@@ -363,11 +381,104 @@ test("stopping in the browser cancels the request to Claude", async (t) => {
   assert.ok(entry.cancelled);
 });
 
-test("server logs carry counts and codes, never résumé, job, draft or key", async () => {
+const finished = async (response) => {
+  assert.equal(response.status, 200);
+  await response.arrayBuffer();
+};
+
+test("an account's requests are counted across the three routes, and the one past the limit never reaches Claude", async (t) => {
+  t.after(() => (process.env.TAYO_AI_DAILY_LIMIT = roomy));
+  process.env.TAYO_AI_DAILY_LIMIT = "3";
+  const capped = as("capped");
+  const start = seen.length;
+  await finished(await call("draft", brief({ kind: "cover" }), capped));
+  await finished(await call("prep", brief(), capped));
+  await finished(await call("tailor", brief(), capped));
+  assert.equal(seen.length, start + 3);
+  for (const [route, body] of [
+    ["draft", brief({ kind: "referral" })],
+    ["prep", brief()],
+    ["tailor", brief()],
+  ]) {
+    const response = await call(route, body, capped);
+    const wait = Number(response.headers.get("retry-after"));
+    assert.ok(Number.isInteger(wait) && wait >= 1 && wait <= 86400, "Retry-After " + wait);
+    assert.match(response.headers.get("cache-control"), /no-store/);
+    assert.equal(
+      await refused(response, 429, "daily_limit"),
+      "You have used today’s 3 Claude requests. The count starts again at midnight UTC (5:30 am IST).",
+    );
+  }
+  assert.equal(seen.length, start + 3, "nothing more was sent to Claude");
+  // Another account has its own three.
+  await finished(await call("tailor", brief(), as("neighbour")));
+  assert.equal(seen.length, start + 4);
+});
+
+test("only a request that would reach Claude is counted, and it stays counted when Claude fails", async (t) => {
+  t.after(() => {
+    mode = "ok";
+    process.env.TAYO_AI_DAILY_LIMIT = roomy;
+  });
+  process.env.TAYO_AI_DAILY_LIMIT = "1";
+  const one = as("one-a-day");
+  await refused(await call("draft", brief({ kind: "poem" }), one), 400, "invalid_request");
+  await refused(await call("tailor", { ...brief(), resume: "" }, one), 400, "invalid_request");
+  mode = "overload";
+  await refused(await call("draft", brief({ kind: "cover" }), one), 503, "claude_overloaded");
+  mode = "ok";
+  const start = seen.length;
+  await refused(await call("draft", brief({ kind: "cover" }), one), 429, "daily_limit");
+  assert.equal(seen.length, start);
+});
+
+test("requests sent together cannot take more places than the account has left", async (t) => {
+  t.after(() => (process.env.TAYO_AI_DAILY_LIMIT = roomy));
+  process.env.TAYO_AI_DAILY_LIMIT = "2";
+  const start = seen.length;
+  const replies = await Promise.all(
+    Array.from({ length: 6 }, () => call("tailor", brief(), as("in-a-hurry"))),
+  );
+  await Promise.all(replies.map((reply) => reply.arrayBuffer()));
+  assert.deepEqual(
+    replies.map((reply) => reply.status).sort(),
+    [200, 200, 429, 429, 429, 429],
+  );
+  assert.equal(seen.length, start + 2);
+});
+
+test("a limit that cannot be read means the standard 30 a day, not no limit", async (t) => {
+  t.after(() => (process.env.TAYO_AI_DAILY_LIMIT = roomy));
+  process.env.TAYO_AI_DAILY_LIMIT = "unlimited";
+  const replies = await Promise.all(
+    Array.from({ length: 31 }, () => call("tailor", brief(), as("thirty-a-day"))),
+  );
+  await Promise.all(replies.map((reply) => reply.arrayBuffer()));
+  const statuses = replies.map((reply) => reply.status);
+  assert.equal(statuses.filter((status) => status === 200).length, 30);
+  assert.equal(statuses.filter((status) => status === 429).length, 1);
+});
+
+test("a limit of 0 switches Claude off for everyone, signed in or not", async (t) => {
+  t.after(() => (process.env.TAYO_AI_DAILY_LIMIT = roomy));
+  process.env.TAYO_AI_DAILY_LIMIT = "0";
+  const start = seen.length;
+  for (const headers of [undefined, {}])
+    for (const route of ["draft", "prep", "tailor"])
+      await refused(
+        await call(route, brief({ kind: "cover" }), headers),
+        501,
+        "claude_not_configured",
+      );
+  assert.equal(seen.length, start);
+});
+
+test("server logs carry counts and codes, never résumé, job, draft, key or account", async () => {
   const lines = logged.join("\n");
   assert.match(lines, /Claude request finished/);
   assert.match(lines, /Claude request failed/);
   assert.match(lines, /"cacheRead":1100/);
+  assert.match(lines, /Claude daily limit reached.*"limit":3/);
   for (const text of [
     "curriculum teams",
     "payroll",
@@ -376,6 +487,9 @@ test("server logs carry counts and codes, never résumé, job, draft or key", as
     "Hello,",
     "UPSTREAM-DETAIL",
     "local-stand-in-key",
+    "capped",
+    "one-a-day",
+    "in-a-hurry",
   ])
     assert.ok(!lines.includes(text), text);
 });

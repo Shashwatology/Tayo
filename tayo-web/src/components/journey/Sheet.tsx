@@ -113,8 +113,10 @@ function Faces({ profile }: { profile: SheetProfile }) {
               <path pathLength="1" d="M3 11.5 8 16.5 17.5 3.5" />
             </svg>
           </span>
-          <span className={s.stamp}>Selected</span>
         </div>
+        {/* Beside the words, not among them: they are set at three times
+            their drawn size (journey.module.css) and the stamp's ink is not. */}
+        <span className={s.stamp}>Selected</span>
         <i className={s.wipeEdge} />
       </div>
     </>

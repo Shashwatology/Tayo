@@ -23,6 +23,10 @@ FIREBASE_CLIENT_EMAIL=
 FIREBASE_PRIVATE_KEY=
 ```
 
+   These are `project_id`, `client_email` and `private_key` from the service-account file that Project settings → Service accounts → Generate new private key downloads. In a `.env` file write the private key on one line in double quotes, with `\n` where its line breaks are. A key pasted across several lines is read only up to its first line, and sign-in then answers 503. Vercel's settings page accepts either form. The web config and the key must come from the same Firebase project, or every sign-in is refused.
+
+   `npm run check:setup` in `tayo-web` tries the values in `.env.local` against each service and says what is missing or refused: a key that cannot be read, two different projects, whether Google is enabled as a sign-in method, whether the site's hostname is authorised, whether Firestore answers, the SMTP login and the scheduler secret. It prints no secret. With `-- --fix` it also authorises the hostname and publishes `firestore.rules`.
+
 5. Deploy the included Firestore rules and index/TTL configuration using `firebase deploy --only firestore --project YOUR_TAYO_PROJECT_ID`. On a shared Firebase project merge these files with the configuration already in service. Firebase server SDKs bypass client rules. Tayo's server handlers verify Firebase ID tokens and derive the account from the verified UID.
 6. Rebuild and deploy the Next.js frontend. Open `/login`, connect with a test Google account and save and restore a sample workspace from Studio. Repeat with a second account to confirm separation. The existing research dashboard uses the separate FastAPI identity system. Set `NEXT_PUBLIC_API_URL` to its deployed HTTPS origin to activate that sign-in.
 
@@ -35,6 +39,9 @@ For the separate FastAPI research service, set `TAYO_CORS_ORIGINS` to the comma-
 | `users/{uid}/workspace/current` | Owner read, save and erase. JSON snapshot capped at 380 KB by the client. |
 | `users/{uid}/versions/{one,two,three}` | Owner read and erase. An active Plus entitlement allows writing these three slots. |
 | `entitlements/{uid}` | Owner read. Only the backend writes subscription state. |
+| `accounts/{uid}` | Server-only. The account's Google address and name, and which letters have gone out. See [mail.md](mail.md). |
+| `aiUsage/{uid}` | Server-only. The UTC day and how many Claude requests the account started on it, for the daily limit. See [ai.md](ai.md#daily-limit-per-account). |
+| `shieldRooms/{id}` | Server-only. One shared InterviewShield room: the host's uid, a hash of the candidate's invite key, the meeting link and the session record. The host account and the holder of the invite key can read it and take their own steps. Only the host account can delete it: a delete made with the invite key is refused with 403. The server stops serving a room seven days after it was created, and the included TTL configuration removes it by `expiresAt`. |
 | `billingAccounts/{uid}`, `billingCustomers/{id}` | Server-only mapping and checkout retry state. |
 | `billingEvents/{id}` | Server-only webhook receipt. The included TTL configuration uses `expiresAt`, set 32 days after processing. Verify the policy is active after deployment. |
 
@@ -52,7 +59,7 @@ Where sign-in is configured, `/studio` and every path under it open only after t
 
 | Method and route | Requirement | Response |
 | --- | --- | --- |
-| POST `/api/auth/session` | Firebase ID token in Authorization bearer header, from a Google sign-in in the last five minutes | Sets the session cookie |
+| POST `/api/auth/session` | Firebase ID token in Authorization bearer header, from a Google sign-in in the last five minutes | Sets the session cookie. After the response, the first sign-in is sent a welcome letter where mail is set up ([mail.md](mail.md)) |
 | DELETE `/api/auth/session` | None | Clears the session cookie |
 
 Signing out clears the cookie in that browser. It does not revoke the account's other sessions. A session ends everywhere when its five days are over, when the account is disabled or when its refresh tokens are revoked in Firebase.
@@ -94,7 +101,7 @@ TAYO_APP_ORIGIN=https://your-tayo-domain.example
 
 | Method and route | Requirement | Response |
 | --- | --- | --- |
-| GET `/api/billing/price` | Active configured price | Minor units and currency |
+| GET `/api/billing/price` | None | `configured: true` with minor units and currency when a live price is set up. `configured: false` with a reason, and status 200, when billing is not set up: that is an expected state, not an error. A 5xx only when Stripe cannot be reached |
 | POST `/api/billing/checkout` | Firebase ID token in Authorization bearer header | Server-created Stripe-hosted URL |
 | POST `/api/billing/portal` | Firebase identity with a billing customer | Stripe portal URL |
 | POST `/api/billing/webhook` | Valid Stripe signature over the original request body | Receipt acknowledgement |

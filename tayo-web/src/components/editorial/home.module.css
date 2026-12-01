@@ -35,7 +35,7 @@
   top: 8px;
   transform: translateY(-160%);
   z-index: 30;
-  padding: 9px 16px;
+  padding: 10px 16px;
   background: white;
   color: black;
 }
@@ -245,7 +245,7 @@
 .sampleLabel,
 .sampleTop small {
   font-family: var(--font-geist-mono), Consolas, monospace;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 550;
   letter-spacing: 0.115em;
   text-transform: uppercase;
@@ -254,7 +254,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  line-height: 1.5;
+  /* The height a line had when the label was set at 10px, so nothing under it moves. */
+  line-height: 15px;
 }
 .tick {
   display: inline-block;
@@ -299,6 +300,8 @@
 
 .workflow {
   padding: 40px 0 clamp(54px, 6vw, 94px);
+  /* A link to this section stops with its top under the bar, not behind it. */
+  scroll-margin-top: var(--hh);
 }
 .sectionTop,
 .sectionHeading,
@@ -320,6 +323,14 @@
 .sectionLink {
   font-size: 12px;
   color: var(--soft);
+}
+/* Text links are a line high. Each takes 3px above and below as its own, so
+   it is 24px high to press and everything around it stays where it was. */
+.sectionLink,
+.explain a,
+.footer nav a {
+  margin: -3px 0;
+  padding: 3px 0;
 }
 .sectionLink:hover,
 .explain a:hover {
@@ -426,7 +437,6 @@
   font-weight: 550;
 }
 .sampleTop small {
-  font-size: 8px;
   color: #495047;
   letter-spacing: 0.09em;
 }
@@ -434,7 +444,6 @@
   padding: 21px 20px 12px;
 }
 .sampleLabel {
-  font-size: 9px;
   letter-spacing: 0.08em;
   color: #586254;
 }
@@ -464,7 +473,7 @@
   display: flex;
   align-items: center;
   gap: 3px;
-  font-size: 10px;
+  font-size: 12px;
   color: #59654e;
   text-align: right;
 }
@@ -476,6 +485,8 @@
   border-radius: 4px;
   overflow: hidden;
   min-height: 380px;
+  /* A link to this section stops with the card clear of the bar. */
+  scroll-margin-top: calc(var(--hh) + 12px);
 }
 .teamCopy {
   padding: clamp(35px, 4.9vw, 74px);
@@ -626,14 +637,73 @@
   .navActions {
     gap: 8px;
   }
+  /* On a phone the bar is solid paper: a large heading passing under it
+     showed through the frosted one. */
+  .bar {
+    background: var(--paper);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /*
+   * On a phone anything to press is at least 44px high. A button is that
+   * tall. A link that is only words takes the difference as space of its own
+   * and gives it back in its margin, so the lines around it stay where they
+   * were.
+   */
+  .brand {
+    margin: -4.5px 0;
+    padding: 6.5px 0 10.5px;
+  }
+  .footer .brand {
+    margin: -5px 0;
+    padding: 7px 0 11px;
+  }
   .navCta {
     gap: 9px;
-    padding: 5px 5px 5px 12px;
-    font-size: 12.5px;
+    padding: 7px 7px 7px 14px;
+    font-size: 13px;
+  }
+  .filmHead button,
+  .mobileMenu > button {
+    width: 44px;
+    height: 44px;
+  }
+  .mobileMenu a {
+    padding: 11.5px 12px;
+  }
+  .sectionLink,
+  .explain a,
+  .footer nav a {
+    margin: -12.25px 0;
+    padding: 12.25px 0;
+  }
+  .lightButton {
+    min-height: 44px;
+  }
+  /* On a phone no words are set under 13px. */
+  .kicker,
+  .sampleLabel,
+  .sampleTop small,
+  .sampleTop > span,
+  .sampleBody li,
+  .sampleBody small,
+  .sectionLink,
+  .footer nav a,
+  .film > p {
+    font-size: 13px;
+  }
+  /* A label and the link beside it share one line: there is less space
+     between them, and on a narrow phone the label's letters (the longest
+     label has 21) sit closer. */
+  .sectionTop {
+    gap: 12px;
+  }
+  .sectionTop .kicker {
+    letter-spacing: clamp(0em, calc((91vw - 316px) / 21), 0.115em);
   }
   .navCtaIcon {
-    width: 26px;
-    height: 26px;
+    width: 30px;
+    height: 30px;
   }
   .primary {
     padding: 13px 15px;
@@ -687,15 +757,15 @@
     flex-wrap: wrap;
     padding: 20px 0 30px;
   }
+  /* Two rows of links are 44px apart, so one row's links are not pressed for the other's. */
   .footer nav {
-    gap: 13px;
+    gap: 24.5px 13px;
   }
 }
 @media (max-width: 470px) {
   .tabs button {
     flex-direction: column;
     gap: 5px;
-    font-size: 11px;
     padding: 10px 3px;
   }
   .tabs button svg {
@@ -710,20 +780,11 @@
   .explain h3 {
     font-size: 34px;
   }
-  .sectionLink {
-    font-size: 11px;
-  }
   .footer {
     display: block;
   }
   .footer nav {
     margin-top: 18px;
-  }
-  .footer nav a {
-    font-size: 11px;
-  }
-  .watch {
-    font-size: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

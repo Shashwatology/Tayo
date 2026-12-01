@@ -3,28 +3,38 @@ TAYO Human-in-the-Loop Outreach Review & Approval API v1
 Provides endpoints for drafting customized correspondence, inspecting fact citations,
 editing message bodies, and executing strict HumanApprovalGate decisions.
 AUTO_SEND remains permanently locked to false.
+
+Every route needs a valid session token. The user is always the one named by
+the token: a user id sent in the query or the body is not read. A draft or a
+match that belongs to another user is answered with 404.
 """
 
 import json
 import logging
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from ..access import owned_draft, owned_match
 from ..agents.outreach.approval_gate import HumanApprovalGate
 from ..agents.outreach.drafter import OutreachDraftAgent
 from ..database import get_db
-from ..models import Match, OutreachDraft, User
+from ..models import OutreachDraft, User
+from ..rate_limit import AI_REQUESTS, paid_call_limiter
 from ..schemas import OutreachApprovalResponse, TAYOBaseSchema
-from ..security import decode_access_token
+from .v1_auth import get_current_user
 
 logger = logging.getLogger("tayo.routers.outreach")
 
-router = APIRouter(prefix="/api/v1/outreach", tags=["Outreach & Human Approval Gate"])
-security_bearer = HTTPBearer(auto_error=False)
+router = APIRouter(
+    prefix="/api/v1/outreach",
+    tags=["Outreach & Human Approval Gate"],
+    dependencies=[Depends(get_current_user)],
+)
+
+VALID_APPROVAL_DECISIONS = {"APPROVED", "REJECTED"}
 
 
 # ==============================================================================
@@ -33,7 +43,6 @@ security_bearer = HTTPBearer(auto_error=False)
 
 class GenerateDraftRequest(BaseModel):
     match_id: str
-    user_id: str | None = None
 
 
 class EditDraftRequest(BaseModel):
@@ -75,127 +84,8 @@ class OutreachDraftDetailResponse(TAYOBaseSchema):
 # HELPERS
 # ==============================================================================
 
-def resolve_target_user_id(
-    auth_header: HTTPAuthorizationCredentials | None,
-    explicit_user_id: str | None,
-    db: Session,
-) -> str:
-    if explicit_user_id and explicit_user_id != "undefined":
-        return explicit_user_id
-    if auth_header and auth_header.credentials:
-        payload = decode_access_token(auth_header.credentials)
-        if payload and "sub" in payload:
-            return payload["sub"]
-    shashwat = db.query(User).filter(User.id == "user_shashwat_upadhyay").first()
-    return str(shashwat.id) if shashwat else "usr_default_demo_01"
-
-
-# ==============================================================================
-# ENDPOINTS
-# ==============================================================================
-
-@router.get("/drafts", response_model=list[OutreachDraftDetailResponse])
-def list_outreach_drafts(
-    user_id: str | None = Query(None, description="Optional user filter"),
-    auth_header: Annotated[HTTPAuthorizationCredentials | None, Depends(security_bearer)] = None,
-    db: Session = Depends(get_db),
-):
-    """
-    List outreach drafts pending human review or already approved/rejected.
-    """
-    target_user_id = resolve_target_user_id(auth_header, user_id, db)
-    drafts = (
-        db.query(OutreachDraft)
-        .filter(OutreachDraft.user_id == target_user_id)
-        .order_by(OutreachDraft.created_at.desc())
-        .all()
-    )
-
-    results = []
-    for d in drafts:
-        match = d.match
-        opp = match.opportunity if match else None
-
-        citations = []
-        if d.evidence_citations_json:
-            try:
-                citations = json.loads(d.evidence_citations_json)
-            except Exception:
-                citations = []
-
-        approval_resp = OutreachApprovalResponse.model_validate(d.approval) if d.approval else None
-
-        results.append(
-            OutreachDraftDetailResponse(
-                id=d.id,
-                user_id=d.user_id,
-                match_id=d.match_id,
-                opportunity_id=opp.id if opp else None,
-                opportunity_title=opp.title if opp else None,
-                opportunity_institution=(opp.institution or opp.institution_name) if opp else None,
-                recipient_email=d.recipient_email,
-                recipient_name=d.recipient_name,
-                subject=d.subject,
-                body=d.body,
-                outreach_type=d.outreach_type,
-                personalization_score=round(d.personalization_score, 2),
-                factuality_score=round(d.factuality_score, 2),
-                evidence_score=round(d.evidence_score, 2),
-                citations=citations,
-                evidence_used=[c if isinstance(c, str) else str(c.get("claim", c)) for c in citations],
-                auto_send_enforced=True,
-                approved_by=d.approval.user_id if d.approval else None,
-                approved_at=d.approval.decided_at or d.approval.created_at if d.approval else None,
-                status=d.status,
-                created_at=d.created_at,
-                approval=approval_resp,
-            )
-        )
-    return results
-
-
-@router.post("/drafts/generate", response_model=OutreachDraftDetailResponse, status_code=status.HTTP_201_CREATED)
-async def generate_outreach_draft(
-    payload: GenerateDraftRequest,
-    auth_header: Annotated[HTTPAuthorizationCredentials | None, Depends(security_bearer)] = None,
-    db: Session = Depends(get_db),
-):
-    """
-    Generates a personalized, evidence-grounded outreach draft for a match.
-    The resulting draft is locked in 'DRAFTED' status awaiting explicit operator approval.
-    """
-    target_user_id = resolve_target_user_id(auth_header, payload.user_id, db)
-
-    match = db.query(Match).filter(Match.id == payload.match_id).first()
-    if not match:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Match '{payload.match_id}' not found.",
-        )
-
-    drafter = OutreachDraftAgent()
-    draft_res = await drafter.run(
-        input_data={"match_id": match.id, "user_id": target_user_id},
-        user_id=target_user_id,
-        db=db,
-    )
-
-    return get_outreach_draft_detail(draft_id=draft_res.draft_id, db=db)
-
-
-@router.get("/drafts/{draft_id}", response_model=OutreachDraftDetailResponse)
-def get_outreach_draft_detail(
-    draft_id: str,
-    db: Session = Depends(get_db),
-):
-    """Retrieve full outreach draft with grounded citations and approval record."""
-    d = db.query(OutreachDraft).filter(OutreachDraft.id == draft_id).first()
-    if not d:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Outreach draft '{draft_id}' not found.",
-        )
-
+def _draft_detail(d: OutreachDraft) -> OutreachDraftDetailResponse:
+    """Build the full response for a draft the caller has already been shown to own."""
     match = d.match
     opp = match.opportunity if match else None
 
@@ -234,21 +124,76 @@ def get_outreach_draft_detail(
     )
 
 
+# ==============================================================================
+# ENDPOINTS
+# ==============================================================================
+
+@router.get("/drafts", response_model=list[OutreachDraftDetailResponse])
+def list_outreach_drafts(
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Session = Depends(get_db),
+):
+    """
+    List the caller's outreach drafts pending human review or already approved/rejected.
+    """
+    drafts = (
+        db.query(OutreachDraft)
+        .filter(OutreachDraft.user_id == current_user.id)
+        .order_by(OutreachDraft.created_at.desc())
+        .all()
+    )
+    return [_draft_detail(d) for d in drafts]
+
+
+@router.post("/drafts/generate", response_model=OutreachDraftDetailResponse, status_code=status.HTTP_201_CREATED)
+async def generate_outreach_draft(
+    payload: GenerateDraftRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Session = Depends(get_db),
+):
+    """
+    Generates a personalized, evidence-grounded outreach draft for one of the caller's matches.
+    The resulting draft is locked in 'DRAFTED' status awaiting explicit operator approval.
+    """
+    # Only the owner of the match may draft from it.
+    match = owned_match(db, payload.match_id, current_user)
+    match_id = str(match.id)
+    target_user_id = str(current_user.id)
+
+    # Drafting can call a language model: count it against the caller's allowance.
+    paid_call_limiter.enforce(db, current_user, AI_REQUESTS, "outreach_draft_generate")
+
+    drafter = OutreachDraftAgent()
+    draft_res = await drafter.run(
+        input_data={"match_id": match_id, "user_id": target_user_id},
+        user_id=target_user_id,
+        db=db,
+    )
+
+    return _draft_detail(owned_draft(db, draft_res.draft_id, current_user))
+
+
+@router.get("/drafts/{draft_id}", response_model=OutreachDraftDetailResponse)
+def get_outreach_draft_detail(
+    draft_id: str,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Session = Depends(get_db),
+):
+    """Retrieve one of the caller's outreach drafts with grounded citations and approval record."""
+    return _draft_detail(owned_draft(db, draft_id, current_user))
+
+
 @router.patch("/drafts/{draft_id}", response_model=OutreachDraftDetailResponse)
 def edit_outreach_draft(
     draft_id: str,
     payload: EditDraftRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
     db: Session = Depends(get_db),
 ):
     """
-    Allows user to edit outreach draft subject or body before submission to approval gate.
+    Allows the owner to edit an outreach draft subject or body before submission to approval gate.
     """
-    draft = db.query(OutreachDraft).filter(OutreachDraft.id == draft_id).first()
-    if not draft:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Outreach draft '{draft_id}' not found.",
-        )
+    draft = owned_draft(db, draft_id, current_user)
 
     if payload.subject is not None:
         draft.subject = payload.subject.strip()
@@ -257,29 +202,29 @@ def edit_outreach_draft(
 
     db.commit()
     db.refresh(draft)
-    return get_outreach_draft_detail(draft_id=draft_id, db=db)
+    return _draft_detail(draft)
 
 
 @router.post("/drafts/{draft_id}/approve", response_model=OutreachDraftDetailResponse)
 def approve_outreach_draft(
     draft_id: str,
+    current_user: Annotated[User, Depends(get_current_user)],
     payload: ApproveDraftRequest | None = None,
-    auth_header: Annotated[HTTPAuthorizationCredentials | None, Depends(security_bearer)] = None,
     db: Session = Depends(get_db),
 ):
     """
     Mandatory Human Approval Gate execution.
-    Requires explicit operator approval. AUTO_SEND=false remains permanently locked.
+    Only the owner of the draft can approve or reject it. AUTO_SEND=false remains permanently locked.
     """
-    draft = db.query(OutreachDraft).filter(OutreachDraft.id == draft_id).first()
-    if not draft:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Outreach draft '{draft_id}' not found.",
-        )
+    draft = owned_draft(db, draft_id, current_user)
 
-    reviewer_id = resolve_target_user_id(auth_header, None, db)
+    reviewer_id = str(current_user.id)
     decision = payload.decision.upper() if payload and payload.decision else "APPROVED"
+    if decision not in VALID_APPROVAL_DECISIONS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid decision '{payload.decision if payload else decision}'. Valid decisions: {sorted(VALID_APPROVAL_DECISIONS)}",
+        )
     notes = payload.notes if payload else "Approved by user via TAYO Human Approval Gate."
 
     gate = HumanApprovalGate()
@@ -293,4 +238,4 @@ def approve_outreach_draft(
 
     db.refresh(draft)
     logger.info(f"Draft '{draft.id}' decision '{decision}' recorded by reviewer '{reviewer_id}'. AUTO_SEND=false enforced.")
-    return get_outreach_draft_detail(draft_id=draft_id, db=db)
+    return _draft_detail(draft)

@@ -100,7 +100,7 @@ Where:
 ### 6.1 Upload & Ingest Document
 - **Endpoint**: `POST /api/v1/profile/documents/upload`
 - **Payload**: Multipart file (`.pdf`, `.docx`, `.txt`)
-- **Query Params**: `user_id` (string), `organization_id` (optional string)
+- **Access**: needs a session token. The document goes to the caller's own profile; a `user_id` or `organization_id` in the query is not read. Files over `MAX_UPLOAD_BYTES` (5 MB) answer `413`, and uploads count against the caller's AI request limit (`429`).
 - **Response**:
 ```json
 {
@@ -135,9 +135,9 @@ Where:
 ```
 
 ### 6.2 Retrieve Canonical Profile
-- **Endpoint**: `GET /api/v1/profile?user_id=...`
+- **Endpoint**: `GET /api/v1/profile` (or `GET /api/v1/profile/me`), with a session token: always the caller's own profile
 - **Response**: Full `ProfileResponse` including skills, projects, education, experience, research interests, publications, achievements, and grounding evidence.
 
 ### 6.3 Real-Time Quality Report
-- **Endpoint**: `GET /api/v1/profile/quality?user_id=...`
+- **Endpoint**: `GET /api/v1/profile/quality`, with a session token: always the caller's own profile
 - **Response**: `ProfileQualityReportSchema` containing real-time scores, strengths, gaps, and recommendations.

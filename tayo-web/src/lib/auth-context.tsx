@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { api, SignupRequest, UserResponse } from "./api";
+import { api, signedOutEvent, SignupRequest, UserResponse } from "./api";
 
 interface AuthContextType {
   user: UserResponse | null;
@@ -51,6 +51,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     initAuth();
+  }, []);
+
+  // The service refused a session that could not be renewed: forget the account here too, so guarded
+  // pages take the person to sign-in.
+  useEffect(() => {
+    const signedOut = () => {
+      setUser(null);
+      setToken(null);
+    };
+    window.addEventListener(signedOutEvent, signedOut);
+    return () => window.removeEventListener(signedOutEvent, signedOut);
   }, []);
 
   const login = async (email: string, password: string) => {

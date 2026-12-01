@@ -10,8 +10,8 @@ import { useAuth } from "@/lib/auth-context";
 import { legacyApiAvailable } from "@/lib/api";
 import styles from "@/components/account/account.module.css";
 
-/** `gated` is the server's answer to whether this deployment requires sign-in; `next` is already sanitised. */
-export default function LoginView({ next, gated }: { next: string; gated: boolean }) {
+/** `gated` is the server's answer to whether this deployment requires sign-in; `next` is already sanitised. `mail` says a welcome note follows a first sign-in. */
+export default function LoginView({ next, gated, mail }: { next: string; gated: boolean; mail: boolean }) {
   const router = useRouter();
   const { user, loading } = useTayoAccount();
   const legacy = useAuth();
@@ -40,7 +40,7 @@ export default function LoginView({ next, gated }: { next: string; gated: boolea
     <span className={styles.googleG} aria-hidden>G</span> Continue with Google <ArrowRight size={16}/></button>;
   return <AccountFrame><main className={styles.login}>
     <section className={styles.intro}><div className={styles.kicker}><span />Candidate account</div>
-      <h1>Your work,<br />in one <em>place.</em></h1>
+      <h1>Your work,{" "}<br />in one <em>place.</em></h1>
       <p>Bring your profile, applications and interview preparation with you across devices.</p>
       <div className={styles.sheet}><div className={styles.sheetHeader}>Your workspace <span>↗</span></div>
         <div><b>Profile</b><span>Skills &amp; experience</span></div>
@@ -57,6 +57,7 @@ export default function LoginView({ next, gated }: { next: string; gated: boolea
         <button disabled={busy} className={styles.secondary} onClick={() => action(async () => { await accountSignOut(); setMessage("Signed out."); })}>Sign out</button>
       </div> : <div className={styles.stack}>
         {googleButton}
+        {firebaseReady && mail && <small>After your first sign-in, Tayo emails a welcome note to your Google address.</small>}
         {!firebaseReady && <small>{gated ? "This build does not include the Firebase web configuration, so Google sign-in cannot start. Rebuild the app with the NEXT_PUBLIC_FIREBASE_* variables set." : "Google sign-in is awaiting activation for this deployment."}</small>}
         {!gated && <Link className={styles.secondary} href="/studio">Continue on this device</Link>}
       </div>}

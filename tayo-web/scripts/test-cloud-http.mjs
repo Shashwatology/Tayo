@@ -77,7 +77,11 @@ after(async () => {
 
 test("billing denies anonymous checkout/portal and a signed-in checkout without a configured price", async () => {
   for(const path of ["/api/billing/checkout","/api/billing/portal"]) assert.equal((await api(path,"POST")).status,401);
-  assert.equal((await api("/api/billing/price")).status,503);
+  // No price is set here. The public price route says so with a 200, so the plans page has no error to log.
+  const price = await api("/api/billing/price");
+  assert.equal(price.status,200);
+  assert.equal(price.data.configured,false);
+  assert.equal(price.data.unitAmount,undefined);
   assert.equal((await api("/api/billing/checkout","POST",auth(otherToken))).status,503);
   assert.equal((await api("/api/billing/portal","POST",auth(otherToken))).status,409);
 });
@@ -118,6 +122,9 @@ test("Shield enforces pilot identity, candidate consent, preflight, host actions
   assert.equal((await change(host,{type:"probe",index:0})).status,200);
   assert.equal((await change(candidate,{type:"end"})).status,409);
   assert.equal((await change(host,{type:"end"})).data.room.stage,"closed");
+  // The invite key cannot wipe the record: deleting is the host's alone, and the room is still there afterwards.
+  assert.equal((await api(path,"DELETE",candidate)).status,403);
+  assert.equal((await api(path,"GET",candidate)).status,200);
   assert.equal((await api(path,"DELETE",host)).status,200);
   assert.equal((await api(path,"GET",candidate)).status,404);
   assert.equal((await getFirestore(admin).doc("shieldRooms/"+id).get()).exists,false);

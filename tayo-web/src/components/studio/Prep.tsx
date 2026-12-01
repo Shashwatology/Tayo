@@ -8,9 +8,8 @@ import { ClaudeAction, useClaude } from "./ClaudeAssist";
 import {
   employerBrief,
   guideNotes,
-  match,
   prepGuide,
-  trackFor,
+  prepPlan,
   type Workspace,
 } from "@/lib/studio/model";
 
@@ -168,7 +167,7 @@ export function Prep({
     url: "",
     description: note,
   };
-  const track = trackFor(job.role);
+  const plan = prepPlan(work.source, job);
   const dossier = employerBrief(job.company);
   const key = saved?.id ?? "practice-" + job.company;
   const research = notesByRole[key] ?? {
@@ -177,7 +176,7 @@ export function Prep({
     notes: "",
   };
   const standard = prepGuide(work, job, research);
-  const gaps = match(work.source, job.description + " " + job.role).gaps;
+  const gaps = plan.gaps;
   const claude = useClaude("The standard guide is unchanged.");
   const [live, setLive] = useState<{ stamp: string; text: string } | null>(
     null,
@@ -281,9 +280,9 @@ export function Prep({
         )}
         <div className="stu-note">
           <span className="stu-meta">Round to practise</span>
-          <h3>{track.round}</h3>
-          <p>{track.exercise}</p>
-          <a href={track.resource} rel="noreferrer" target="_blank">
+          <h3>{plan.round}</h3>
+          <p>{plan.exercise}</p>
+          <a href={plan.resource} rel="noreferrer" target="_blank">
             Open study resource ↗
           </a>
         </div>
@@ -445,10 +444,13 @@ export function Prep({
         key={job.id + "-" + job.role + "-" + job.company}
         role={job.role}
         company={job.company}
-        round={track.round}
-        questions={track.prompts}
+        round={plan.round}
+        questions={plan.prompts}
       />
-      <Practice key={job.id + track.name} questions={track.prompts} />
+      <Practice
+        key={job.id + plan.round + plan.prompts.length}
+        questions={plan.prompts}
+      />
     </>
   );
 }

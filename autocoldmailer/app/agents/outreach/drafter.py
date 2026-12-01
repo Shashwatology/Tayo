@@ -68,7 +68,8 @@ class OutreachDraftAgent(BaseAgent):
             raise AgentExecutionError("Database session required for OutreachDraftAgent.")
 
         match = db.query(Match).filter(Match.id == match_id).first()
-        if not match:
+        if not match or match.user_id != user_id:
+            # A match that belongs to someone else is treated as missing.
             raise AgentExecutionError(f"Match with ID '{match_id}' not found.")
 
         user = db.query(User).filter(User.id == user_id).first()

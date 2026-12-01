@@ -30,8 +30,8 @@ export function Navbar() {
   ];
 
   const loggedOutLinks = [
-    { label: "Product", href: "/#product" },
-    { label: "How it works", href: "/#how-it-works" },
+    { label: "Career studio", href: "/studio" },
+    { label: "The agents", href: "/#agents" },
     { label: "Opportunities", href: "/opportunities" },
   ];
 
@@ -52,7 +52,7 @@ export function Navbar() {
           {/* Brand Logo */}
           <Link
             href={isAuthenticated ? "/dashboard" : "/"}
-            className="flex items-center outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40 rounded-full py-0.5"
+            className="flex items-center max-sm:min-h-11 outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40 rounded-full py-0.5"
           >
             <Logo variant="lockup" size="md" />
           </Link>
@@ -124,7 +124,7 @@ export function Navbar() {
               <Button
                 size="sm"
                 variant="primary"
-                className="h-8 px-3 text-xs bg-[#111111] text-white"
+                className="h-11 px-4 text-[13px] bg-[#111111] text-white"
                 asChild
               >
                 <Link href="/signup">Get started</Link>
@@ -132,14 +132,14 @@ export function Navbar() {
             ) : (
               <Link
                 href="/dashboard"
-                className="text-xs font-medium px-2 py-1 rounded bg-black/5 text-[#111111]"
+                className="inline-flex items-center min-h-11 text-[13px] font-medium px-3 rounded bg-black/5 text-[#111111]"
               >
                 Dashboard
               </Link>
             )}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-1.5 rounded-full hover:bg-black/5 text-[#111111] transition-colors"
+              className="p-3 rounded-full hover:bg-black/5 text-[#111111] transition-colors"
               aria-label="Toggle navigation menu"
               aria-expanded={mobileMenuOpen}
             >
@@ -160,7 +160,7 @@ export function Navbar() {
                 key={link.label}
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="text-xs font-medium text-[#444444] hover:text-[#111111] py-2 px-2 rounded-lg hover:bg-black/5"
+                className="flex items-center min-h-11 text-[13px] font-medium text-[#444444] hover:text-[#111111] px-2 rounded-lg hover:bg-black/5"
               >
                 {link.label}
               </Link>
@@ -172,7 +172,7 @@ export function Navbar() {
                   logout();
                   setMobileMenuOpen(false);
                 }}
-                className="text-xs font-medium text-red-600 hover:text-red-700 py-2 px-2 text-left flex items-center gap-2"
+                className="min-h-11 text-[13px] font-medium text-red-600 hover:text-red-700 px-2 text-left flex items-center gap-2"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 Sign out
@@ -181,7 +181,7 @@ export function Navbar() {
               <Link
                 href="/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="text-xs font-medium text-[#444444] hover:text-[#111111] py-2 px-2"
+                className="flex items-center min-h-11 text-[13px] font-medium text-[#444444] hover:text-[#111111] px-2"
               >
                 Sign in
               </Link>

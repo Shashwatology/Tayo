@@ -65,7 +65,8 @@ class ActionPlannerAgent(BaseAgent):
             raise AgentExecutionError("Database session required for ActionPlannerAgent.")
 
         match = db.query(Match).filter(Match.id == match_id).first()
-        if not match:
+        if not match or match.user_id != user_id:
+            # A match that belongs to someone else is treated as missing.
             raise AgentExecutionError(f"Match with ID '{match_id}' not found.")
 
         opp = db.query(Opportunity).filter(Opportunity.id == match.opportunity_id).first()

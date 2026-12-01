@@ -1,13 +1,20 @@
+"""
+Lists resume and CV files in the usual folders of whoever runs the script.
+Nothing is read or copied: it prints file names and sizes only.
+
+Extra folders or words to look for can be given in the environment:
+    TAYO_RESUME_SEARCH_DIRS       folders, separated by the path separator (';' on Windows, ':' elsewhere)
+    TAYO_RESUME_SEARCH_KEYWORDS   words, separated by commas (default: resume,cv)
+"""
+
 import os
+from pathlib import Path
 
-target_dirs = [
-    r"C:\Users\Shashwat Upadhyay\Desktop",
-    r"C:\Users\Shashwat Upadhyay\Documents",
-    r"C:\Users\Shashwat Upadhyay\Downloads",
-    r"C:\Users\Shashwat Upadhyay\OneDrive",
-]
+home = Path.home()
+target_dirs = [str(home / name) for name in ("Desktop", "Documents", "Downloads", "OneDrive")]
+target_dirs += [d for d in os.getenv("TAYO_RESUME_SEARCH_DIRS", "").split(os.pathsep) if d.strip()]
 
-keywords = ["resume", "cv", "shashwat"]
+keywords = [k.strip().lower() for k in os.getenv("TAYO_RESUME_SEARCH_KEYWORDS", "resume,cv").split(",") if k.strip()]
 valid_exts = {".pdf", ".docx", ".txt"}
 
 found = []

@@ -216,9 +216,12 @@ export function AgentFlow({
             <i />
           </span>
         )}
-        <span className={cx(s.dot, fx.hubDot)} data-status={leadAgent.status}>
-          <span className={s.srOnly}>{statusLabel[leadAgent.status]}</span>
-        </span>
+        <span
+          className={cx(s.dot, fx.hubDot)}
+          data-status={leadAgent.status}
+          role="img"
+          aria-label={statusLabel[leadAgent.status]}
+        />
         {live && <i className={fx.hubBar} aria-hidden="true" />}
       </div>
       <ol className={cx(s.agents, fx.agents)} data-j={hook("agents")}>
@@ -243,9 +246,12 @@ export function AgentFlow({
                 strokeWidth={1.6}
                 aria-hidden="true"
               />
-              <span className={cx(s.dot, fx.dot)} data-status={agent.status}>
-                <span className={s.srOnly}>{statusLabel[agent.status]}</span>
-              </span>
+              <span
+                className={cx(s.dot, fx.dot)}
+                data-status={agent.status}
+                role="img"
+                aria-label={statusLabel[agent.status]}
+              />
             </span>
             <strong>{agent.name}</strong>
             <span className={s.agentLine}>{agent.short}</span>

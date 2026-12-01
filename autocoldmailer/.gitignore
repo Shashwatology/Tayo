@@ -12,8 +12,19 @@ data/*.db
 data/*.sqlite
 data/*.sqlite3
 data/*.db3
+data/*.jsonl
+data/backups/
 postgres_data/
 n8n_data/
+
+# A real person's profile, resumes and exports stay on the machine.
+# data/profile.json is a made-up example; a real profile goes in data/private/.
+data/private/
+resumes/
+exports/
+*.xlsx
+*.xls
+*.csv
 
 # Logs
 logs/

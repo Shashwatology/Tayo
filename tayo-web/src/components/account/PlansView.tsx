@@ -12,9 +12,12 @@ function Features({items}: {items: string[]}) {
   return <ul>{items.map(item => <li key={item}><Check aria-hidden size={15}/>{item}</li>)}</ul>;
 }
 
+/** What the price route answered: nothing yet, not on sale yet, no answer, or the monthly price in rupees. */
+type Offer = "checking" | "soon" | "failed" | number;
+
 export default function PlansView({ checkoutResult }: { checkoutResult?: string }) {
   const {user, loading} = useTayoAccount();
-  const [price, setPrice] = useState<number | null>(null);
+  const [offer, setOffer] = useState<Offer>("checking");
   const [record, setRecord] = useState<{uid:string; plan:string; status:string} | null>(null);
   const [message, setMessage] = useState(checkoutResult === "complete" ?
     "Checkout returned. Your plan updates after the payment provider confirms the subscription." :
@@ -23,11 +26,17 @@ export default function PlansView({ checkoutResult }: { checkoutResult?: string 
   const plus = Boolean(user && record?.uid === user.uid && record.plan === "plus");
   const hasBilling = Boolean(user && record?.uid === user.uid && record.status !== "none");
   const openBilling = hasBilling && record && !["canceled","incomplete_expired"].includes(record.status);
+  const price = typeof offer === "number" ? offer : null;
+  // Plus can be bought only where the price is live and this deployment can sign people in.
+  const onSale = price !== null && firebaseReady;
   useEffect(() => {
     const signal = new AbortController();
     fetch("/api/billing/price", {signal: signal.signal}).then(async res => {
-      if (res.ok) setPrice((await res.json()).unitAmount / 100);
-    }).catch(() => {});
+      if (!res.ok) return setOffer("failed");
+      // Where billing is not set up the route answers 200 with `configured: false`.
+      const body: {configured?: boolean; unitAmount?: number} = await res.json();
+      setOffer(body.configured && typeof body.unitAmount === "number" ? body.unitAmount / 100 : "soon");
+    }).catch(() => { if (!signal.signal.aborted) setOffer("failed"); });
     return () => signal.abort();
   }, []);
   useEffect(() => {
@@ -54,10 +63,14 @@ export default function PlansView({ checkoutResult }: { checkoutResult?: string 
         <p>For a focused, individual search.</p><Features items={["Resume & role map","Application tracker and interview guide","One private cloud save with an account"]}/>
         <Link className={styles.secondary} href="/studio">Open studio <ArrowUpRight size={16}/></Link></section>
       <section className={styles.featured}><h2>Studio Plus</h2><div className={styles.price}>{price === null ? "₹499" : new Intl.NumberFormat("en-IN", {style:"currency",currency:"INR",maximumFractionDigits:2}).format(price)}<small> / month</small></div>
-        <p>{price === null ? "Proposed launch price. Billing activation is pending." : "Monthly subscription. Manage or cancel in your billing portal."}</p>
+        <p>{onSale ? "Monthly subscription. Manage or cancel in your billing portal." :
+          offer === "checking" ? "Monthly subscription." :
+          offer === "failed" ? "The price could not be loaded. Reload the page to try again." :
+          "Planned launch price. Subscriptions are not open yet."}</p>
         <Features items={["Everything in Studio","Three additional cloud checkpoints","Restore earlier role-specific workspaces"]}/>
         {plus || openBilling ? <button disabled={busy} className={styles.primary} onClick={() => billing("portal")}>Manage subscription <ArrowUpRight size={16}/></button> :
-        price === null || !firebaseReady ? <Link className={styles.primary} href="/studio">Explore free studio <ArrowUpRight size={16}/></Link> :
+        // Until Plus is on sale the paid card offers nothing to press: it must not lead to the free product.
+        !onSale ? <button className={styles.primary} disabled>{offer === "checking" ? "Checking…" : offer === "failed" ? "Not available right now" : "Coming soon"}</button> :
         user ? <button className={styles.primary} disabled={busy || loading} onClick={() => billing("checkout")}>Subscribe monthly <ArrowUpRight size={16}/></button> :
         <Link className={styles.primary} href="/login?next=/plans">Sign in to subscribe <ArrowUpRight size={16}/></Link>}
         {hasBilling && !openBilling && <button className={styles.secondary} disabled={busy} onClick={() => billing("portal")}>Past invoices</button>}</section>

@@ -37,6 +37,7 @@ from app.sources.base import (
 from app.sources.fellowship_portal import FellowshipPortalAdapter
 from app.sources.registry import SourceMetadata, SourceRegistry, source_registry
 from app.sources.university_lab import UniversityLabAdapter
+from tests.conftest import auth_headers, create_test_user
 
 # ==============================================================================
 # FIXTURES & MOCK HTML
@@ -497,7 +498,12 @@ def test_api_list_and_search_opportunities(db_session):
     db_session.add_all([opp1, opp2])
     db_session.commit()
 
-    client = TestClient(app)
+    # The catalog is for signed-in users only
+    anonymous = TestClient(app)
+    assert anonymous.get("/api/v1/opportunities").status_code == 401
+    assert anonymous.get("/api/v1/search?q=Multimodal").status_code == 401
+
+    client = TestClient(app, headers=auth_headers(create_test_user(db_session)))
 
     # 1. List all opportunities
     resp = client.get("/api/v1/opportunities")
@@ -558,7 +564,9 @@ def test_api_get_opportunity_detail_and_citations(db_session):
     db_session.add(ev)
     db_session.commit()
 
-    client = TestClient(app)
+    assert TestClient(app).get(f"/api/v1/opportunities/{opp.id}").status_code == 401
+
+    client = TestClient(app, headers=auth_headers(create_test_user(db_session)))
 
     # Lookup by integer ID
     resp = client.get(f"/api/v1/opportunities/{opp.id}")
@@ -581,9 +589,11 @@ def test_api_get_opportunity_detail_and_citations(db_session):
     assert resp_404.status_code == 404
 
 
-def test_api_source_registry_health():
-    """Verify GET /api/v1/opportunities/sources exposes source health metrics."""
-    client = TestClient(app)
+def test_api_source_registry_health(db_session):
+    """Verify GET /api/v1/opportunities/sources exposes source health metrics to signed-in users."""
+    assert TestClient(app).get("/api/v1/opportunities/sources").status_code == 401
+
+    client = TestClient(app, headers=auth_headers(create_test_user(db_session)))
     resp = client.get("/api/v1/opportunities/sources")
     assert resp.status_code == 200
     sources = resp.json()

@@ -10,15 +10,21 @@ import {
   Mail,
 } from "lucide-react";
 import { GoogleActions } from "@/components/account/GoogleActions";
+import { useTayoAccount } from "@/lib/account/client";
 import { tailorWithClaude, writeWithClaude } from "@/lib/ai/browser";
 import type { Tailored } from "@/lib/ai/wire";
 import {
-  findSkills,
   letter,
-  rankedEvidence,
+  resumeDraft,
   type Application,
   type Workspace,
 } from "@/lib/studio/model";
+import {
+  googleCalendarLink,
+  interviewFile,
+  interviewStart,
+} from "@/lib/studio/calendar";
+import { download } from "@/lib/studio/files";
 import { ClaudeAction, useClaude } from "./ClaudeAssist";
 
 import { agentRoles as roles } from "@/lib/studio/agents";
@@ -32,19 +38,16 @@ const icons = {
 };
 
 function ResumeDesigner({ work, job }: { work: Workspace; job?: Application }) {
-  const matched = job
-    ? rankedEvidence(work.source, job.role + " " + job.description)
-    : [];
-  const [name, setName] = useState(work.name);
-  const [headline, setHeadline] = useState(work.target || job?.role || "");
-  const [contact, setContact] = useState("");
-  const [education, setEducation] = useState("");
-  const [experience, setExperience] = useState(
-    matched.join("\n") || work.source,
-  );
-  const [skills, setSkills] = useState(findSkills(work.source).join(" · "));
+  // Every field starts from what the résumé itself says. Nothing here is taken from the job posting.
+  const [start] = useState(() => resumeDraft(work, job));
+  const [name, setName] = useState(start.name);
+  const [headline, setHeadline] = useState(start.headline);
+  const [contact, setContact] = useState(start.contact);
+  const [education, setEducation] = useState(start.education);
+  const [experience, setExperience] = useState(start.experience);
+  const [skills, setSkills] = useState(start.skills);
   const [message, setMessage] = useState("");
-  const [summary, setSummary] = useState("");
+  const [summary, setSummary] = useState(start.summary);
   const [tailored, setTailored] = useState<Tailored | null>(null);
   const claude = useClaude("Your résumé fields are unchanged.");
 
@@ -111,8 +114,11 @@ function ResumeDesigner({ work, job }: { work: Workspace; job?: Application }) {
     <section className="stu-panel">
       <h2>Design your résumé</h2>
       <p>
-        Review the source lines selected for this role. Add contact and
-        education details before saving a PDF.
+        These fields are read from your résumé: your name, contact line,
+        each job with its employer and dates, education and your own skills
+        list. With a saved opportunity chosen, the bullets that show what it
+        asks for come first in each job. Check every field before saving a
+        PDF.
       </p>
       <div className="stu-pair">
         <label>
@@ -269,6 +275,11 @@ function OutreachDraft({
   const claude = useClaude("The standard referral draft is unchanged.");
   const [live, setLive] = useState<string | null>(null);
   const [written, setWritten] = useState("");
+  const { user } = useTayoAccount();
+  const [when, setWhen] = useState("");
+  const [copied, setCopied] = useState("");
+  const draft = written || letter(work, job, "referral");
+  const start = interviewStart(when);
 
   async function write() {
     const result = await claude.run((signal) =>
@@ -336,11 +347,95 @@ function OutreachDraft({
           )}
         </>
       )}
+      {focus === "outreach" && !user && (
+        // Without an account the draft is still here to read, copy and send from the person's own mail.
+        <div className="stu-note">
+          <span className="stu-meta">Referral draft</span>
+          <p className="stu-preserve">{draft}</p>
+          <div className="stu-actions">
+            <button
+              type="button"
+              className="stu-outline"
+              onClick={() => {
+                void navigator.clipboard
+                  .writeText(draft)
+                  .then(() => setCopied("Draft copied."))
+                  .catch(() => setCopied("Select the text above to copy it."));
+              }}
+            >
+              Copy draft
+            </button>
+            <a
+              className="stu-outline"
+              href={
+                "mailto:" +
+                encodeURIComponent(job.recipient ?? "") +
+                "?subject=" +
+                encodeURIComponent(job.role + " at " + job.company) +
+                "&body=" +
+                encodeURIComponent(draft)
+              }
+            >
+              Open in your mail app
+            </a>
+          </div>
+          <span role="status">{copied}</span>
+          <p>
+            Tayo sends nothing. Signing in under Account &amp; data adds
+            sending from Gmail after you approve each message.
+          </p>
+        </div>
+      )}
+      {focus === "calendar" && !user && (
+        <div className="stu-note">
+          <span className="stu-meta">Without signing in</span>
+          <label>
+            Interview start on this device
+            <input
+              type="datetime-local"
+              value={when}
+              onChange={(e) => setWhen(e.target.value)}
+            />
+          </label>
+          <div className="stu-actions">
+            <button
+              type="button"
+              className="stu-outline"
+              disabled={!start}
+              onClick={() =>
+                start &&
+                download(
+                  "Tayo-interview.ics",
+                  interviewFile(job, start),
+                  "text/calendar;charset=utf-8",
+                )
+              }
+            >
+              Download calendar file
+            </button>
+            {start ? (
+              <a
+                className="stu-outline"
+                href={googleCalendarLink(job, start)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open in Google Calendar ↗
+              </a>
+            ) : null}
+          </div>
+          <p>
+            A one-hour event with no guests. The file opens in any calendar.
+            Reading interview emails from your inbox needs sign-in under
+            Account &amp; data.
+          </p>
+        </div>
+      )}
       <GoogleActions
         company={job.company}
         role={job.role}
         recipient={job.recipient}
-        draft={written || letter(work, job, "referral")}
+        draft={draft}
         focus={focus}
       />
     </>
@@ -352,7 +447,7 @@ export function AgentDesk({
   open,
 }: {
   work: Workspace;
-  open: (tab: "map" | "jobs") => void;
+  open: (tab: "map" | "jobs" | "prep") => void;
 }) {
   const [agent, setAgent] = useState<Role>("Research");
   const [target, setTarget] = useState(work.applications[0]?.id || "");
@@ -387,6 +482,11 @@ export function AgentDesk({
             })}
           </ul>
         </div>
+        <p className="stu-desk-note">
+          Each desk does its part when you open it, and hands you on to the
+          next. Tayo Head, the lead agent that will run all of them in one
+          pass, is still being built. Interview prep has its own tab.
+        </p>
         <label>
           Saved opportunity
           <select
@@ -407,25 +507,45 @@ export function AgentDesk({
       </section>
       <div hidden={agent !== "Résumé Design"}>
         <ResumeDesigner key={designerRevision} work={work} job={job} />
+        <button
+          type="button"
+          className="stu-text"
+          onClick={() => setAgent("Outreach")}
+        >
+          Next: prepare outreach for this role →
+        </button>
       </div>
       {agent === "Research" && (
         <section className="stu-panel">
           <h2>Research opportunities</h2>
           <p>
-            Read live employer boards or current marketplace projects. Each
-            result includes its source.
+            Read live employer boards or current marketplace projects. The
+            openings closest to your target role and to your résumé come
+            first, one employer at a time or across all 47, and each result
+            includes its source.
           </p>
-          <button className="stu-btn" onClick={() => open("jobs")}>
-            Search published roles
-          </button>
+          <div className="stu-actions">
+            <button className="stu-btn" onClick={() => open("jobs")}>
+              Search published roles
+            </button>
+            <button
+              type="button"
+              className="stu-text"
+              onClick={() => setAgent("Résumé Design")}
+            >
+              Next: design your résumé for a saved role →
+            </button>
+          </div>
         </section>
       )}
       {agent === "Evidence Check" && (
         <section className="stu-panel">
           <h2>Check the source</h2>
           <p>
-            Read a public GitHub repository, confirm your own contribution and
-            attach the source to your career map.
+            Attach a public GitHub repository to your career map. Tayo asks
+            GitHub whether your account has commits in it and saves what
+            GitHub shows. What it cannot confirm is saved as your own
+            statement.
           </p>
           <button className="stu-btn" onClick={() => open("map")}>
             Open project evidence
@@ -443,7 +563,7 @@ export function AgentDesk({
             <>
               <p>
                 {agent === "Outreach"
-                  ? "Review the referral draft and recipient before sending from Gmail."
+                  ? "Review the referral draft and the recipient before you send it. Tayo never sends it for you without your approval."
                   : "Choose a confirmed time to add a private interview event to your calendar."}
               </p>
               <OutreachDraft
@@ -455,6 +575,23 @@ export function AgentDesk({
             </>
           ) : (
             <p>Save a role from Research and select it above.</p>
+          )}
+          {agent === "Outreach" ? (
+            <button
+              type="button"
+              className="stu-text"
+              onClick={() => setAgent("Scheduler")}
+            >
+              Next: schedule the interview →
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="stu-text"
+              onClick={() => open("prep")}
+            >
+              Next: prepare for the interview →
+            </button>
           )}
         </section>
       )}

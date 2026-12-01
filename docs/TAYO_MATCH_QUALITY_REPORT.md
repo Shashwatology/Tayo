@@ -8,7 +8,7 @@
 
 ## 1. Executive Quality Summary
 
-An empirical audit of the 31 match records calculated between authentic user profiles (including developer profile `user_shashwat_upadhyay`) and discovered opportunities reveals strong conservative scoring behavior:
+An empirical audit of the 31 match records calculated between authentic user profiles (including the developer's own profile) and discovered opportunities reveals strong conservative scoring behavior:
 
 | Dimension | Observed State | Quality Verdict | Notes |
 | :--- | :---: | :---: | :--- |

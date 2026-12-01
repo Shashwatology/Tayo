@@ -77,3 +77,21 @@ test("reports discard extra payload and reject unknown data and stale checks", (
   assert.throws(() => readCheck(checker(now - 301000), now));
   assert.throws(() => readCheck(checker(now + 31000), now));
 });
+test("the downloaded record calls a clean checker report self-reported and unsigned, never proof", () => {
+  let r = transition(
+    newRoom("Engineer", "desktop", now),
+    "candidate",
+    { type: "consent" },
+    now,
+  );
+  r = transition(r, "candidate", { type: "check", report: checker(now) }, now);
+  const record = reportText(r);
+  assert.match(
+    record,
+    /Evidence: candidate-supplied app-name report \(Windows\), self-reported and not signed/,
+  );
+  assert.match(record, /Candidate report has no listed app matches/);
+  assert.doesNotMatch(record, /proof|proven|verified|tamper|guarantee|certif/i);
+  // The notice the candidate agrees to changed when deleting became the interviewer's alone.
+  assert.match(record, /Candidate agreed to the session notice, version 2/);
+});
