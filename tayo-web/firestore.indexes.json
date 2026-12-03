@@ -6,7 +6,8 @@
     {"collectionGroup": "scheduledOutreach", "fieldPath": "runAt", "indexes": [
       {"queryScope": "COLLECTION_GROUP", "order": "ASCENDING"}
     ]},
-    {"collectionGroup": "scheduledOutreach", "fieldPath": "expiresAt", "ttl": true, "indexes": []},
-    {"collectionGroup": "outreachQuota", "fieldPath": "expiresAt", "ttl": true, "indexes": []}
+    {"collectionGroup": "scheduledOutreach", "fieldPath": "expiresAt", "indexes": [
+      {"queryScope": "COLLECTION_GROUP", "order": "ASCENDING"}
+    ]}
   ]
 }

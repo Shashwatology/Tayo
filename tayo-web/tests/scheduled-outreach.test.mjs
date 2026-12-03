@@ -29,6 +29,7 @@ test("scheduled outreach enforces the near and far scheduling bounds and an expl
   assert.equal(scheduleTimeAllowed(now + 30 * 86_400_000, now), true);
   assert.equal(scheduleTimeAllowed(now + 30 * 86_400_000 + 1, now), false);
   assert.equal(outreachUserAllowed("abc", {}), false);
+  assert.equal(outreachUserAllowed("", {}), false);
   assert.equal(outreachUserAllowed("abc", { TAYO_OUTREACH_ALLOWED_UIDS: "abc1, abc, def" }), true);
   assert.equal(outreachUserAllowed("abc", { TAYO_OUTREACH_ALLOWED_UIDS: "abc1, def" }), false);
 });

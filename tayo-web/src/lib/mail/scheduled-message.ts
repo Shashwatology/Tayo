@@ -9,7 +9,7 @@ export const scheduleLeaseMs = 5 * minute;
 export const scheduleSpacingMs = minute;
 export const outreachDailyLimit = 5;
 
-export type ScheduledStatus = "queued" | "sending" | "sent" | "canceled" | "unknown";
+export type ScheduledStatus = "queued" | "sending" | "sent" | "canceled" | "skipped" | "unknown";
 
 export type ScheduledDraft = {
   id: string;
@@ -46,5 +46,5 @@ export function scheduleTimeAllowed(sendAt: number, now: number) {
 }
 
 export function outreachUserAllowed(uid: string, env = process.env) {
-  return (env.TAYO_OUTREACH_ALLOWED_UIDS ?? "").split(",").some((value) => value.trim() === uid);
+  return !!uid && (env.TAYO_OUTREACH_ALLOWED_UIDS ?? "").split(",").some((value) => value.trim() === uid);
 }

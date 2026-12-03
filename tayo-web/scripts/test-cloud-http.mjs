@@ -7,7 +7,7 @@ import { existsSync } from "node:fs";
 import { createServer } from "node:http";
 import { initializeApp, deleteApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { getFirestore } from "firebase-admin/firestore";
+import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import next from "next";
 import Stripe from "stripe";
 import { SMTPServer } from "smtp-server";
@@ -195,6 +195,12 @@ test("approved outreach is owner-scoped, idempotent, cancelable, and sent once v
     assert.equal((await api(path, "POST", auth(idToken), canceled)).status, 201);
     assert.equal((await api(path + "/" + canceled.id, "DELETE", auth(idToken))).data.message.status, "canceled");
 
+    const expired = { ...draft, id: randomUUID() };
+    assert.equal((await api(path, "POST", auth(idToken), expired)).status, 201);
+    const expiredDoc = db.doc(`outreachAccounts/${claim.uid}/scheduledOutreach/${expired.id}`);
+    const longAgo = Date.now() - 25 * 60 * 60 * 1000;
+    await expiredDoc.update({ runAt: longAgo, sendAt: longAgo });
+
     const doc = db.doc(`outreachAccounts/${claim.uid}/scheduledOutreach/${draft.id}`);
     await doc.update({ runAt: Date.now() - 1000, sendAt: Date.now() - 1000 });
     const runs = await Promise.all([cron(worker), cron(worker)]);
@@ -205,6 +211,8 @@ test("approved outreach is owner-scoped, idempotent, cancelable, and sent once v
     assert.equal(inbox[0].replyTo.value[0].address, claim.email);
     assert.equal(inbox[0].subject, draft.subject);
     assert.equal(inbox[0].text.trim(), draft.body);
+    assert.equal((await expiredDoc.get()).data().status, "skipped");
+    assert.equal((await expiredDoc.get()).data().body, undefined);
     assert.equal((await doc.get()).data().body, undefined);
     assert.equal((await api(path + "/" + draft.id, "DELETE", auth(idToken))).status, 409);
 
@@ -213,8 +221,10 @@ test("approved outreach is owner-scoped, idempotent, cancelable, and sent once v
     await db.doc(`outreachAccounts/${claim.uid}/scheduledOutreach/${interrupted.id}`)
       .update({ runAt: Date.now() - 1000, status: "sending" });
     await lease.update({ until: Date.now() - 1000 });
+    await expiredDoc.update({ expiresAt: Timestamp.fromMillis(Date.now() - 1000) });
     assert.equal((await cron(worker)).data.status, "unknown");
     assert.equal(inbox.length, 1);
+    assert.equal((await expiredDoc.get()).exists, false);
   } finally {
     await new Promise(resolve => smtp.close(resolve));
   }

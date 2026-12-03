@@ -12,6 +12,7 @@ const statusLabels: Record<ScheduledStatus, string> = {
   sending: "Sending",
   sent: "Sent",
   canceled: "Canceled",
+  skipped: "Not sent",
   unknown: "Delivery unconfirmed",
 };
 

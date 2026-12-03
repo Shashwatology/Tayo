@@ -93,13 +93,13 @@ curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/resu
 
 In Studio, open Outreach or an application in Tracker. Review the recipient, subject, message and local send time, then approve that individual email. The queue shows its status and lets you cancel until delivery starts. Tayo sends through the configured SMTP account and uses the verified Firebase email as Reply-To. For an immediate send from your own Gmail account, use the Gmail action.
 
-Scheduled outreach requires real Firestore. Deploy the Firestore indexes from the web folder and wait for the `scheduledOutreach.runAt` collection group index to finish building. Configure SMTP and `CRON_SECRET` on the deployment and set `TAYO_OUTREACH_ALLOWED_UIDS` to the comma-separated Firebase Auth UIDs approved for the pilot.
+Scheduled outreach requires real Firestore. Deploy the ascending collection group indexes for `scheduledOutreach.runAt` and `scheduledOutreach.expiresAt` and wait for them to finish building. Configure SMTP and `CRON_SECRET` on the deployment and set `TAYO_OUTREACH_ALLOWED_UIDS` to the comma-separated Firebase Auth UIDs approved for the pilot.
 
 For the GitHub Actions scheduler, add the same `CRON_SECRET` as a repository secret, set the `TAYO_SITE` repository variable to the deployment's HTTPS origin, and set `TAYO_OUTREACH_SCHEDULER=true` as a repository variable after the workflow reaches the default branch. The workflow calls `POST /api/cron/scheduled-outreach` every five minutes. Another platform can call the same endpoint with the bearer secret.
 
-Each run can attempt one approved message. Delivery starts at or after the selected time and may be delayed by a scheduler run or messages ahead in the queue. A pilot account can approve up to five new messages per UTC day. An unconfirmed SMTP attempt is never retried automatically. Check with the recipient or the SMTP provider before scheduling a replacement. Messages more than 24 hours overdue are skipped, and their status is unconfirmed.
+Each run can attempt one approved message. Delivery starts at or after the selected time and may be delayed by a scheduler run or messages ahead in the queue. A pilot account can approve up to five new messages per UTC day. An unconfirmed SMTP attempt is never retried automatically. Check with the recipient or the SMTP provider before scheduling a replacement. Messages more than 24 hours overdue are marked as unsent.
 
-Recipient and subject are retained for the queue history. The email body and reply address are removed from the queue record when it is sent, canceled or marked unconfirmed. Firestore TTL removes the remaining record 30 days after its scheduled time.
+Recipient and subject are retained for the queue history. The email body and reply address are removed when processing ends or the message is canceled. The scheduler deletes the remaining record 30 days after its scheduled time.
 
 ## Tests
 
