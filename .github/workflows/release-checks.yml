@@ -18,7 +18,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - run: npm run test:gate
+      # Vercel disables Node's require(esm) interop unless the deployment opts in.
+      - run: node --no-experimental-require-module --test scripts/test-studio-gate.mjs
       - run: npm run test:mail
       # The Claude routes against stand-ins for Firebase and Anthropic, with the daily limit per account.
       - run: npm run test:ai
