@@ -14,7 +14,11 @@ import { useTayoAccount } from "@/lib/account/client";
 import { tailorWithClaude, writeWithClaude } from "@/lib/ai/browser";
 import type { Tailored } from "@/lib/ai/wire";
 import {
+  fitNotes,
   letter,
+  match,
+  prepPlan,
+  rankedEvidence,
   resumeDraft,
   type Application,
   type Workspace,
@@ -278,7 +282,8 @@ function OutreachDraft({
   const { user } = useTayoAccount();
   const [when, setWhen] = useState("");
   const [copied, setCopied] = useState("");
-  const draft = written || letter(work, job, "referral");
+  const saved = job.drafts?.referral;
+  const draft = written || saved || letter(work, job, "referral");
   const start = interviewStart(when);
 
   async function write() {
@@ -341,7 +346,7 @@ function OutreachDraft({
                 className="stu-text"
                 onClick={() => setWritten("")}
               >
-                Use the standard draft
+                {saved ? "Use the saved draft" : "Use the standard draft"}
               </button>
             </p>
           )}
@@ -442,17 +447,87 @@ function OutreachDraft({
   );
 }
 
+function RolePlan({
+  work,
+  job,
+  setAgent,
+  prepare,
+}: {
+  work: Workspace;
+  job: Application;
+  setAgent: (role: Role) => void;
+  prepare: (id: string) => void;
+}) {
+  const posting = job.role + " " + job.description;
+  const fit = match(work.source, posting, job.company);
+  const evidence = rankedEvidence(work.source, posting, job.company).slice(0, 3);
+  const notes = fitNotes(work.source, job);
+  const interview = prepPlan(work.source, job);
+  return (
+    <section className="stu-panel" aria-label="Saved role plan">
+      <h2>Review your plan</h2>
+      <p>{job.role} at {job.company}</p>
+      <div className="stu-note">
+        <h3>Role fit and evidence</h3>
+        {!work.source.trim() ? (
+          <p>Add your résumé in Career map to compare your evidence with this role.</p>
+        ) : (
+          <>
+            <p>
+              {fit.total
+                ? `Your résumé shows ${fit.found.length} of ${fit.total} recognised skills from the saved posting.`
+                : "No recognised skills were found in the saved posting."}
+            </p>
+            {fit.found.length > 0 && <p><b>Shown in your résumé</b> · {fit.found.join(", ")}</p>}
+            {fit.gaps.length > 0 && <p><b>Evidence gaps</b> · {fit.gaps.join(", ")}</p>}
+            {evidence.map((line, index) => <blockquote key={index + line}>{line}</blockquote>)}
+          </>
+        )}
+        {notes.map((note) => <p key={note}>{note}</p>)}
+        <button type="button" className="stu-outline" onClick={() => setAgent("Résumé Design")}>
+          Open résumé designer
+        </button>
+      </div>
+      <div className="stu-note">
+        <h3>Referral draft</h3>
+        <p className="stu-preserve">{job.drafts?.referral || letter(work, job, "referral")}</p>
+        <button type="button" className="stu-outline" onClick={() => setAgent("Outreach")}>
+          Open outreach review
+        </button>
+      </div>
+      <div className="stu-note">
+        <h3>Interview practice</h3>
+        <p>{interview.round}</p>
+        <ul className="stu-sourced">
+          {interview.prompts.slice(0, 3).map((prompt) => <li key={prompt}>{prompt}</li>)}
+        </ul>
+        <div className="stu-actions">
+          <button type="button" className="stu-outline" onClick={() => prepare(job.id)}>
+            Open interview prep
+          </button>
+          <button type="button" className="stu-outline" onClick={() => setAgent("Scheduler")}>
+            Open interview scheduler
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function AgentDesk({
   work,
   open,
+  prepare,
 }: {
   work: Workspace;
-  open: (tab: "map" | "jobs" | "prep") => void;
+  open: (tab: "map" | "jobs") => void;
+  prepare: (id: string) => void;
 }) {
   const [agent, setAgent] = useState<Role>("Research");
   const [target, setTarget] = useState(work.applications[0]?.id || "");
   const job = work.applications.find((row) => row.id === target);
   const [designerRevision, setDesignerRevision] = useState(0);
+  const [prepared, setPrepared] = useState(false);
   return (
     <>
       <section
@@ -483,9 +558,8 @@ export function AgentDesk({
           </ul>
         </div>
         <p className="stu-desk-note">
-          Each desk does its part when you open it, and hands you on to the
-          next. Tayo Head, the lead agent that will run all of them in one
-          pass, is still being built. Interview prep has its own tab.
+          Build a plan from a saved role and your career map, then review it
+          before opening the specialist tools.
         </p>
         <label>
           Saved opportunity
@@ -494,6 +568,7 @@ export function AgentDesk({
             onChange={(e) => {
               setTarget(e.target.value);
               setDesignerRevision((v) => v + 1);
+              setPrepared(false);
             }}
           >
             <option value="">General résumé</option>
@@ -504,7 +579,21 @@ export function AgentDesk({
             ))}
           </select>
         </label>
+        <div className="stu-actions">
+          <button
+            type="button"
+            className="stu-btn"
+            disabled={!job || prepared}
+            onClick={() => setPrepared(true)}
+          >
+            Build role plan
+          </button>
+          <span role="status">
+            {prepared && job ? "Role plan ready." : !job ? "Choose a saved opportunity to start." : ""}
+          </span>
+        </div>
       </section>
+      {prepared && job && <RolePlan work={work} job={job} setAgent={setAgent} prepare={prepare} />}
       <div hidden={agent !== "Résumé Design"}>
         <ResumeDesigner key={designerRevision} work={work} job={job} />
         <button
@@ -588,7 +677,7 @@ export function AgentDesk({
             <button
               type="button"
               className="stu-text"
-              onClick={() => open("prep")}
+              onClick={() => prepare(job?.id ?? "")}
             >
               Next: prepare for the interview →
             </button>

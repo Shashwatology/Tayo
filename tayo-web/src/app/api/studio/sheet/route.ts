@@ -50,6 +50,8 @@ export async function POST(request: Request) {
       ? failure(error.status, "invalid_request", error.message)
       : inputFailure(error);
   }
+  // The request came from a résumé, even if the employer boards cannot provide a sheet.
+  if (person) await noteResume(person);
   const readings = await readEmployerBoards();
   if (!readings.some((reading) => reading.openings)) {
     console.error("Company sheet not built: no employer board answered");
@@ -60,8 +62,6 @@ export async function POST(request: Request) {
   }
   const sheet = buildSheet(ask, readings, Date.now());
   const bytes = await writeWorkbook(sheet);
-  // A sheet is built from a résumé, so this account no longer needs the reminder, mailed or not.
-  if (person) await noteResume(person);
   const fileName = sheetFileName(sheet.numbers.readAt);
   const delivery: AnswerDelivery = !gated
     ? "guest"

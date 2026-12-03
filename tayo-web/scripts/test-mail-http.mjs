@@ -329,9 +329,10 @@ test("with no mail account set up, sign-in works and nothing is attempted", asyn
   assert.equal(logins.length, attempts, "the mail server was not contacted");
 });
 
-test("a wrong mail password is a logged failure, never a broken sign-in", async () => {
+test("a different password of the same length is used after previous sends", async () => {
   const saved = process.env.SMTP_PASS;
-  process.env.SMTP_PASS = "not-the-password";
+  const wrong = "x".repeat(password.length);
+  process.env.SMTP_PASS = wrong;
   try {
     assert.equal((await session(idToken("locked-out"))).status, 200);
     await settle();
@@ -341,7 +342,24 @@ test("a wrong mail password is a logged failure, never a broken sign-in", async 
   assert.equal(inbox.length, 4);
   const failure = logged.filter((line) => line.includes("Tayo mail step failed")).at(-1);
   assert.match(failure, /EAUTH/);
-  assert.ok(!failure.includes("not-the-password") && !failure.includes(password));
+  assert.ok(!failure.includes(wrong) && !failure.includes(password));
+});
+
+test("a valid career map request cancels the reminder when the employer boards are down", async () => {
+  process.env.RESUME_REMINDER_MINUTES = "0";
+  boardsDown = true;
+  const before = inbox.length;
+  try {
+    const token = idToken("boards-down");
+    assert.equal((await session(token)).status, 200);
+    await letters(before + 1);
+    assert.equal((await sheet(token, { ...ask, mail: false })).status, 502);
+    assert.deepEqual(await (await scheduler("Bearer " + secret)).json(), { due: 0, sent: 0, failed: 0, skipped: 0, mail: true });
+    assert.equal(inbox.length, before + 1);
+  } finally {
+    boardsDown = false;
+    delete process.env.RESUME_REMINDER_MINUTES;
+  }
 });
 
 test("building the career map's sheet mails a real Excel file to the signed-in account, once a minute at most", async () => {

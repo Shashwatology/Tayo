@@ -178,6 +178,10 @@ function WorkspaceScreen({ scope, gated, signedInAs, mail }: ScreenProps) {
     setMessage("");
     window.scrollTo({ top: 0 });
   }
+  function prepare(id: string) {
+    setSelected(id);
+    navigate("prep");
+  }
   function clear() {
     if (!changeRemember(false)) return;
     setWork(emptyWorkspace);
@@ -326,7 +330,9 @@ function WorkspaceScreen({ scope, gated, signedInAs, mail }: ScreenProps) {
                   notify={setMessage}
                 />
               )}
-              {tab === "agents" && <AgentDesk work={work} open={navigate} />}
+              {tab === "agents" && (
+                <AgentDesk work={work} open={navigate} prepare={prepare} />
+              )}
               {tab === "jobs" && (
                 <Discovery work={work} save={save} notify={setMessage} />
               )}
@@ -337,10 +343,7 @@ function WorkspaceScreen({ scope, gated, signedInAs, mail }: ScreenProps) {
                   setSelected={setSelected}
                   update={update}
                   discover={() => navigate("jobs")}
-                  prepare={(id) => {
-                    setSelected(id);
-                    navigate("prep");
-                  }}
+                  prepare={prepare}
                   notify={setMessage}
                 />
               )}
