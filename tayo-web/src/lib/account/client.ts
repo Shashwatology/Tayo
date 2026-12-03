@@ -51,7 +51,9 @@ export async function accountHeaders(): Promise<{ Authorization: string }> {
 }
 
 async function session(method: "POST" | "DELETE", headers?: HeadersInit) {
-  const response = await fetch("/api/auth/session", { method, headers, cache: "no-store" }).catch(() => null);
+  const response = await fetch("/api/auth/session", {
+    method, headers, cache: "no-store", signal: AbortSignal.timeout(20_000),
+  }).catch(() => null);
   if (response?.ok) return;
   if (!response) throw new Error("The connection was interrupted. Try again.");
   const body: { error?: unknown } | null = await response.json().catch(() => null);
@@ -59,7 +61,7 @@ async function session(method: "POST" | "DELETE", headers?: HeadersInit) {
 }
 
 /** Exchanges the Google sign-in that just completed for the server session the Studio requires. */
-export const startSession = async () => session("POST", await accountHeaders());
+export const startSession = async (user: User) => session("POST", { Authorization: `Bearer ${await user.getIdToken()}` });
 export const endSession = () => session("DELETE");
 
 export async function accountSignOut() {

@@ -8,6 +8,12 @@ export function fillContactFields(contact) {
     email: /^(email|emailaddress|applicantemail|emailinput)$/,
     phone:
       /^(phone|phonenumber|mobile|mobilephone|mobilephonenumber|tel|appphone)$/,
+    address: /^(address|addresslineone|addressline1|streetaddress|streetaddressline1|mailingaddress)$/,
+    address2: /^(addresslinetwo|addressline2|streetaddressline2|apartment|apartmentorsuite)$/,
+    city: /^(city|town|cityortown|addresslevel2)$/,
+    region: /^(state|province|stateorprovince|stateprovince|addresslevel1)$/,
+    postalCode: /^(postalcode|zipcode|zip|postcode|zippostalcode)$/,
+    country: /^(country|countryname)$/,
     linkedin:
       /^(linkedin|linkedinurl|linkedinprofile|linkedinprofileurl|urlslinkedin)$/,
   };
@@ -64,7 +70,7 @@ export function fillContactFields(contact) {
       t
         .toLowerCase()
         .replace(/\brequired\b/g, "")
-        .replace(/[^a-z]/g, ""),
+        .replace(/[^a-z0-9]/g, ""),
     );
     const key = Object.keys(rules).find((k) =>
       normalized.some((h) => rules[k].test(h)),

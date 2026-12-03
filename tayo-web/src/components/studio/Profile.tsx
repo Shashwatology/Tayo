@@ -32,18 +32,20 @@ function sheetRequest(source: string, name: string, target: string): SheetReques
 
 export function Profile({
   work,
+  suggestedName,
   change,
   discover,
   notify,
 }: {
   work: Workspace;
+  suggestedName: string;
   change: (part: Partial<Workspace>) => void;
   discover: () => void;
   notify: (s: string) => void;
 }) {
   const [source, setSource] = useState(work.source);
   const [sourceName, setSourceName] = useState(work.sourceName);
-  const [name, setName] = useState(work.name);
+  const [name, setName] = useState(work.name || suggestedName);
   const [target, setTarget] = useState(work.target);
   const [busy, setBusy] = useState(false);
   const [story, setStory] = useState({ ...emptyStory });
@@ -98,6 +100,7 @@ export function Profile({
               <input
                 value={name}
                 maxLength={100}
+                autoComplete="name"
                 placeholder="Your full name"
                 onChange={(e) => setName(e.target.value)}
               />

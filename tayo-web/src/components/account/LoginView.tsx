@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import type { User } from "firebase/auth";
 import { ArrowRight, LockKeyhole } from "lucide-react";
 import { AccountFrame } from "@/components/account/AccountFrame";
 import { accountSignOut, firebaseReady, friendlyAccountError, googleSignIn, startSession, useTayoAccount } from "@/lib/account/client";
@@ -16,18 +17,40 @@ export default function LoginView({ next, gated, mail }: { next: string; gated: 
   const { user, loading } = useTayoAccount();
   const legacy = useAuth();
   const [busy, setBusy] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [message, setMessage] = useState("");
+  const attempted = useRef<string | null>(null);
+  const inFlight = useRef(false);
+  const openStudio = useCallback(async (account: User) => {
+    if (inFlight.current) return;
+    attempted.current = account.uid;
+    inFlight.current = true;
+    setOpening(true);
+    setMessage("Opening your workspace…");
+    try {
+      if (gated) await startSession(account);
+      // Studio reads the new session cookie on the server.
+      window.location.replace(next);
+    } catch (error) {
+      setMessage(friendlyAccountError(error));
+      setOpening(false);
+      inFlight.current = false;
+    }
+  }, [gated, next]);
+  useEffect(() => {
+    if (!user?.providerData.some(provider => provider.providerId === "google.com") ||
+        attempted.current === user.uid) return;
+    // Auth can settle in this tab before the popup callback, or on a reload after sign-in.
+    void openStudio(user);
+  }, [user, openStudio]);
   async function action(work: () => Promise<void>) {
     setBusy(true); setMessage("");
     try { await work(); } catch (error) { setMessage(friendlyAccountError(error)); }
     finally { setBusy(false); }
   }
   async function enter() {
-    await googleSignIn();
-    if (!gated) { router.push(next); return; }
-    await startSession();
-    // A full load, so the destination is rendered against the new session cookie.
-    window.location.assign(next);
+    const { user: account } = await googleSignIn();
+    await openStudio(account);
   }
   function researchLogin(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -36,7 +59,7 @@ export default function LoginView({ next, gated, mail }: { next: string; gated: 
       await legacy.login(String(data.get("email")),String(data.get("password"))); router.push("/dashboard");
     });
   }
-  const googleButton = <button className={styles.primary} disabled={busy || !firebaseReady} onClick={() => action(enter)}>
+  const googleButton = <button className={styles.primary} disabled={busy || opening || !firebaseReady} onClick={() => action(enter)}>
     <span className={styles.googleG} aria-hidden>G</span> Continue with Google <ArrowRight size={16}/></button>;
   return <AccountFrame><main className={styles.login}>
     <section className={styles.intro}><div className={styles.kicker}><span />Candidate account</div>
@@ -52,9 +75,11 @@ export default function LoginView({ next, gated, mail }: { next: string; gated: 
       <h2>{user ? "Your account" : "Welcome to Tayo."}</h2>
       <p>{user ? (user.email || user.displayName) : gated ? "Sign in with Google to open your studio." : "Sign in to save a private copy of your studio."}</p>
       {loading ? <p role="status">Checking account…</p> : user ? <div className={styles.stack}>
-        {gated ? <>{googleButton}{!busy && <small>Confirm your Google account to continue.</small>}</> :
-          <button className={styles.primary} onClick={() => router.push(next)}>Continue <ArrowRight size={16} /></button>}
-        <button disabled={busy} className={styles.secondary} onClick={() => action(async () => { await accountSignOut(); setMessage("Signed out."); })}>Sign out</button>
+        {opening ? <button className={styles.primary} disabled>Opening workspace…</button> : <>
+          <button className={styles.primary} onClick={() => void openStudio(user)}>Continue to workspace <ArrowRight size={16} /></button>
+          {gated && <button className={styles.secondary} disabled={busy} onClick={() => action(enter)}>Sign in again with Google</button>}
+        </>}
+        <button disabled={busy || opening} className={styles.secondary} onClick={() => action(async () => { await accountSignOut(); attempted.current = null; setMessage("Signed out."); })}>Sign out</button>
       </div> : <div className={styles.stack}>
         {googleButton}
         {firebaseReady && mail && <small>After your first sign-in, Tayo emails a welcome note to your Google address.</small>}

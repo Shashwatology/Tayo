@@ -2,17 +2,30 @@
 
 import { GoogleAuthProvider, reauthenticateWithPopup } from "firebase/auth";
 import { accountAuth } from "./client";
+import { contactFromPeople } from "./contact-profile";
 
-async function authorize(scope: string) {
+async function authorize(...scopes: string[]) {
   const current = accountAuth().currentUser;
   if (!current) throw new Error("Sign in with Google to connect your workspace.");
   const provider = new GoogleAuthProvider();
-  provider.addScope("https://www.googleapis.com/auth/" + scope);
+  for (const scope of scopes) provider.addScope("https://www.googleapis.com/auth/" + scope);
   provider.setCustomParameters({ login_hint: current.email || "", prompt: "consent" });
   const result = await reauthenticateWithPopup(current, provider);
   const token = GoogleAuthProvider.credentialFromResult(result)?.accessToken;
   if (!token || result.user.uid !== current.uid) throw new Error("Google could not authorize this action.");
   return token;
+}
+
+export async function importGoogleContact() {
+  const token = await authorize("user.phonenumbers.read", "user.addresses.read");
+  const endpoint = "https://people.googleapis.com/v1/people/me?personFields=phoneNumbers,addresses&sources=READ_SOURCE_TYPE_PROFILE";
+  const response = await fetch(endpoint, {
+    headers: { Authorization: "Bearer " + token },
+    cache: "no-store",
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (!response.ok) throw new Error("Google could not provide your contact details. You can fill them in manually.");
+  return contactFromPeople(await response.json());
 }
 
 async function googleFetch(path: string, token: string, init: RequestInit = {}) {

@@ -321,20 +321,23 @@ try {
   assert.equal(await page.getByLabel("Source text").inputValue(), "");
   const fixture = await context.newPage();
   await fixture.setContent(
-    '<form><label>First name<input id="first_name"></label><input data-automation-id="legalName-lastName"><label>Email<input type="email" value="existing@example.org"></label><label>Reference email<input type="email" autocomplete="email"></label><input aria-label="Phone" type="tel"><input name="email" hidden><label>University<input id="name"></label><fieldset><legend>Emergency contact</legend><label>Email<input type="email"></label></fieldset><button>Submit</button></form>',
+    '<form><label>First name<input id="first_name"></label><input data-automation-id="legalName-lastName"><label>Email<input type="email" value="existing@example.org"></label><label>Reference email<input type="email" autocomplete="email"></label><input aria-label="Phone" type="tel"><input name="email" hidden><label>University<input id="name"></label><fieldset><legend>Emergency contact</legend><label>Email<input type="email"></label><label>Street address<input></label></fieldset><label>Street address<input></label><input autocomplete="address-line2"><label>Postal code<input></label><button>Submit</button></form>',
   );
   const changes = await fixture.evaluate(fillContactFields, {
     firstName: "Sample",
     lastName: "Family",
     email: "sample@example.org",
     phone: "1234",
+    address: "12 Sample Street",
+    address2: "Unit 4",
+    postalCode: "400001",
   });
-  assert.equal(changes, 3);
+  assert.equal(changes, 6);
   assert.deepEqual(
     await fixture
       .locator("input")
       .evaluateAll((nodes) => nodes.map((n) => n.value)),
-    ["Sample", "Family", "existing@example.org", "", "1234", "", "", ""],
+    ["Sample", "Family", "existing@example.org", "", "1234", "", "", "", "", "12 Sample Street", "Unit 4", "400001"],
   );
   assert.deepEqual(errors, []);
   const fallback=await browser.newPage();
