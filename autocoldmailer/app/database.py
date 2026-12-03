@@ -5,6 +5,9 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./data/autocoldmailer.db")
+# Keep the driver declared in requirements when SQLAlchemy changes its default.
+if SQLALCHEMY_DATABASE_URL.startswith("postgresql://"):
+    SQLALCHEMY_DATABASE_URL = SQLALCHEMY_DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
 
 # If using SQLite, ensure the data directory exists
 if SQLALCHEMY_DATABASE_URL.startswith("sqlite"):

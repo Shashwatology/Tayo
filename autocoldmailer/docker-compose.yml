@@ -75,6 +75,8 @@ services:
       - DISCOVERY_USER_MINUTE_LIMIT=${DISCOVERY_USER_MINUTE_LIMIT:-3}
       - DISCOVERY_USER_DAILY_LIMIT=${DISCOVERY_USER_DAILY_LIMIT:-20}
       - DISCOVERY_GLOBAL_DAILY_LIMIT=${DISCOVERY_GLOBAL_DAILY_LIMIT:-200}
+      - DISCOVERY_SCHEDULER_ENABLED=${DISCOVERY_SCHEDULER_ENABLED:-false}
+      - DISCOVERY_INTERVAL_HOURS=${DISCOVERY_INTERVAL_HOURS:-6}
       - SECRET_KEY=${SECRET_KEY:?Set a unique signing key of at least 32 characters}
       - APP_ENV=${APP_ENV:-production}
       - ENVIRONMENT=${APP_ENV:-production}
@@ -106,10 +108,11 @@ services:
     build:
       context: ../tayo-web
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
     ports:
       - "127.0.0.1:3000:3000"
     environment:
-      - NEXT_PUBLIC_API_URL=http://localhost:8000
       - NODE_ENV=production
     depends_on:
       api:

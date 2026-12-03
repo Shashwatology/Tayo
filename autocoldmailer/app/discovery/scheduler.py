@@ -9,6 +9,7 @@ Enforces deduplication, rate limits, error isolation, and operational telemetry.
 
 import logging
 import os
+from asyncio import CancelledError
 from datetime import UTC, datetime
 from typing import Any
 
@@ -30,7 +31,7 @@ class DiscoveryScheduler:
         self._is_running: bool = False
         self._last_run_at: datetime | None = None
         self._next_run_at: datetime | None = None
-        self._last_status: str = "IDLE"  # IDLE, RUNNING, SUCCESS, FAILED
+        self._last_status: str = "IDLE"
         self._last_error: str | None = None
         self._total_runs: int = 0
         self._last_summary: dict[str, Any] | None = None
@@ -49,6 +50,8 @@ class DiscoveryScheduler:
 
         if interval_hours is None:
             interval_hours = int(os.getenv("DISCOVERY_INTERVAL_HOURS", "6"))
+        if interval_hours < 1:
+            raise ValueError("DISCOVERY_INTERVAL_HOURS must be a positive integer.")
 
         self._scheduler = AsyncIOScheduler()
         trigger = IntervalTrigger(hours=interval_hours)
@@ -75,6 +78,7 @@ class DiscoveryScheduler:
         if self._scheduler and self._scheduler.running:
             self._scheduler.shutdown(wait=False)
             self._is_running = False
+            self._next_run_at = None
             logger.info("DiscoveryScheduler gracefully stopped.")
 
     async def execute_discovery_pass(self) -> dict[str, Any]:
@@ -93,38 +97,46 @@ class DiscoveryScheduler:
 
         logger.info(f"[DISCOVERY] Initiating automated background pass across sources: {self._approved_sources}")
 
-        db = SessionLocal()
         try:
-            summary: DiscoveryRunSummary = await self._manager.run_discovery(
-                source_ids=self._approved_sources,
-                db=db,
-            )
+            with SessionLocal() as db:
+                summary: DiscoveryRunSummary = await self._manager.run_discovery(
+                    source_ids=self._approved_sources,
+                    db=db,
+                )
 
+            run_status = "SUCCESS" if summary.status == "COMPLETED" else summary.status
             result_data = {
-                "run_id": summary.run_id,
-                "sources_queried": summary.sources_queried,
-                "total_discovered": summary.total_discovered,
-                "total_stored": summary.total_stored,
-                "total_duplicates": summary.total_duplicates,
-                "duration_ms": summary.duration_ms,
-                "failed_sources": summary.failed_sources,
+                "status": run_status,
+                "run_id": summary.execution_id,
+                "sources_queried": summary.sources_processed,
+                "total_discovered": summary.candidates_found,
+                "total_stored": summary.candidates_stored,
+                "total_duplicates": summary.candidates_deduplicated,
+                "duration_ms": summary.total_latency_ms,
+                "failed_sources": [error["source_id"] for error in summary.errors if "source_id" in error],
             }
 
             self._last_summary = result_data
-            self._last_status = "SUCCESS"
+            self._last_status = run_status
             logger.info(
-                f"[DISCOVERY] Background pass completed: discovered={summary.total_discovered}, "
-                f"stored={summary.total_stored}, duplicates={summary.total_duplicates} in {summary.duration_ms}ms"
+                "[DISCOVERY] Background pass finished with %s: discovered=%d, stored=%d, duplicates=%d in %dms",
+                run_status,
+                summary.candidates_found,
+                summary.candidates_stored,
+                summary.candidates_deduplicated,
+                summary.total_latency_ms,
             )
             return result_data
 
+        except CancelledError:
+            self._last_status = "CANCELLED"
+            raise
         except Exception as e:
             self._last_status = "FAILED"
             self._last_error = str(e)
             logger.error(f"[DISCOVERY] Automated background pass failed: {e}", exc_info=True)
             return {"status": "FAILED", "error": str(e)}
         finally:
-            db.close()
             if self._scheduler and self._scheduler.running:
                 job = self._scheduler.get_job("periodic_opportunity_discovery")
                 if job and job.next_run_time:

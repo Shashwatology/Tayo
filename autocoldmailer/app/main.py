@@ -8,9 +8,9 @@ import logging
 import os
 import time
 import uuid
+from contextlib import asynccontextmanager
 from pathlib import Path
 
-from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Request
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import text
@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from app import database, models
 from app.cors import configure_cors
+from app.discovery.scheduler import discovery_scheduler
 from app.routers import (
     dashboard,
     v1_agents,
@@ -36,10 +37,6 @@ from app.routers import (
     v1_usage,
 )
 
-# Ensure local .env is loaded into environment variables
-env_path = Path(__file__).resolve().parent.parent / ".env"
-load_dotenv(dotenv_path=env_path)
-
 # Configure structured logging
 logging.basicConfig(
     level=logging.INFO,
@@ -48,7 +45,7 @@ logging.basicConfig(
 logger = logging.getLogger("tayo.api")
 
 # Only create tables automatically in non-production environments (Alembic manages migrations in production)
-if os.getenv("APP_ENV", "development").lower() != "production":
+if os.getenv("APP_ENV", "development").strip().lower() not in {"prod", "production", "staging"}:
     models.Base.metadata.create_all(bind=database.engine)
 
 
@@ -68,6 +65,19 @@ def api_docs_enabled() -> bool:
 
 _docs_enabled = api_docs_enabled()
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    enabled = os.getenv("DISCOVERY_SCHEDULER_ENABLED", "").strip().lower() in {"true", "1", "yes"}
+    if enabled:
+        discovery_scheduler.start()
+    try:
+        yield
+    finally:
+        if enabled:
+            discovery_scheduler.shutdown()
+
+
 app = FastAPI(
     title="TAYO Opportunity Intelligence Engine",
     description="Agentic career and research opportunity intelligence platform.",
@@ -75,6 +85,7 @@ app = FastAPI(
     docs_url="/docs" if _docs_enabled else None,
     redoc_url="/redoc" if _docs_enabled else None,
     openapi_url="/openapi.json" if _docs_enabled else None,
+    lifespan=lifespan,
 )
 
 configure_cors(app)
@@ -101,7 +112,7 @@ async def request_tracing_middleware(request: Request, call_next):
 
 
 # Mount Jinja2 templates (if directory exists)
-templates_dir = Path("app/templates")
+templates_dir = Path(__file__).resolve().parent / "templates"
 templates = Jinja2Templates(directory=str(templates_dir)) if templates_dir.exists() else None
 
 # Include API Routers

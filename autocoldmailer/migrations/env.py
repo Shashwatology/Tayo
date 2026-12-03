@@ -1,4 +1,3 @@
-import os
 import sys
 from logging.config import fileConfig
 from pathlib import Path
@@ -10,18 +9,17 @@ from sqlalchemy import engine_from_config, pool
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from app.database import SQLALCHEMY_DATABASE_URL, Base
+from app import models
+from app.database import SQLALCHEMY_DATABASE_URL
 
 config = context.config
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-target_metadata = Base.metadata
+target_metadata = models.Base.metadata
 
-# Use environment variable DATABASE_URL if available
-database_url = os.getenv("DATABASE_URL", SQLALCHEMY_DATABASE_URL)
-config.set_main_option("sqlalchemy.url", database_url)
+config.set_main_option("sqlalchemy.url", SQLALCHEMY_DATABASE_URL.replace("%", "%%"))
 
 
 def run_migrations_offline() -> None:
