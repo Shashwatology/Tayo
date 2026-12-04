@@ -1,5 +1,9 @@
 export type DeploymentEnv = Record<string, string | undefined>;
 
+export function isHostedVercel(env: DeploymentEnv) {
+  return env.VERCEL_ENV === "production" || env.VERCEL_ENV === "preview";
+}
+
 export const sessionCookie = "__session";
 export const sessionSeconds = 60 * 60 * 24 * 5;
 const recentSignInSeconds = 5 * 60;
@@ -30,7 +34,7 @@ export function signInConfigured(env: DeploymentEnv = deployment()) {
 
 export function studioRequiresAccount(env?: DeploymentEnv) {
   const settings = env ?? process.env;
-  return settings.VERCEL_ENV === "production" ||
+  return isHostedVercel(settings) ||
     settings.TAYO_REQUIRE_STUDIO_SIGN_IN === "true" || signInConfigured(env);
 }
 

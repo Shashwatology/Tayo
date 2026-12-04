@@ -5,7 +5,7 @@ Verified 4 December 2026, India time. The existing Vercel site is live. Full rel
 | Requirement | Evidence | Status |
 | --- | --- | --- |
 | Hosting and public routes | Vercel served the public entry routes. Live `/studio?tab=agents` redirected to login for a guest. | Baseline reachable |
-| Studio authentication | Production-format build passed signed-out, valid/revoked session, missing auth config and role tests. | Branch verified |
+| Studio authentication | Vercel Preview for `478a378` built successfully. Browser checks found Google sign-in disabled and the unsigned jobs API available because Preview was allowed to use the local guest fallback. The release branch now requires sign-in in both hosted environments. | Preview Firebase setup and hosted retest pending |
 | Résumé to job and interview | Original SDE PDF and 47 live employer feeds exercised locally. Saved real posting carried through Agent Desk, outreach review and interview prep. | Branch verified |
 | Mobile and artifacts | Browser suites covered 320 px and 390 px layouts, exports and recovery. | Branch verified |
 | Stripe | Emulator and signed webhook fixtures tested. Vercel price unavailable and Stripe settings absent. | Provider setup and test checkout pending |

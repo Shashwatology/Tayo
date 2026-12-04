@@ -63,12 +63,13 @@ test("legacy Stripe periods are accepted only when the matching item has no peri
   assert.equal((await summarizeSubscriptions(multipage([legacy]), plan, noItems)).plan, "free");
 });
 
-test("roles use exact verified account IDs and hosted production gates Claude", () => {
+test("roles use exact verified account IDs and hosted deployments gate Claude", () => {
   const config = { TAYO_OWNER_UID: "owner-id", TAYO_DEVELOPER_UIDS: " dev-a, dev-b " };
   assert.equal(studioRole("owner-id", config), "owner");
   assert.equal(studioRole("dev-b", config), "developer");
   assert.equal(studioRole("dev", config), "student");
   assert.equal(studioRole("", config), "student");
   assert.equal(claudeNeedsPlus({ VERCEL_ENV: "production" }), true);
+  assert.equal(claudeNeedsPlus({ VERCEL_ENV: "preview" }), true);
   assert.equal(claudeNeedsPlus({}), false);
 });

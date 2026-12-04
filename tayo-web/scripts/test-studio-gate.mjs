@@ -194,12 +194,23 @@ test("without the server credentials sign-in is not required and the studio stay
     assert.match(await studio.response.text(), /Opening candidate studio/);
     assert.equal((await session("POST", idToken("google-user"))).status, 503);
     assert.equal((await visit("/login")).status, 200);
-    process.env.TAYO_REQUIRE_STUDIO_SIGN_IN = "true";
-    assert.equal((await visit("/studio?tab=agents")).to, "/login?next=/studio%3Ftab%3Dagents");
-    assert.equal((await visit("/api/studio/jobs?board=stripe")).status, 503);
-    assert.match(await (await visit("/login")).response.text(), /Studio sign-in is temporarily unavailable/);
+    for (const [name, value] of [
+      ["VERCEL_ENV", "preview"],
+      ["VERCEL_ENV", "production"],
+      ["TAYO_REQUIRE_STUDIO_SIGN_IN", "true"],
+    ]) {
+      const previous = process.env[name];
+      process.env[name] = value;
+      try {
+        assert.equal((await visit("/studio?tab=agents")).to, "/login?next=/studio%3Ftab%3Dagents");
+        assert.equal((await visit("/api/studio/jobs?board=stripe")).status, 503);
+        assert.match(await (await visit("/login")).response.text(), /Studio sign-in is temporarily unavailable/);
+      } finally {
+        if (previous === undefined) delete process.env[name];
+        else process.env[name] = previous;
+      }
+    }
   } finally {
-    delete process.env.TAYO_REQUIRE_STUDIO_SIGN_IN;
     for (const [name, value] of saved) if (value !== undefined) process.env[name] = value;
   }
   assert.equal((await visit("/studio?tab=agents")).status, 307);
