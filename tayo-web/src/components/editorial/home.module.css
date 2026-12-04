@@ -825,6 +825,10 @@
   .brandLinks .brand {
     font-size: 26px;
   }
+  .navCta {
+    padding-inline: 5px;
+    white-space: nowrap;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .home *,
