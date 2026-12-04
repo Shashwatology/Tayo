@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUpRight, ShieldCheck } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, ShieldCheck, Star } from "lucide-react";
 import {
   MobileMenu,
   Preview,
@@ -41,7 +41,18 @@ export default function Home() {
       <div className={styles.bar}>
         <div className={styles.shell}>
           <header className={styles.header}>
-            <Brand />
+            <div className={styles.brandLinks}>
+              <Brand />
+              <a
+                className={styles.repoStar}
+                href="https://github.com/Shashwatology/Tayo"
+                aria-label="Star Tayo on GitHub"
+                title="Star Tayo on GitHub"
+              >
+                <Star size={14} aria-hidden="true" />
+                GitHub
+              </a>
+            </div>
             <nav className={styles.nav} aria-label="Primary navigation">
               <Link href="/studio">Career studio</Link>
               <a href="#agents">The agents</a>

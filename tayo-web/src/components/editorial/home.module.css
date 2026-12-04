@@ -78,6 +78,27 @@
   margin-left: 0.04em;
   color: #e2603a;
 }
+.brandLinks,
+.repoStar {
+  display: flex;
+  align-items: center;
+}
+.brandLinks {
+  gap: clamp(6px, 1.3vw, 20px);
+}
+.repoStar {
+  gap: 4px;
+  min-height: 44px;
+  padding-inline: 3px;
+  border-radius: 3px;
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 550;
+}
+.repoStar:hover,
+.repoStar:focus-visible {
+  color: var(--hot);
+}
 /* Sections below the story rise into place as they enter the screen. */
 .home[data-fx] [data-reveal] {
   opacity: 0;
@@ -785,6 +806,28 @@
   }
   .footer nav {
     margin-top: 18px;
+  }
+}
+@media (max-width: 400px) {
+  .header,
+  .navActions {
+    gap: 4px;
+  }
+  .navCta {
+    min-height: 44px;
+    padding: 8px 10px;
+  }
+  .navCtaIcon {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  .brandLinks .brand {
+    font-size: 26px;
+  }
+  .navCta {
+    padding-inline: 5px;
+    white-space: nowrap;
   }
 }
 @media (prefers-reduced-motion: reduce) {
