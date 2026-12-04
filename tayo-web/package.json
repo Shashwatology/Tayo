@@ -54,6 +54,9 @@
     "typescript": "^5"
   },
   "overrides": {
+    "faye-websocket": {
+      "websocket-driver": "^0.8.3"
+    },
     "jwks-rsa": {
       "jose": "5.10.0"
     },
