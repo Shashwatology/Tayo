@@ -391,6 +391,44 @@
 .hero .heroTail > :nth-child(2) {
   --n: 4;
 }
+.heroTail > div {
+  gap: 8px 12px;
+}
+.repoLink {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 13px;
+  border: 1px solid #ac9574;
+  border-radius: 10px;
+  background: #fff7e8;
+  color: #423422;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.repoLink svg:first-child {
+  fill: #f4bd59;
+  stroke: #7c501c;
+}
+.repoLink:hover,
+.repoLink:focus-visible {
+  border-color: #815e30;
+  background: #ffedcc;
+}
+@media (max-width: 450px) {
+  .heroTail > div {
+    gap: 6px;
+  }
+  .heroTail a {
+    gap: 5px;
+    padding-inline: 9px;
+  }
+  .heroTail a svg:last-child {
+    display: none;
+  }
+}
 /* A few words said out loud at each step at his desk. */
 .step {
   top: 13%;
