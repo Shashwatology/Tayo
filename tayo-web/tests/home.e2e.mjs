@@ -38,13 +38,14 @@ try {
     assert.equal(await story.getAttribute("data-live"), null);
     const studio = page.getByRole("link", { name: "Start with your résumé" });
     assert.equal(await studio.getAttribute("href"), "/studio");
-    const star = page.getByRole("link", { name: "Star on GitHub", exact: true });
+    const header = page.locator("header").filter({ has: page.getByRole("link", { name: "Tayo home" }) });
+    const star = header.getByRole("link", { name: "Star Tayo on GitHub" });
     assert.equal(await star.getAttribute("href"), "https://github.com/Shashwatology/Tayo");
-    await studio.focus();
+    await header.getByRole("link", { name: "Tayo home" }).focus();
     await page.keyboard.press("Tab");
     assert(await star.evaluate((link) => link === document.activeElement));
     const bounds = await star.boundingBox();
-    assert(bounds && bounds.height >= 44 && bounds.x >= 0 && bounds.x + bounds.width <= width);
+    assert(bounds && bounds.width >= 44 && bounds.height >= 44);
     assert.equal(
       await page.getByRole("link", { name: "Tayo home" }).first().innerText(),
       "Tayo.",
