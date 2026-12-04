@@ -25,6 +25,14 @@ export const maxDuration = 60;
 type AnswerDelivery = SheetDelivery | "guest" | "skipped";
 
 const noStore = { "Cache-Control": "no-store" };
+let pendingBoards: ReturnType<typeof readEmployerBoards> | undefined;
+
+// Public postings are identical across accounts, including the descriptions used by the workbook.
+// Keep them only while the read is in progress, so a later request can retry missing boards.
+function readSheetBoards() {
+  pendingBoards ??= readEmployerBoards().finally(() => { pendingBoards = undefined; });
+  return pendingBoards;
+}
 
 /**
  * Builds the company sheet for one person and, when asked, mails it to the account that is signed in.
@@ -51,7 +59,7 @@ export async function POST(request: Request) {
   }
   // The request came from a résumé, even if the employer boards cannot provide a sheet.
   if (person) await noteResume(person);
-  const readings = await readEmployerBoards();
+  const readings = await readSheetBoards();
   if (!readings.some((reading) => reading.openings)) {
     console.error("Company sheet not built: no employer board answered");
     return Response.json(
