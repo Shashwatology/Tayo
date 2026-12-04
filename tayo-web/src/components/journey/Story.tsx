@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { ArrowDown, ArrowRight, ArrowUpRight, CalendarCheck, Star } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, CalendarCheck } from "lucide-react";
 import home from "@/components/editorial/home.module.css";
 import { AgentFlow } from "./AgentFlow";
 import { agents } from "./data";
@@ -307,14 +307,6 @@ export function Story() {
                     <Link className={home.primary} href="/studio">
                       Start with your résumé <ArrowUpRight size={18} />
                     </Link>
-                    <a
-                      className={st.repoLink}
-                      href="https://github.com/Shashwatology/Tayo"
-                    >
-                      <Star size={17} aria-hidden="true" />
-                      Star on GitHub
-                      <ArrowUpRight size={14} aria-hidden="true" />
-                    </a>
                   </div>
                   <p className={s.cue}>
                     <ArrowDown size={13} /> Scroll to send it
