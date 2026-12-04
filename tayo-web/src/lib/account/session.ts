@@ -2,7 +2,8 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { AccountError, adminAuth, bearerToken, requireAccount } from "./server";
-import { googleAccount, recentSignIn, sessionCookie, sessionCookieOptions, sessionSeconds, signInConfigured } from "./gate";
+import { studioRole } from "./access";
+import { recentSignIn, sessionCookie, sessionCookieOptions, sessionSeconds, signInConfigured, studioSignInAllowed } from "./gate";
 
 const cookieOptions = () => sessionCookieOptions(process.env.NODE_ENV === "production");
 
@@ -12,8 +13,8 @@ export const sessionAccount = cache(async () => {
   const value = (await cookies()).get(sessionCookie)?.value;
   if (!value) return null;
   try {
-    const { uid } = await (await adminAuth()).verifySessionCookie(value, true);
-    return { uid };
+    const account = await (await adminAuth()).verifySessionCookie(value, true);
+    return studioSignInAllowed(account) ? { uid: account.uid, role: studioRole(account, process.env) } : null;
   } catch {
     return null;
   }
@@ -23,8 +24,7 @@ export async function openSession(request: Request) {
   if (!signInConfigured()) throw new AccountError(503, "Sign-in is not set up on this deployment.");
   try {
     const claims = await requireAccount(request);
-    if (!googleAccount(claims)) throw new AccountError(403, "Sign in with Google to continue.");
-    if (!recentSignIn(claims.auth_time, Date.now())) throw new AccountError(401, "Sign in with Google again to continue.");
+    if (!recentSignIn(claims.auth_time, Date.now())) throw new AccountError(401, "Sign in again to continue.");
     const value = await (await adminAuth()).createSessionCookie(bearerToken(request), { expiresIn: sessionSeconds * 1000 });
     (await cookies()).set(sessionCookie, value, cookieOptions());
     return claims;

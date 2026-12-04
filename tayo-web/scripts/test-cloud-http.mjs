@@ -40,9 +40,18 @@ async function authRequest(action, body) {
 async function identity(pilot) {
   const email = `tester-${randomUUID()}@example.invalid`;
   const record = await authRequest("signUp",{email,password,returnSecureToken:true});
-  if (pilot) await getAuth(admin).setCustomUserClaims(record.localId,{shieldHost:true});
+  const auth = getAuth(admin);
+  await auth.updateUser(record.localId, {emailVerified:true});
+  if (pilot) await auth.setCustomUserClaims(record.localId,{shieldHost:true});
   const {idToken} = await authRequest("signInWithPassword",{email,password,returnSecureToken:true});
   return idToken;
+}
+
+async function googleIdentity() {
+  const idToken = JSON.stringify({sub:randomUUID(), email:"operator@example.invalid", email_verified:true});
+  const postBody = new URLSearchParams({id_token:idToken, providerId:"google.com"}).toString();
+  const account = await authRequest("signInWithIdp", {postBody, requestUri:"http://localhost", returnSecureToken:true});
+  return account.idToken;
 }
 
 async function api(path,method="GET",headers={},body) {
@@ -114,13 +123,15 @@ test("Claude admits current Plus and assigned developers, and denies free and ex
   });
   const authAdmin = getAuth(admin);
   const student = await authAdmin.verifyIdToken(otherToken);
-  const operator = await authAdmin.verifyIdToken(hostToken);
+  const operatorToken = await googleIdentity();
+  const operator = await authAdmin.verifyIdToken(operatorToken);
+  const host = await authAdmin.verifyIdToken(hostToken);
   t.mock.method(console, "error", () => {});
   const settings = {
     ANTHROPIC_API_KEY: "local-fixture-only",
     ANTHROPIC_BASE_URL: "http://127.0.0.1:" + provider.address().port,
     TAYO_CLAUDE_REQUIRE_PLUS: "true",
-    TAYO_DEVELOPER_UIDS: operator.uid,
+    TAYO_DEVELOPER_UIDS: operator.uid + "," + host.uid,
     TAYO_AI_DAILY_LIMIT: "30",
   };
   for (const [name, value] of Object.entries(settings)) {
@@ -135,13 +146,14 @@ test("Claude admits current Plus and assigned developers, and denies free and ex
     kind: "cover", resume: "Built booking tools.", job: {role: "Engineer", company: "Test company"},
   });
   assert.equal((await send(otherToken)).status, 403);
+  assert.equal((await send(hostToken)).status, 403);
   const entitlement = getFirestore(admin).collection("entitlements").doc(student.uid);
   await entitlement.set({plan: "plus", subscriptionStatus: "active", accessUntil: Date.now() - 60_000});
   assert.equal((await send(otherToken)).status, 403);
   assert.equal(providerCalls, 0);
 
   await entitlement.update({accessUntil: Date.now() + 60_000});
-  for (const token of [otherToken, hostToken]) {
+  for (const token of [otherToken, operatorToken]) {
     const response = await send(token);
     assert.equal(response.data.code, "claude_unavailable");
   }

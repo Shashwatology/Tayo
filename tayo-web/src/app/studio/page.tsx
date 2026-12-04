@@ -6,7 +6,6 @@ import { loginPath, pathWithQuery, studioRequiresAccount } from "@/lib/account/g
 import { sessionAccount } from "@/lib/account/session";
 import { mailSettings, reminderMinutes } from "@/lib/mail/settings";
 import { claudeAvailability } from "@/lib/ai/claude";
-import { studioRole } from "@/lib/account/access";
 import "./studio.css";
 export const metadata: Metadata = {
   title: "Candidate studio · Tayo",
@@ -21,6 +20,5 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
   if (!studioRequiresAccount()) return <Studio account={null} mail={mail} />;
   const account = await sessionAccount();
   if (!account) redirect(loginPath(pathWithQuery("/studio", await searchParams)));
-  const operator = studioRole(account.uid, process.env) !== "student";
-  return <Studio account={account.uid} mail={mail} operator={operator} claudeProblem={await claudeAvailability(account.uid)} />;
+  return <Studio account={account.uid} mail={mail} operator={account.role !== "student"} claudeProblem={await claudeAvailability(account)} />;
 }

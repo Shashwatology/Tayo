@@ -1,8 +1,10 @@
-import { isHostedVercel, type DeploymentEnv } from "./gate.ts";
+import { googleAccount, isHostedVercel, type DeploymentEnv, type IdentityClaims } from "./gate.ts";
 
 export type StudioRole = "owner" | "developer" | "student";
 
-export function studioRole(uid: string, env: DeploymentEnv): StudioRole {
+export function studioRole(account: IdentityClaims & { uid: string }, env: DeploymentEnv): StudioRole {
+  if (!googleAccount(account) || account.email_verified !== true) return "student";
+  const { uid } = account;
   if (uid && uid === env.TAYO_OWNER_UID?.trim()) return "owner";
   if (uid && env.TAYO_DEVELOPER_UIDS?.split(",").some(value => value.trim() === uid)) return "developer";
   return "student";

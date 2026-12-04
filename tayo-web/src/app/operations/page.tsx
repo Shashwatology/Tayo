@@ -3,7 +3,6 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { AccountFrame } from "@/components/account/AccountFrame";
 import styles from "@/components/account/account.module.css";
-import { studioRole } from "@/lib/account/access";
 import { loginPath, signInConfigured } from "@/lib/account/gate";
 import { sessionAccount } from "@/lib/account/session";
 import { claudeConfigured } from "@/lib/ai/claude";
@@ -16,7 +15,7 @@ export default async function OperationsPage() {
   await connection();
   const account = await sessionAccount();
   if (!account) redirect(loginPath("/operations"));
-  const role = studioRole(account.uid, process.env);
+  const { role } = account;
   if (role === "student") notFound();
   const env = process.env;
   const checks = [

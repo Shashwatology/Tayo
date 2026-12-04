@@ -1,5 +1,6 @@
 import "server-only";
-import { adminCredentials, signInConfigured, studioRequiresAccount } from "./gate";
+import type { DecodedIdToken } from "firebase-admin/auth";
+import { adminCredentials, signInConfigured, studioRequiresAccount, studioSignInAllowed } from "./gate";
 
 export class AccountError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
@@ -41,11 +42,14 @@ export function bearerToken(request: Request) {
 export async function requireAccount(request: Request) {
   const token = bearerToken(request);
   const auth = await adminAuth();
+  let account: DecodedIdToken;
   try {
-    return await auth.verifyIdToken(token, true);
+    account = await auth.verifyIdToken(token, true);
   } catch {
     throw new AccountError(401, "Your session expired. Sign in again.");
   }
+  if (!studioSignInAllowed(account)) throw new AccountError(403, "Use a supported sign-in method and verify your email to continue.");
+  return account;
 }
 
 export async function studioAccount(request: Request) {

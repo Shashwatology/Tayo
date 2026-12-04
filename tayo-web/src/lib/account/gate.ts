@@ -46,8 +46,19 @@ export function recentSignIn(authTime: unknown, now: number) {
   return typeof authTime === "number" && now / 1000 - authTime < recentSignInSeconds;
 }
 
-export function googleAccount(claims: { firebase?: { sign_in_provider?: string } }) {
+export type IdentityClaims = {
+  firebase?: { sign_in_provider?: string };
+  email_verified?: boolean;
+};
+
+export function googleAccount(claims: IdentityClaims) {
   return claims.firebase?.sign_in_provider === "google.com";
+}
+
+export function studioSignInAllowed(claims: IdentityClaims) {
+  const provider = claims.firebase?.sign_in_provider;
+  return googleAccount(claims) ||
+    (claims.email_verified === true && (provider === "github.com" || provider === "password"));
 }
 
 export function safeNext(value: unknown) {

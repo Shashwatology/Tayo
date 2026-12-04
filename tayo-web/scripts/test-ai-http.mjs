@@ -51,7 +51,7 @@ function tokenFor(uid) {
       sub: uid,
       iat: now,
       exp: now + 3600,
-      firebase: { identities: {}, sign_in_provider: "custom" },
+      firebase: { identities: {}, sign_in_provider: "google.com" },
     }) +
     "."
   );
