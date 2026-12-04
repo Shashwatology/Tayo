@@ -15,13 +15,14 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from ..access import owned_draft, owned_match
 from ..agents.outreach.approval_gate import HumanApprovalGate
 from ..agents.outreach.drafter import OutreachDraftAgent
 from ..database import get_db
-from ..models import OutreachDraft, User
+from ..models import OutreachApproval, OutreachDraft, User
 from ..rate_limit import AI_REQUESTS, paid_call_limiter
 from ..schemas import OutreachApprovalResponse, TAYOBaseSchema
 from .v1_auth import get_current_user
@@ -97,6 +98,7 @@ def _draft_detail(d: OutreachDraft) -> OutreachDraftDetailResponse:
             citations = []
 
     approval_resp = OutreachApprovalResponse.model_validate(d.approval) if d.approval else None
+    review = d.approval if d.approval and d.approval.decision in VALID_APPROVAL_DECISIONS else None
 
     return OutreachDraftDetailResponse(
         id=d.id,
@@ -116,8 +118,8 @@ def _draft_detail(d: OutreachDraft) -> OutreachDraftDetailResponse:
         citations=citations,
         evidence_used=[c if isinstance(c, str) else str(c.get("claim", c)) for c in citations],
         auto_send_enforced=True,
-        approved_by=d.approval.user_id if d.approval else None,
-        approved_at=d.approval.decided_at or d.approval.created_at if d.approval else None,
+        approved_by=review.user_id if review else None,
+        approved_at=(review.decided_at or review.created_at) if review else None,
         status=d.status,
         created_at=d.created_at,
         approval=approval_resp,
@@ -195,13 +197,23 @@ def edit_outreach_draft(
     """
     draft = owned_draft(db, draft_id, current_user)
 
-    if payload.subject is not None:
-        draft.subject = payload.subject.strip()
-    if payload.body is not None:
-        draft.body = payload.body.strip()
-
-    db.commit()
-    db.refresh(draft)
+    changes = {
+        getattr(OutreachDraft, field): value.strip()
+        for field, value in payload.model_dump(exclude_none=True).items()
+    }
+    if changes:
+        changed = db.query(OutreachDraft).filter(
+            OutreachDraft.id == draft.id,
+            OutreachDraft.user_id == current_user.id,
+            or_(*(column != value for column, value in changes.items())),
+        ).update({**changes, OutreachDraft.status: "DRAFTED"})
+        if changed:
+            db.query(OutreachApproval).filter(
+                OutreachApproval.draft_id == draft.id,
+                OutreachApproval.decision.in_(VALID_APPROVAL_DECISIONS),
+            ).update({OutreachApproval.decision: "MODIFIED", OutreachApproval.decided_at: None})
+        db.commit()
+        db.refresh(draft)
     return _draft_detail(draft)
 
 

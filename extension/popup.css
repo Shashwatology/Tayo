@@ -37,7 +37,7 @@ label {
   font-size: 12px;
   margin: 9px 0;
 }
-input:not([type="checkbox"]) {
+input:not([type="checkbox"]), textarea {
   width: 100%;
   background: #fffefa;
   border: 1px solid #c8cbc2;
@@ -70,6 +70,7 @@ button:disabled {
   color: #323d33;
 }
 input:focus-visible,
+textarea:focus-visible,
 button:focus-visible {
   outline: 2px solid #aa371d;
   outline-offset: 2px;

@@ -274,12 +274,13 @@ class OpportunityManager:
                             )
                             db.add(funding_rec)
 
-                        stored_count += 1
-
                     db.commit()
+                    if existing is None:
+                        stored_count += 1
 
                 except Exception as persist_err:
                     db.rollback()
+                    summary.status = "PARTIAL_FAILURE"
                     logger.error(f"Failed to persist candidate '{candidate.title}': {persist_err}")
                     summary.errors.append({
                         "candidate_title": candidate.title,

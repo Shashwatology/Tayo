@@ -1,5 +1,4 @@
-import { signInConfigured } from "@/lib/account/gate";
-import { accountFailure, requireAccount } from "@/lib/account/server";
+import { accountFailure, studioAccount } from "@/lib/account/server";
 import { failure, inputFailure, readJson } from "@/lib/ai/tasks";
 import {
   mailSheet,
@@ -26,6 +25,14 @@ export const maxDuration = 60;
 type AnswerDelivery = SheetDelivery | "guest" | "skipped";
 
 const noStore = { "Cache-Control": "no-store" };
+let pendingBoards: ReturnType<typeof readEmployerBoards> | undefined;
+
+// Public postings are identical across accounts, including the descriptions used by the workbook.
+// Keep them only while the read is in progress, so a later request can retry missing boards.
+function readSheetBoards() {
+  pendingBoards ??= readEmployerBoards().finally(() => { pendingBoards = undefined; });
+  return pendingBoards;
+}
 
 /**
  * Builds the company sheet for one person and, when asked, mails it to the account that is signed in.
@@ -33,14 +40,14 @@ const noStore = { "Cache-Control": "no-store" };
  */
 export async function POST(request: Request) {
   const started = Date.now();
-  const gated = signInConfigured();
+  let gated = false;
   let person: Person | null = null;
-  if (gated) {
-    try {
-      person = personFrom(await requireAccount(request));
-    } catch (error) {
-      return accountFailure(error);
-    }
+  try {
+    const account = await studioAccount(request);
+    gated = account !== null;
+    if (account) person = personFrom(account);
+  } catch (error) {
+    return accountFailure(error);
   }
   let ask: SheetAsk;
   try {
@@ -50,7 +57,9 @@ export async function POST(request: Request) {
       ? failure(error.status, "invalid_request", error.message)
       : inputFailure(error);
   }
-  const readings = await readEmployerBoards();
+  // The request came from a résumé, even if the employer boards cannot provide a sheet.
+  if (person) await noteResume(person);
+  const readings = await readSheetBoards();
   if (!readings.some((reading) => reading.openings)) {
     console.error("Company sheet not built: no employer board answered");
     return Response.json(
@@ -60,8 +69,6 @@ export async function POST(request: Request) {
   }
   const sheet = buildSheet(ask, readings, Date.now());
   const bytes = await writeWorkbook(sheet);
-  // A sheet is built from a résumé, so this account no longer needs the reminder, mailed or not.
-  if (person) await noteResume(person);
   const fileName = sheetFileName(sheet.numbers.readAt);
   const delivery: AnswerDelivery = !gated
     ? "guest"

@@ -61,8 +61,8 @@ export async function welcome(who: Person, origin: string) {
   try {
     const book = await accountBook();
     const minutes = reminderMinutes();
-    const { welcome: send } = await signedIn(book, who, Date.now(), minutes);
-    if (!send || !mailConfigured()) return;
+    const { welcome: send } = await signedIn(book, who, Date.now(), minutes, mailConfigured());
+    if (!send) return;
     await post({
       to: who.email,
       kind: "welcome",

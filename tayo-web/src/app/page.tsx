@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUpRight, ShieldCheck } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, ShieldCheck, Star } from "lucide-react";
 import {
   MobileMenu,
   Preview,
@@ -10,15 +10,16 @@ import styles from "@/components/editorial/home.module.css";
 import { AgentsDetail } from "@/components/journey/AgentsDetail";
 import { Story } from "@/components/journey/Story";
 import { SmoothScroll } from "@/components/journey/SmoothScroll";
+import { StudioLink } from "@/components/account/StudioLink";
 
 export const metadata: Metadata = {
   title: "Tayo — Your résumé has a long way to travel",
   description:
-    "Follow one résumé from a student’s desk, through five Tayo agents, to the hiring manager’s screen. Find roles, rebuild your résumé from real work, approve every email and prepare for the interview.",
+    "Build a career map from your résumé, compare live employer openings, review application material and practice for interviews in one workspace.",
   openGraph: {
     title: "Tayo — Your résumé has a long way to travel",
     description:
-      "A career studio for students and early talent, with five agents that show their sources and wait for your approval.",
+      "A career studio for students and early-career applicants, with résumé matching, job research and interview practice.",
     images: ["/landing/story/og.jpg"],
   },
 };
@@ -41,7 +42,18 @@ export default function Home() {
       <div className={styles.bar}>
         <div className={styles.shell}>
           <header className={styles.header}>
-            <Brand />
+            <div className={styles.brandLinks}>
+              <Brand />
+              <a
+                className={styles.repoStar}
+                href="https://github.com/Shashwatology/Tayo"
+                aria-label="Star Tayo on GitHub"
+                title="Star Tayo on GitHub"
+              >
+                <Star size={14} aria-hidden="true" />
+                GitHub
+              </a>
+            </div>
             <nav className={styles.nav} aria-label="Primary navigation">
               <Link href="/studio">Career studio</Link>
               <a href="#agents">The agents</a>
@@ -52,12 +64,11 @@ export default function Home() {
               <Link className={styles.signIn} href="/login">
                 Sign in
               </Link>
-              <Link className={styles.navCta} href="/studio">
-                Open studio
+              <StudioLink className={styles.navCta}>
                 <span className={styles.navCtaIcon}>
                   <ArrowUpRight size={15} />
                 </span>
-              </Link>
+              </StudioLink>
               <MobileMenu />
             </div>
           </header>

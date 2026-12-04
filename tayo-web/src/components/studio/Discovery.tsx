@@ -219,14 +219,14 @@ export function Discovery({
   const ask = useMemo(() => researchAsk({ source, target }), [source, target]);
   const askKey = JSON.stringify(ask);
   const ranked = hasAsk(ask);
-  const [scope, setScope] = useState<Scope>("one");
+  const [scope, setScope] = useState<Scope>(ranked ? "all" : "one");
   const [board, setBoard] = useState<Board>("groww");
   const [retry, setRetry] = useState(0);
-  // The target role is the title filter to begin with. It is edited and cleared like anything typed there.
-  const [query, setQuery] = useState(ask.target);
+  // The résumé and target rank results. The title field is an explicit filter the candidate can add.
+  const [query, setQuery] = useState("");
   const [location, setLocation] = useState("");
   // What the search across every employer was last sent: it follows the two boxes a moment after typing stops.
-  const [sent, setSent] = useState({ title: ask.target, where: "" });
+  const [sent, setSent] = useState({ title: "", where: "" });
   const [answer, setAnswer] = useState<{ key: string; outcome: Outcome } | null>(
     null,
   );
@@ -260,15 +260,23 @@ export function Discovery({
 
   // One employer's board, ordered for this person. The two boxes then filter it here, as the person types.
   useEffect(() => {
-    if (scope !== "one") return;
+    if (scope !== "one" || signingIn) return;
     const controller = new AbortController();
     // The request starts a moment later, so a screen that is closed at once, as React closes one in development, sends nothing.
     const timer = setTimeout(async () => {
+      let headers: Record<string, string> = json;
+      try {
+        if (user) headers = { ...json, ...(await accountHeaders()) };
+      } catch (error) {
+        if (!controller.signal.aborted)
+          setAnswer({ key: boardKey, outcome: { kind: "failed", message: friendlyAccountError(error) } });
+        return;
+      }
       const result = await loadJson(
         "/api/studio/jobs",
         {
           method: "POST",
-          headers: json,
+          headers,
           body: JSON.stringify({ board, ...ask }),
           cache: "no-store",
         },
@@ -295,7 +303,7 @@ export function Discovery({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [scope, board, ask, boardKey]);
+  }, [scope, board, ask, boardKey, user, signingIn]);
 
   // Every employer's board at once. The server filters and cuts the list, so each change of the boxes asks again.
   useEffect(() => {
@@ -392,21 +400,27 @@ export function Discovery({
       return;
     }
     setPending(job.id);
-    const result = await loadJson(
-      "/api/studio/jobs?" + new URLSearchParams({ board: from, id }),
-      {},
-      { valid: isPosting },
-    );
-    setPending("");
-    if (result.ok)
-      save({
-        ...result.data.job,
-        channel: employerBoards.includes(from as Board)
-          ? "Employer careers page"
-          : "Other",
-      });
-    else if (!result.aborted)
-      notify(result.message + " You can add the role by hand below.");
+    try {
+      const headers = user ? await accountHeaders() : undefined;
+      const result = await loadJson(
+        "/api/studio/jobs?" + new URLSearchParams({ board: from, id }),
+        { headers, cache: "no-store" },
+        { valid: isPosting },
+      );
+      if (result.ok)
+        save({
+          ...result.data.job,
+          channel: employerBoards.includes(from as Board)
+            ? "Employer careers page"
+            : "Other",
+        });
+      else if (!result.aborted)
+        notify(result.message + " You can add the role by hand below.");
+    } catch (error) {
+      notify(friendlyAccountError(error));
+    } finally {
+      setPending("");
+    }
   }
   return (
     <>

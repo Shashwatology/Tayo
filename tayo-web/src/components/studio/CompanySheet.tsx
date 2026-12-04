@@ -163,7 +163,7 @@ async function prepare(
       });
       return;
     }
-    if (account && mail) rememberMailed(account.uid);
+    if (account && data.delivery === "sent") rememberMailed(account.uid);
     show({ phase: "ready", answer: data, email: account?.email ?? "" });
   } catch {
     if (current() && !controller.signal.aborted)
@@ -212,7 +212,7 @@ function deliveryLine(delivery: Delivery, email: string) {
   if (delivery === "off")
     return "Mail is not set up on this site, so the sheet is here to download.";
   if (delivery === "limited")
-    return "A sheet was emailed a moment ago. This one is here to download.";
+    return "The email limit has been reached. This sheet is here to download.";
   if (delivery === "failed")
     return "The email could not be sent. The sheet is here to download.";
   if (delivery === "guest")

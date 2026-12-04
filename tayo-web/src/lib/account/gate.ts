@@ -1,9 +1,13 @@
 export type DeploymentEnv = Record<string, string | undefined>;
 
+export function isHostedVercel(env: DeploymentEnv) {
+  return env.VERCEL_ENV === "production" || env.VERCEL_ENV === "preview";
+}
+
 export const sessionCookie = "__session";
 export const sessionSeconds = 60 * 60 * 24 * 5;
 const recentSignInSeconds = 5 * 60;
-const destinations = ["/studio", "/plans", "/shield"];
+const destinations = ["/studio", "/plans", "/shield", "/operations"];
 const base = "https://tayo.invalid";
 
 // The names are spelled out so a build inlines the public values here exactly as it does in the browser bundle.
@@ -22,10 +26,16 @@ export function adminCredentials(env: DeploymentEnv) {
   return Boolean((env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY) || env.GOOGLE_APPLICATION_CREDENTIALS || env.K_SERVICE);
 }
 
-/** Server only. Sign-in is required only where it can work: the Firebase web config and the Admin credentials are both present. */
+/** Server only. Whether both Firebase browser settings and Admin credentials are present. */
 export function signInConfigured(env: DeploymentEnv = deployment()) {
   return Boolean(env.NEXT_PUBLIC_FIREBASE_API_KEY && env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN &&
     env.NEXT_PUBLIC_FIREBASE_PROJECT_ID && env.NEXT_PUBLIC_FIREBASE_APP_ID) && adminCredentials(env);
+}
+
+export function studioRequiresAccount(env?: DeploymentEnv) {
+  const settings = env ?? process.env;
+  return isHostedVercel(settings) ||
+    settings.TAYO_REQUIRE_STUDIO_SIGN_IN === "true" || signInConfigured(env);
 }
 
 export function sessionCookieOptions(secure: boolean) {
@@ -36,8 +46,19 @@ export function recentSignIn(authTime: unknown, now: number) {
   return typeof authTime === "number" && now / 1000 - authTime < recentSignInSeconds;
 }
 
-export function googleAccount(claims: { firebase?: { sign_in_provider?: string } }) {
+export type IdentityClaims = {
+  firebase?: { sign_in_provider?: string };
+  email_verified?: boolean;
+};
+
+export function googleAccount(claims: IdentityClaims) {
   return claims.firebase?.sign_in_provider === "google.com";
+}
+
+export function studioSignInAllowed(claims: IdentityClaims) {
+  const provider = claims.firebase?.sign_in_provider;
+  return googleAccount(claims) ||
+    (claims.email_verified === true && (provider === "github.com" || provider === "password"));
 }
 
 export function safeNext(value: unknown) {

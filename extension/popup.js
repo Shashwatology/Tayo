@@ -2,14 +2,32 @@ import { fillContactFields } from "./fill.js";
 const form = document.querySelector("#profile");
 const remember = document.querySelector("#remember");
 const status = document.querySelector("#status");
-const submit = form.querySelector("button");
-const fields = ["firstName", "lastName", "email", "phone", "linkedin"];
+const submit = form.querySelector('button[type="submit"]');
+const fields = ["firstName", "lastName", "email", "phone", "address", "address2", "city", "region", "postalCode", "country", "linkedin"];
 const saved = (await chrome.storage.local.get("contact")).contact;
 if (saved) {
   for (const key of fields)
     form.elements[key].value = typeof saved[key] === "string" ? saved[key] : "";
   remember.checked = true;
 }
+const importBox = document.querySelector("#import-contact");
+importBox.addEventListener("input", () => {
+  let values;
+  try { values = JSON.parse(importBox.value); } catch {
+    status.textContent = "Paste the contact details copied from Tayo.";
+    return;
+  }
+  if (!values || typeof values !== "object" || Array.isArray(values)) return;
+  let filled = 0;
+  for (const key of fields) {
+    const input = form.elements[key];
+    if (typeof values[key] !== "string" || !values[key].trim() || input.value) continue;
+    input.value = values[key].trim().slice(0, input.maxLength);
+    filled++;
+  }
+  importBox.value = "";
+  status.textContent = filled ? "Contact details imported. Review before filling." : "There were no new contact details for empty fields.";
+});
 remember.addEventListener("change", async () => {
   if (!remember.checked) {
     await chrome.storage.local.remove("contact");

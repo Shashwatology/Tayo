@@ -1,6 +1,8 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { accountFailure, requireAccount } from "@/lib/account/server";
+import type { DecodedIdToken } from "firebase-admin/auth";
+import { AccountError, accountFailure, adminStore, requireAccount } from "@/lib/account/server";
+import { claudeNeedsPlus, hasActivePlus, studioRole, type StudioRole } from "@/lib/account/access";
 import { dailyLimit, secondsToNextDay } from "./quota";
 import {
   buildRequest,
@@ -32,6 +34,24 @@ function client() {
 }
 export const claudeConfigured = () => hasKey(process.env);
 
+async function checkClaudeAccess({ uid, role }: { uid: string; role: StudioRole }) {
+  if (!claudeNeedsPlus(process.env) || role !== "student") return;
+  const record = (await (await adminStore()).collection("entitlements").doc(uid).get()).data();
+  if (!hasActivePlus(record)) throw new AccountError(403, "Claude writing requires an active Studio Plus subscription.");
+}
+
+export async function claudeAvailability(account: { uid: string; role: StudioRole }) {
+  if (!claudeConfigured() || dailyLimit(process.env) === 0) return "Claude writing is currently unavailable.";
+  try {
+    await checkClaudeAccess(account);
+    return "";
+  } catch (error) {
+    return error instanceof AccountError && error.status === 403
+      ? error.message
+      : "Claude access could not be confirmed. Try again later.";
+  }
+}
+
 export async function admit<T>(
   request: Request,
   read: (body: unknown) => T,
@@ -39,9 +59,9 @@ export async function admit<T>(
   const limit = dailyLimit(process.env);
   // A limit of 0 is the operator switching Claude off, so it answers exactly as a missing key does.
   if (!claudeConfigured() || limit === 0) return notConfigured();
-  let uid: string;
+  let account: DecodedIdToken;
   try {
-    ({ uid } = await requireAccount(request));
+    account = await requireAccount(request);
   } catch (error) {
     return accountFailure(error);
   }
@@ -51,6 +71,11 @@ export async function admit<T>(
   } catch (error) {
     return inputFailure(error);
   }
+  try {
+    await checkClaudeAccess({ uid: account.uid, role: studioRole(account, process.env) });
+  } catch (error) {
+    return accountFailure(error);
+  }
   // Counted last, so a signed-out or malformed request costs the account nothing, and immediately
   // before Claude is called, by the three routes together. The place is not handed back if Claude
   // then fails or the person presses Stop: Anthropic may already have billed tokens by then, and a
@@ -58,7 +83,7 @@ export async function admit<T>(
   // If the count itself cannot be checked the request is refused (503), never let through.
   const now = Date.now();
   const refusal = await countOrRefuse(
-    () => takeRequest(uid, limit, now),
+    () => takeRequest(account.uid, limit, now),
     limit,
     secondsToNextDay(now),
     logCountFailure,

@@ -20,11 +20,12 @@ const current = (db, uid) => doc(db, "users", uid, "workspace", "current");
 const version = (db, uid, name="one") => doc(db, "users", uid, "versions", name);
 const denied = error => error.code === "permission-denied";
 
-function client(uid) {
-  const app = initializeApp({projectId, apiKey:"demo-key", appId:"demo"}, uid || "guest");
+function client(uid, provider = "google.com", verified = false) {
+  const app = initializeApp({projectId, apiKey:"demo-key", appId:"demo"}, [uid || "guest", provider, verified].join("-"));
   clients.push(app);
   const db = getFirestore(app);
-  connectFirestoreEmulator(db, hostname, Number(port), uid ? {mockUserToken:{sub:uid}} : {});
+  const mockUserToken = {sub:uid, email_verified:verified, firebase:{sign_in_provider:provider}};
+  connectFirestoreEmulator(db, hostname, Number(port), uid ? {mockUserToken} : {});
   return db;
 }
 
@@ -47,6 +48,18 @@ test("visitors and different accounts cannot read, write or erase a workspace", 
     await assert.rejects(deleteDoc(current(db,"alice")),denied);
   }
 });
+
+test("GitHub and password users need a verified address to use their workspace", async () => {
+  for (const provider of ["github.com", "password"]) {
+    const uid = "owner-" + provider;
+    const verified = client(uid, provider, true);
+    const unverified = client(uid, provider, false);
+    await setDoc(current(verified, uid), payload());
+    assert.equal((await getDocFromServer(current(verified, uid))).exists(), true);
+    await assert.rejects(getDocFromServer(current(unverified, uid)), denied);
+    await assert.rejects(setDoc(current(unverified, uid), payload()), denied);
+  }
+});
 test("snapshot validation rejects arbitrary fields, size and client time", async () => {
   for(const values of [{...payload(), extra:1}, {...payload(),data:"a".repeat(380001)}, {...payload(),updatedAt:0}]) {
     await assert.rejects(setDoc(current(alice,"alice"),values),denied);
@@ -63,10 +76,12 @@ test("entitlements and private server collections cannot be forged or inspected"
 test("only Plus can write checkpoints; downgraded owners can recover and delete them", async () => {
   const entitlement = adminStore(admin).doc("entitlements/alice");
   await assert.rejects(setDoc(version(alice,"alice"),payload()),denied);
-  await entitlement.set({plan:"plus"});
+  await entitlement.set({plan:"plus",subscriptionStatus:"active",accessUntil:Date.now()+60000});
   await setDoc(version(alice,"alice"),payload());
   await assert.rejects(setDoc(version(alice,"alice","four"),payload()),denied);
   await assert.rejects(getDocFromServer(version(bob,"alice")),denied);
+  await entitlement.set({plan:"plus",subscriptionStatus:"active",accessUntil:Date.now()-1000});
+  await assert.rejects(setDoc(version(alice,"alice"),payload()),denied);
   await entitlement.set({plan:"free"});
   await assert.rejects(setDoc(version(alice,"alice"),payload()),denied);
   assert.equal((await getDocFromServer(version(alice,"alice"))).exists(),true);

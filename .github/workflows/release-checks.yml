@@ -18,10 +18,20 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - run: npm run test:gate
+      # Vercel disables Node's require(esm) interop unless the deployment opts in.
+      - run: node --no-experimental-require-module --test scripts/test-studio-gate.mjs
       - run: npm run test:mail
       # The Claude routes against stand-ins for Firebase and Anthropic, with the daily limit per account.
       - run: npm run test:ai
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Test Auth, Firestore and scheduled outreach
+        run: >-
+          npx --yes --package=firebase-tools@15.38.0 firebase emulators:exec
+          --only auth,firestore --project demo-tayo-account-test
+          'node --test --test-concurrency=1 scripts/test-account-rules.mjs scripts/test-cloud-http.mjs'
       - run: npx playwright install --with-deps chromium
       - name: Exercise browser journeys
         env:

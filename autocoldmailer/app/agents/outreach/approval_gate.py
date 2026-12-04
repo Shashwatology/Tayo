@@ -28,20 +28,17 @@ class HumanApprovalGate:
         db: Session,
         review_notes: str | None = None,
     ) -> OutreachDraft:
-        draft = db.query(OutreachDraft).filter(OutreachDraft.id == draft_id).first()
-        if not draft:
-            raise AgentExecutionError(f"Draft '{draft_id}' not found.")
-
-        # Only the person the draft belongs to can sign it off.
-        if draft.user_id != reviewer_id:
-            raise AgentExecutionError(f"Draft '{draft_id}' not found.")
-
         if decision not in ["APPROVED", "REJECTED"]:
             raise ValueError(f"Invalid approval decision '{decision}'. Must be APPROVED or REJECTED.")
 
-        draft.status = decision
+        # Lock the draft row before reading or writing its review, even on a repeated decision.
+        draft_query = db.query(OutreachDraft).filter(
+            OutreachDraft.id == draft_id, OutreachDraft.user_id == reviewer_id
+        )
+        if not draft_query.update({OutreachDraft.status: decision}):
+            raise AgentExecutionError(f"Draft '{draft_id}' not found.")
 
-        existing_approval = db.query(OutreachApproval).filter(OutreachApproval.draft_id == draft.id).first()
+        existing_approval = db.query(OutreachApproval).filter(OutreachApproval.draft_id == draft_id).first()
         if existing_approval:
             existing_approval.user_id = reviewer_id
             existing_approval.decision = decision
@@ -49,7 +46,7 @@ class HumanApprovalGate:
             existing_approval.decided_at = datetime.now(UTC)
         else:
             approval_record = OutreachApproval(
-                draft_id=draft.id,
+                draft_id=draft_id,
                 user_id=reviewer_id,
                 decision=decision,
                 user_notes=review_notes,
@@ -58,8 +55,7 @@ class HumanApprovalGate:
             db.add(approval_record)
 
         db.commit()
-        db.refresh(draft)
-        return draft
+        return draft_query.one()
 
     @staticmethod
     def assert_action_permitted(draft_id: str, db: Session) -> None:
@@ -68,7 +64,13 @@ class HumanApprovalGate:
         if not draft:
             raise AgentExecutionError(f"Draft '{draft_id}' not found.")
 
-        if draft.status != "APPROVED":
+        approval = draft.approval
+        if (
+            draft.status != "APPROVED"
+            or not approval
+            or approval.decision != "APPROVED"
+            or approval.user_id != draft.user_id
+        ):
             raise UnapprovedActionBlockedError(
                 f"External outreach blocked: Draft '{draft_id}' is in status '{draft.status}'. "
                 "Human approval is mandatory before any outreach action."

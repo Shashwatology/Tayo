@@ -15,10 +15,10 @@ import { ClaudeError } from "@/lib/ai/browser";
  * Whether this deployment requires sign-in: the server's answer, passed down by Studio.
  * It does so exactly where sign-in is fully set up, which Claude's routes also need to verify an account.
  */
-export const SignInRequired = createContext(false);
+export const StudioAccess = createContext({ gated: false, claudeProblem: "" });
 
 export function useClaude(fallback: string) {
-  const gated = useContext(SignInRequired);
+  const { gated, claudeProblem } = useContext(StudioAccess);
   const { user, loading } = useTayoAccount();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
@@ -60,7 +60,7 @@ export function useClaude(fallback: string) {
       : loading
         ? "Checking your account…"
         : user
-          ? ""
+          ? claudeProblem
           : "Sign in to write with Claude.",
   };
 }
