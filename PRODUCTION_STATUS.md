@@ -5,8 +5,10 @@ Verified 4 December 2026, India time. The existing Vercel site is live. Full rel
 | Requirement | Evidence | Status |
 | --- | --- | --- |
 | Hosting and public routes | Vercel served the public entry routes. Live `/studio?tab=agents` redirected to login for a guest. | Baseline reachable |
+| Firebase staging | The owner submitted a request for one additional free project on 4 December. Google acknowledged receipt. | Awaiting Google's quota decision before creating the staging project |
 | Studio authentication | Preview for `e39ce69` redirected guests to sign-in and returned an unavailable response from the jobs API when Firebase was missing. The branch adds Google, GitHub and verified email sign-in options. Production lists all three Firebase providers as enabled. | Preview Firebase setup and hosted provider checks pending |
 | Résumé to job and interview | Original SDE PDF and 47 live employer feeds exercised locally. Saved real posting carried through Agent Desk, outreach review and interview prep. | Branch verified |
+| Concurrent workbook downloads | In one local server instance, two overlapping downloads made 47 employer-feed requests in the cold fixture, down from 94. Both workbooks contained their own requester's details. Only the requester who opted into email received the attachment in the test inbox. | Branch verified with fixtures |
 | Mobile and artifacts | Browser suites covered 320 px and 390 px layouts, exports and recovery. | Branch verified |
 | Stripe | Emulator and signed webhook fixtures tested. Vercel price unavailable and Stripe settings absent. | Provider setup and test checkout pending |
 | Claude | Local provider fixture proved routes and entitlement gates. Production provider key was absent. | Live provider check pending |
