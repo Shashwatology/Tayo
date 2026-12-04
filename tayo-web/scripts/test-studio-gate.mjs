@@ -157,6 +157,34 @@ test("the gate is for studio pages: the Claude routes answer for themselves and 
   }
 });
 
+test("Studio job reads, search and sheets require a signed-in account", async () => {
+  assert.equal((await visit("/api/studio/jobs?board=stripe")).status, 401);
+  for (const route of ["jobs", "search", "sheet"]) {
+    const response = await fetch(origin + "/api/studio/" + route, { method: "POST", body: "{}" });
+    assert.equal(response.status, 401);
+  }
+  const response = await fetch(origin + "/api/studio/jobs?board=not-a-board", {
+    headers: { Authorization: "Bearer " + idToken("jobs-user") },
+  });
+  assert.equal(response.status, 400);
+});
+
+test("operator diagnostics require a verified assigned account", async () => {
+  assert.equal((await visit("/operations")).to, "/login?next=/operations");
+  const ordinary = (await signIn("student-user")).split(";")[0];
+  const rejected = await visit("/operations", ordinary);
+  assert.doesNotMatch(await rejected.response.text(), /<h1>Operator diagnostics/);
+  process.env.TAYO_OWNER_UID = "operator-user";
+  try {
+    const allowed = (await signIn("operator-user")).split(";")[0];
+    const page = await visit("/operations", allowed);
+    assert.equal(page.status, 200);
+    assert.match(await page.response.text(), /<h1>Operator diagnostics/);
+  } finally {
+    delete process.env.TAYO_OWNER_UID;
+  }
+});
+
 test("without the server credentials sign-in is not required and the studio stays open", async () => {
   const saved = ["FIREBASE_CLIENT_EMAIL", "GOOGLE_APPLICATION_CREDENTIALS", "K_SERVICE"].map(name => [name, process.env[name]]);
   for (const [name] of saved) delete process.env[name];
@@ -166,7 +194,12 @@ test("without the server credentials sign-in is not required and the studio stay
     assert.match(await studio.response.text(), /Opening candidate studio/);
     assert.equal((await session("POST", idToken("google-user"))).status, 503);
     assert.equal((await visit("/login")).status, 200);
+    process.env.TAYO_REQUIRE_STUDIO_SIGN_IN = "true";
+    assert.equal((await visit("/studio?tab=agents")).to, "/login?next=/studio%3Ftab%3Dagents");
+    assert.equal((await visit("/api/studio/jobs?board=stripe")).status, 503);
+    assert.match(await (await visit("/login")).response.text(), /Studio sign-in is temporarily unavailable/);
   } finally {
+    delete process.env.TAYO_REQUIRE_STUDIO_SIGN_IN;
     for (const [name, value] of saved) if (value !== undefined) process.env[name] = value;
   }
   assert.equal((await visit("/studio?tab=agents")).status, 307);

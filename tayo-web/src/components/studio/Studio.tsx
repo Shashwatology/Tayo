@@ -41,7 +41,7 @@ import { Offers } from "./Offers";
 import { AgentDesk } from "./AgentDesk";
 import { ApplyContact } from "./ApplyContact";
 import { contactFromAccount, type ContactProfile } from "@/lib/account/contact-profile";
-import { SignInRequired } from "./ClaudeAssist";
+import { StudioAccess } from "./ClaudeAssist";
 const tabs = [
   {
     id: "agents",
@@ -114,10 +114,10 @@ function readDevice(key: string) {
   return data;
 }
 type MailNote = { on: boolean; minutes: number };
-type ScreenProps = { scope: string; gated: boolean; signedInAs: string | null; suggestedName: string; suggestedContact: ContactProfile; mail: MailNote };
+type ScreenProps = { scope: string; gated: boolean; signedInAs: string | null; suggestedName: string; suggestedContact: ContactProfile; mail: MailNote; operator: boolean };
 const waitFor = (minutes: number) =>
   minutes === 60 ? "an hour" : minutes === 1 ? "a minute" : minutes + " minutes";
-function WorkspaceScreen({ scope, gated, signedInAs, suggestedName, suggestedContact, mail }: ScreenProps) {
+function WorkspaceScreen({ scope, gated, signedInAs, suggestedName, suggestedContact, mail, operator }: ScreenProps) {
   const key = "tayo.studio.v1." + scope;
   const [initial] = useState(() => readDevice(key));
   const [work, setWork] = useState<Workspace>(initial.work);
@@ -362,6 +362,7 @@ function WorkspaceScreen({ scope, gated, signedInAs, suggestedName, suggestedCon
               {tab === "offers" && <Offers candidate={work.name} />}
               {tab === "account" && (
                 <>
+                  {operator && <a className="stu-outline" href="/operations">Open operator diagnostics</a>}
                   {signedInAs !== null && (
                     <section className="stu-panel">
                       <h2>Account</h2>
@@ -488,9 +489,13 @@ function WorkspaceScreen({ scope, gated, signedInAs, suggestedName, suggestedCon
 export default function Studio({
   account,
   mail,
+  operator = false,
+  claudeProblem = "",
 }: {
   account: string | null;
   mail: MailNote;
+  operator?: boolean;
+  claudeProblem?: string;
 }) {
   const { user, loading } = useTayoAccount();
   const browser = useSyncExternalStore(
@@ -532,7 +537,7 @@ export default function Studio({
     );
   const scope = user?.uid ?? "guest";
   return (
-    <SignInRequired.Provider value={gated}>
+    <StudioAccess.Provider value={{ gated, claudeProblem }}>
       <WorkspaceScreen
         key={scope}
         scope={scope}
@@ -541,7 +546,8 @@ export default function Studio({
         suggestedName={user?.displayName?.trim().slice(0, 100) || ""}
         suggestedContact={contactFromAccount(user)}
         mail={mail}
+        operator={operator}
       />
-    </SignInRequired.Provider>
+    </StudioAccess.Provider>
   );
 }

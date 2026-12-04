@@ -1,6 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { accountFailure, requireAccount } from "@/lib/account/server";
+import { AccountError, accountFailure, adminStore, requireAccount } from "@/lib/account/server";
+import { claudeNeedsPlus, hasActivePlus, studioRole } from "@/lib/account/access";
 import { dailyLimit, secondsToNextDay } from "./quota";
 import {
   buildRequest,
@@ -32,6 +33,24 @@ function client() {
 }
 export const claudeConfigured = () => hasKey(process.env);
 
+async function checkClaudeAccess(uid: string) {
+  if (!claudeNeedsPlus(process.env) || studioRole(uid, process.env) !== "student") return;
+  const record = (await (await adminStore()).collection("entitlements").doc(uid).get()).data();
+  if (!hasActivePlus(record)) throw new AccountError(403, "Claude writing requires an active Studio Plus subscription.");
+}
+
+export async function claudeAvailability(uid: string) {
+  if (!claudeConfigured() || dailyLimit(process.env) === 0) return "Claude writing is currently unavailable.";
+  try {
+    await checkClaudeAccess(uid);
+    return "";
+  } catch (error) {
+    return error instanceof AccountError && error.status === 403
+      ? error.message
+      : "Claude access could not be confirmed. Try again later.";
+  }
+}
+
 export async function admit<T>(
   request: Request,
   read: (body: unknown) => T,
@@ -50,6 +69,11 @@ export async function admit<T>(
     brief = read(await readJson(request));
   } catch (error) {
     return inputFailure(error);
+  }
+  try {
+    await checkClaudeAccess(uid);
+  } catch (error) {
+    return accountFailure(error);
   }
   // Counted last, so a signed-out or malformed request costs the account nothing, and immediately
   // before Claude is called, by the three routes together. The place is not handed back if Claude

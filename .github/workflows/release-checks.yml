@@ -31,7 +31,7 @@ jobs:
         run: >-
           npx --yes --package=firebase-tools@15.38.0 firebase emulators:exec
           --only auth,firestore --project demo-tayo-account-test
-          'node --test scripts/test-cloud-http.mjs'
+          'node --test --test-concurrency=1 scripts/test-account-rules.mjs scripts/test-cloud-http.mjs'
       - run: npx playwright install --with-deps chromium
       - name: Exercise browser journeys
         env:

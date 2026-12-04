@@ -12,12 +12,13 @@ import { legacyApiAvailable } from "@/lib/api";
 import styles from "@/components/account/account.module.css";
 
 /** `gated` is the server's answer to whether this deployment requires sign-in; `next` is already sanitised. `mail` says a welcome note follows a first sign-in. */
-export default function LoginView({ next, gated, mail }: { next: string; gated: boolean; mail: boolean }) {
+export default function LoginView({ next, gated, configured, mail }: { next: string; gated: boolean; configured: boolean; mail: boolean }) {
   const router = useRouter();
   const { user, loading } = useTayoAccount();
   const legacy = useAuth();
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState(false);
+  const available = firebaseReady && (!gated || configured);
   const [message, setMessage] = useState("");
   const attempted = useRef<string | null>(null);
   const inFlight = useRef(false);
@@ -38,11 +39,11 @@ export default function LoginView({ next, gated, mail }: { next: string; gated: 
     }
   }, [gated, next]);
   useEffect(() => {
-    if (!user?.providerData.some(provider => provider.providerId === "google.com") ||
+    if (!available || !user?.providerData.some(provider => provider.providerId === "google.com") ||
         attempted.current === user.uid) return;
     // Auth can settle in this tab before the popup callback, or on a reload after sign-in.
     void openStudio(user);
-  }, [user, openStudio]);
+  }, [user, openStudio, available]);
   async function action(work: () => Promise<void>) {
     setBusy(true); setMessage("");
     try { await work(); } catch (error) { setMessage(friendlyAccountError(error)); }
@@ -59,7 +60,7 @@ export default function LoginView({ next, gated, mail }: { next: string; gated: 
       await legacy.login(String(data.get("email")),String(data.get("password"))); router.push("/dashboard");
     });
   }
-  const googleButton = <button className={styles.primary} disabled={busy || opening || !firebaseReady} onClick={() => action(enter)}>
+  const googleButton = <button className={styles.primary} disabled={busy || opening || !available} onClick={() => action(enter)}>
     <span className={styles.googleG} aria-hidden>G</span> Continue with Google <ArrowRight size={16}/></button>;
   return <AccountFrame><main className={styles.login}>
     <section className={styles.intro}><div className={styles.kicker}><span />Candidate account</div>
@@ -76,16 +77,16 @@ export default function LoginView({ next, gated, mail }: { next: string; gated: 
       <p>{user ? (user.email || user.displayName) : gated ? "Sign in with Google to open your studio." : "Sign in to save a private copy of your studio."}</p>
       {loading ? <p role="status">Checking account…</p> : user ? <div className={styles.stack}>
         {opening ? <button className={styles.primary} disabled>Opening workspace…</button> : <>
-          <button className={styles.primary} onClick={() => void openStudio(user)}>Continue to workspace <ArrowRight size={16} /></button>
-          {gated && <button className={styles.secondary} disabled={busy} onClick={() => action(enter)}>Sign in again with Google</button>}
+          <button className={styles.primary} disabled={!available} onClick={() => void openStudio(user)}>Continue to workspace <ArrowRight size={16} /></button>
+          {gated && <button className={styles.secondary} disabled={busy || !available} onClick={() => action(enter)}>Sign in again with Google</button>}
         </>}
         <button disabled={busy || opening} className={styles.secondary} onClick={() => action(async () => { await accountSignOut(); attempted.current = null; setMessage("Signed out."); })}>Sign out</button>
       </div> : <div className={styles.stack}>
         {googleButton}
         {firebaseReady && mail && <small>After your first sign-in, Tayo emails a welcome note to your Google address.</small>}
-        {!firebaseReady && <small>{gated ? "This build does not include the Firebase web configuration, so Google sign-in cannot start. Rebuild the app with the NEXT_PUBLIC_FIREBASE_* variables set." : "Google sign-in is awaiting activation for this deployment."}</small>}
         {!gated && <Link className={styles.secondary} href="/studio">Continue on this device</Link>}
       </div>}
+      {!available && <p role="status">{gated ? "Studio sign-in is temporarily unavailable. Try again later." : "Google sign-in is awaiting activation for this deployment."}</p>}
       <details className={styles.legacy}><summary>Research workspace sign-in</summary>
         {legacy.isAuthenticated ? <Link className={styles.secondary} href="/dashboard">Open research dashboard</Link> : legacyApiAvailable ?
           <form onSubmit={researchLogin} className={styles.stack}><label>Email<input type="email" name="email" autoComplete="username" required /></label>

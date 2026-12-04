@@ -63,10 +63,12 @@ test("entitlements and private server collections cannot be forged or inspected"
 test("only Plus can write checkpoints; downgraded owners can recover and delete them", async () => {
   const entitlement = adminStore(admin).doc("entitlements/alice");
   await assert.rejects(setDoc(version(alice,"alice"),payload()),denied);
-  await entitlement.set({plan:"plus"});
+  await entitlement.set({plan:"plus",subscriptionStatus:"active",accessUntil:Date.now()+60000});
   await setDoc(version(alice,"alice"),payload());
   await assert.rejects(setDoc(version(alice,"alice","four"),payload()),denied);
   await assert.rejects(getDocFromServer(version(bob,"alice")),denied);
+  await entitlement.set({plan:"plus",subscriptionStatus:"active",accessUntil:Date.now()-1000});
+  await assert.rejects(setDoc(version(alice,"alice"),payload()),denied);
   await entitlement.set({plan:"free"});
   await assert.rejects(setDoc(version(alice,"alice"),payload()),denied);
   assert.equal((await getDocFromServer(version(alice,"alice"))).exists(),true);

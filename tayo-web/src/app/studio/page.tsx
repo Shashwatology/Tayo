@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import Studio from "@/components/studio/Studio";
-import { loginPath, pathWithQuery, signInConfigured } from "@/lib/account/gate";
+import { loginPath, pathWithQuery, studioRequiresAccount } from "@/lib/account/gate";
 import { sessionAccount } from "@/lib/account/session";
 import { mailSettings, reminderMinutes } from "@/lib/mail/settings";
+import { claudeAvailability } from "@/lib/ai/claude";
+import { studioRole } from "@/lib/account/access";
 import "./studio.css";
 export const metadata: Metadata = {
   title: "Candidate studio · Tayo",
@@ -16,8 +18,9 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
   // Decided per request, never at build time: the deployment's sign-in setup and the visitor's session.
   await connection();
   const mail = { on: mailSettings() !== null, minutes: reminderMinutes() };
-  if (!signInConfigured()) return <Studio account={null} mail={mail} />;
+  if (!studioRequiresAccount()) return <Studio account={null} mail={mail} />;
   const account = await sessionAccount();
   if (!account) redirect(loginPath(pathWithQuery("/studio", await searchParams)));
-  return <Studio account={account.uid} mail={mail} />;
+  const operator = studioRole(account.uid, process.env) !== "student";
+  return <Studio account={account.uid} mail={mail} operator={operator} claudeProblem={await claudeAvailability(account.uid)} />;
 }

@@ -5,8 +5,10 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
     function plus(uid) {
-      return exists(/databases/$(database)/documents/entitlements/$(uid))
-        && get(/databases/$(database)/documents/entitlements/$(uid)).data.plan == "plus";
+      let entitlement = get(/databases/$(database)/documents/entitlements/$(uid));
+      return entitlement != null && entitlement.data.plan == "plus"
+        && entitlement.data.subscriptionStatus in ["active", "trialing"]
+        && entitlement.data.accessUntil > request.time.toMillis();
     }
     function snapshot() {
       return request.resource.data.keys().hasOnly(["data", "updatedAt"])

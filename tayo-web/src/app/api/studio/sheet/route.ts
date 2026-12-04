@@ -1,5 +1,4 @@
-import { signInConfigured } from "@/lib/account/gate";
-import { accountFailure, requireAccount } from "@/lib/account/server";
+import { accountFailure, studioAccount } from "@/lib/account/server";
 import { failure, inputFailure, readJson } from "@/lib/ai/tasks";
 import {
   mailSheet,
@@ -33,14 +32,14 @@ const noStore = { "Cache-Control": "no-store" };
  */
 export async function POST(request: Request) {
   const started = Date.now();
-  const gated = signInConfigured();
+  let gated = false;
   let person: Person | null = null;
-  if (gated) {
-    try {
-      person = personFrom(await requireAccount(request));
-    } catch (error) {
-      return accountFailure(error);
-    }
+  try {
+    const account = await studioAccount(request);
+    gated = account !== null;
+    if (account) person = personFrom(account);
+  } catch (error) {
+    return accountFailure(error);
   }
   let ask: SheetAsk;
   try {

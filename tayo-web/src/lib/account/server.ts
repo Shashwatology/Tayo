@@ -1,5 +1,5 @@
 import "server-only";
-import { adminCredentials } from "./gate";
+import { adminCredentials, signInConfigured, studioRequiresAccount } from "./gate";
 
 export class AccountError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
@@ -46,6 +46,12 @@ export async function requireAccount(request: Request) {
   } catch {
     throw new AccountError(401, "Your session expired. Sign in again.");
   }
+}
+
+export async function studioAccount(request: Request) {
+  if (!studioRequiresAccount()) return null;
+  if (!signInConfigured()) throw new AccountError(503, "Studio sign-in is temporarily unavailable.");
+  return requireAccount(request);
 }
 
 export function accountFailure(error: unknown) {

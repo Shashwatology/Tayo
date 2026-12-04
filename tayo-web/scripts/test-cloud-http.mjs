@@ -99,6 +99,55 @@ test("Stripe webhook checks signatures over the unmodified event body and timest
   assert.equal((await api(path,"POST",{"stripe-signature":sign(Math.floor(Date.now()/1000)-600)},body)).status,400);
 });
 
+test("Claude admits current Plus and assigned developers, and denies free and expired students", async (t) => {
+  let providerCalls = 0;
+  const provider = createServer((request, response) => {
+    providerCalls++;
+    request.resume();
+    response.writeHead(401, {"Content-Type": "application/json"});
+    response.end(JSON.stringify({type: "error", error: {type: "authentication_error", message: "Local fixture"}}));
+  });
+  await new Promise(resolve => provider.listen(0, "127.0.0.1", resolve));
+  t.after(() => {
+    provider.closeAllConnections();
+    return new Promise(resolve => provider.close(resolve));
+  });
+  const authAdmin = getAuth(admin);
+  const student = await authAdmin.verifyIdToken(otherToken);
+  const operator = await authAdmin.verifyIdToken(hostToken);
+  t.mock.method(console, "error", () => {});
+  const settings = {
+    ANTHROPIC_API_KEY: "local-fixture-only",
+    ANTHROPIC_BASE_URL: "http://127.0.0.1:" + provider.address().port,
+    TAYO_CLAUDE_REQUIRE_PLUS: "true",
+    TAYO_DEVELOPER_UIDS: operator.uid,
+    TAYO_AI_DAILY_LIMIT: "30",
+  };
+  for (const [name, value] of Object.entries(settings)) {
+    const previous = process.env[name];
+    process.env[name] = value;
+    t.after(() => {
+      if (previous === undefined) delete process.env[name];
+      else process.env[name] = previous;
+    });
+  }
+  const send = token => api("/api/studio/ai/draft", "POST", auth(token), {
+    kind: "cover", resume: "Built booking tools.", job: {role: "Engineer", company: "Test company"},
+  });
+  assert.equal((await send(otherToken)).status, 403);
+  const entitlement = getFirestore(admin).collection("entitlements").doc(student.uid);
+  await entitlement.set({plan: "plus", subscriptionStatus: "active", accessUntil: Date.now() - 60_000});
+  assert.equal((await send(otherToken)).status, 403);
+  assert.equal(providerCalls, 0);
+
+  await entitlement.update({accessUntil: Date.now() + 60_000});
+  for (const token of [otherToken, hostToken]) {
+    const response = await send(token);
+    assert.equal(response.data.code, "claude_unavailable");
+  }
+  assert.equal(providerCalls, 2);
+});
+
 test("Shield enforces pilot identity, candidate consent, preflight, host actions and deletion", async () => {
   const payload = {role:"Software engineer",mode:"desktop",meeting:"https://meet.google.com/test-example-abc"};
   assert.equal((await api("/api/shield","POST",{},payload)).status,401);
