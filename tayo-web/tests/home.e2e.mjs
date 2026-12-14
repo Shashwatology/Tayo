@@ -85,13 +85,22 @@ try {
 
     if (width < 761) {
       const menu = page.getByRole("button", { name: "Open navigation" });
+      const controlledId = await menu.getAttribute("aria-controls");
+      assert(controlledId);
+      assert.equal(await page.evaluate((id) => document.getElementById(id)?.hidden, controlledId), true);
       await menu.click();
-      assert(
-        await page
-          .getByRole("navigation", { name: "Mobile navigation" })
-          .isVisible(),
-      );
+      const mobileNav = page.getByRole("navigation", { name: "Mobile navigation" });
+      assert(await mobileNav.isVisible());
+      const close = page.getByRole("button", { name: "Close navigation" });
+      assert.equal(await close.getAttribute("aria-expanded"), "true");
+      const menuBounds = await mobileNav.boundingBox();
+      assert(menuBounds && menuBounds.x >= 0 && menuBounds.x + menuBounds.width <= width);
       await page.keyboard.press("Escape");
+      assert.equal(await menu.getAttribute("aria-expanded"), "false");
+      assert(await menu.evaluate((node) => node === document.activeElement));
+      assert.equal(await page.evaluate((id) => document.getElementById(id)?.hidden, controlledId), true);
+      await menu.click();
+      await mobileNav.getByRole("link", { name: "The agents" }).click();
       assert.equal(await menu.getAttribute("aria-expanded"), "false");
     } else {
       const tabs = page.getByRole("tablist", { name: "Application stages" });

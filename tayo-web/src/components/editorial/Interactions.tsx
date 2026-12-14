@@ -46,21 +46,20 @@ export function MobileMenu() {
         aria-label={open ? "Close navigation" : "Open navigation"}
         aria-expanded={open}
         aria-controls={menuId}
-        onClick={() => setOpen(!open)}
+        type="button"
+        onClick={() => setOpen((value) => !value)}
       >
         {open ? <X size={21} /> : <Menu size={21} />}
       </button>
-      {open && (
-        <nav id={menuId} aria-label="Mobile navigation">
-          <Link href="/studio">Career studio</Link>
+      <nav id={menuId} aria-label="Mobile navigation" hidden={!open}>
+          <Link href="/studio" onClick={() => setOpen(false)}>Career studio</Link>
           <a href="#agents" onClick={() => setOpen(false)}>
             The agents
           </a>
-          <Link href="/shield">InterviewShield</Link>
-          <Link href="/plans">Pricing</Link>
-          <Link href="/login">Sign in</Link>
+          <Link href="/shield" onClick={() => setOpen(false)}>InterviewShield</Link>
+          <Link href="/plans" onClick={() => setOpen(false)}>Pricing</Link>
+          <Link href="/login" onClick={() => setOpen(false)}>Sign in</Link>
         </nav>
-      )}
     </div>
   );
 }

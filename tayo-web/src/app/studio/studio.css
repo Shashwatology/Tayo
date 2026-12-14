@@ -853,3 +853,33 @@
     display: none;
   }
 }
+
+/* Native-feeling studio interactions, without changing the editorial identity. */
+.stu { min-height: 100dvh; }
+.stu :is(.stu-btn, .stu-outline, .stu-icon, .stu-rail nav button, .stu-specialists button) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 140ms cubic-bezier(.23,1,.32,1), background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+.stu :is(.stu-btn, .stu-outline, .stu-icon, .stu-rail nav button, .stu-specialists button):active:not(:disabled) {
+  transform: scale(.98);
+}
+.stu-panel { box-shadow: 0 1px 2px rgb(0 0 0 / .035), 0 12px 28px -24px rgb(0 0 0 / .25); }
+@media (max-width: 760px) {
+  /* iOS focus zoom is triggered by text controls below 16px. Keep zoom enabled. */
+  .stu :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select) { font-size: 16px; }
+  .stu-rail nav { overscroll-behavior-x: contain; scroll-padding-inline: 2px; }
+  .stu-rail nav button { flex-shrink: 0; }
+  .stu-main { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 520px) {
+  .stu-job { flex-wrap: wrap; }
+  .stu-job .stu-actions { flex-wrap: wrap; max-width: 100%; }
+}
+@media (hover: none) {
+  .stu-rail nav button:hover:not([aria-current]):not(:active) { background: transparent; color: var(--muted); }
+  .stu-rail nav button:active:not([aria-current]) { background: var(--rail); color: var(--ink); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stu :is(.stu-btn, .stu-outline, .stu-icon, .stu-rail nav button, .stu-specialists button):active { transform: none; }
+}
