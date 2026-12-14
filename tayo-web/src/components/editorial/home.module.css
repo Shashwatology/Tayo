@@ -839,3 +839,39 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Apple-inspired craft: restrained material hierarchy and immediate press feedback.
+   Keep the opaque phone header and existing story geometry. */
+.mobileMenu nav[hidden] { display: none; }
+.mobileMenu nav {
+  width: min(250px, calc(100vw - 32px));
+  max-height: min(420px, 65dvh);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 8px;
+  border-radius: 18px;
+  box-shadow: 0 2px 8px #20282012, 0 18px 40px -16px #20282055;
+}
+.mobileMenu > button, .navCta, .primary, .lightButton, .tabs button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 140ms cubic-bezier(.23,1,.32,1), background-color 180ms ease, color 180ms ease;
+}
+.mobileMenu > button { border-radius: 10px; }
+.mobileMenu > button:active, .navCta:active, .primary:active, .lightButton:active {
+  transform: scale(.97);
+}
+.mobileMenu a:active, .tabs button:active { background-color: #1b201e12; }
+@media (hover: none) {
+  .navCta:hover .navCtaIcon { transform: none; }
+  .mobileMenu a:hover:not(:active) { background: transparent; }
+  .mobileMenu > button:hover:not(:active) { background: transparent; }
+  .mobileMenu > button:active { background: #e2e4db; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .bar { background: var(--paper); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .nav { background: var(--paper); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobileMenu > button:active, .navCta:active, .primary:active, .lightButton:active { transform: none; }
+}
