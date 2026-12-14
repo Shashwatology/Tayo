@@ -1,4 +1,4 @@
-# Tayo
+# Tayo — open-source career intelligence
 
 [Open Tayo](https://tayo-topaz.vercel.app) · [Career Studio](https://tayo-topaz.vercel.app/studio) · [InterviewShield](https://tayo-topaz.vercel.app/shield)
 
@@ -7,6 +7,34 @@ Tayo turns a candidate’s résumé into a career map, a shortlist of employer o
 ![The Tayo homepage: a student holds out his résumé](tayo-web/docs/design/home-desktop.png)
 
 [The handoff, the scroll story that came before it](docs/design/handoff-review.md) · [Watch its HR desk scene](https://tayo-topaz.vercel.app/handoff/hr-desk.mp4) · [Product and engineering handover (PDF)](docs/delivery/Tayo-handover.pdf) · [Pilot guide and competitor research](docs/delivery/PILOT.md) · [Design concept and prompts](tayo-web/docs/design/README.md)
+
+## Why Tayo
+
+A job search is more than generating a résumé. Tayo connects candidate evidence, employer openings and interview preparation in one workflow. It is built for applicants who want to understand and review their next steps, rather than delegate their identity or submission decisions to a black box.
+
+- **Discover:** compare public employer openings against your skills and target role.
+- **Prepare:** organize résumé evidence, draft applications and rehearse interviews.
+- **Stay in control:** review outreach and employer forms before sending or submitting.
+- **Build with us:** reproduce a bug, improve matching quality or contribute a documented test.
+
+Try the [sample résumé](https://tayo-topaz.vercel.app/sample-resume) before importing personal data. Cloud sign-in and optional provider integrations depend on deployment configuration.
+
+[Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Report a security issue](SECURITY.md) · [Changes](CHANGELOG.md)
+
+## Architecture at a glance
+
+```mermaid
+flowchart LR
+  C[Candidate browser] --> S[Next.js Studio]
+  S --> M[Resume evidence and matching]
+  S --> J[Public employer boards]
+  S -. Optional cloud services .-> F[Firebase]
+  S -. Optional AI requests .-> A[Server-side AI provider]
+  S -. Approved email workflows .-> E[SMTP]
+  L[Separate FastAPI research service] --> D[(Database)]
+```
+
+See the [web architecture](tayo-web/docs/architecture.md) and [legacy research architecture](docs/ARCHITECTURE.md) for details. InterviewShield is a consent-based pilot, not a certified proctoring system.
 
 ## Run locally
 
