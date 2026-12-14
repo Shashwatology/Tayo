@@ -1,6 +1,6 @@
 import type { Firestore } from "firebase-admin/firestore";
 
-export type SubscriptionState = { plan: string; subscriptionStatus: string };
+export type SubscriptionState = { plan: string; subscriptionStatus: string; accessUntil?: number };
 
 export async function reconcileSubscription(db: Firestore, eventId: string, customerId: string,
   readCurrent: (customer: string) => Promise<SubscriptionState>) {
@@ -15,7 +15,8 @@ export async function reconcileSubscription(db: Firestore, eventId: string, cust
     if (received.exists) return;
     // Concurrent deliveries contend on the entitlement. On a retry, ask Stripe for its latest state again.
     const state = await readCurrent(customerId);
-    tx.set(entitlement, {plan: state.plan, subscriptionStatus: state.subscriptionStatus, updatedAt: FieldValue.serverTimestamp()});
+    tx.set(entitlement, {plan: state.plan, subscriptionStatus: state.subscriptionStatus,
+      accessUntil: state.accessUntil ?? 0, updatedAt: FieldValue.serverTimestamp()});
     tx.create(receipt, {processedAt: FieldValue.serverTimestamp(), expiresAt: new Date(Date.now() + 32 * 86400000)});
   });
 }

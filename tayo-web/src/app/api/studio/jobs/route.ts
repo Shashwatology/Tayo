@@ -1,3 +1,4 @@
+import { accountFailure, studioAccount } from "@/lib/account/server";
 import { boards, postingUrl, safeUrl, type Board, type Job } from "@/lib/studio/model";
 import {
   additionalBoard,
@@ -146,6 +147,7 @@ async function listBoard(
 
 /** One board's openings without their posting text, or one posting in full to be saved. Takes nothing about the person. */
 export async function GET(request: Request) {
+  try { await studioAccount(request); } catch (error) { return accountFailure(error); }
   const params = new URL(request.url).searchParams;
   const board = params.get("board") ?? "stripe";
   if (!Object.hasOwn(boards, board))
@@ -226,6 +228,7 @@ export async function GET(request: Request) {
  * résumé. The résumé text never arrives here.
  */
 export async function POST(request: Request) {
+  try { await studioAccount(request); } catch (error) { return accountFailure(error); }
   let ask: ReturnType<typeof readAsk>;
   let key: Board;
   try {

@@ -231,6 +231,16 @@ test("a welcome that failed is tried again on later sign-ins, three times in all
   assert.equal(book.entries.get("u1").welcomeTries, 3);
 });
 
+test("disabled mail does not consume the welcome retry allowance", async () => {
+  const book = memoryBook();
+  assert.deepEqual(await signedIn(book, who, start, 30, false), { first: true, welcome: false });
+  assert.equal((await signedIn(book, who, start + minute, 30, false)).welcome, false);
+  assert.equal(book.entries.get("u1").welcomeTries, undefined);
+  assert.equal(book.entries.get("u1").remindAt, start + 30 * minute);
+  assert.equal((await signedIn(book, who, start + minute + 1, 30, true)).welcome, true);
+  assert.equal(book.entries.get("u1").welcomeTries, 1);
+});
+
 test("a changed name or address is picked up at the next sign-in", async () => {
   const book = memoryBook();
   await signedIn(book, who, start, 30);
@@ -323,6 +333,24 @@ test("one scheduler run handles a bounded batch, oldest first", async () => {
   assert.equal((await remindDue(book, send, start + 40 * minute)).sent, limits.batch);
   assert.equal(sent[0], "n0@example.org");
   assert.equal((await remindDue(book, send, start + 40 * minute)).sent, 30 - limits.batch);
+});
+
+test("a reminder batch can send concurrently without opening more than five SMTP exchanges", async () => {
+  const book = memoryBook();
+  for (let i = 0; i < 10; i++)
+    await signedIn(book, { uid: `n${i}`, email: `n${i}@example.org`, name: "" }, start, 0);
+
+  let active = 0;
+  let peak = 0;
+  const send = async () => {
+    active++;
+    peak = Math.max(peak, active);
+    await new Promise((done) => setImmediate(done));
+    active--;
+  };
+
+  assert.deepEqual(await remindDue(book, send, start), { due: 10, sent: 10, failed: 0, skipped: 0 });
+  assert.equal(peak, 5);
 });
 
 test("a sheet is mailed at most once a minute and twelve times a day, and counts as having a résumé", async () => {

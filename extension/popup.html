@@ -14,6 +14,12 @@
       before submitting.
     </p>
     <form id="profile">
+      <details>
+        <summary>Import from Tayo</summary>
+        <label>Paste contact details from Studio
+          <textarea id="import-contact" rows="2" maxlength="3000"></textarea>
+        </label>
+      </details>
       <label
         >First name<input
           name="firstName"
@@ -36,6 +42,12 @@
       <label
         >Phone<input name="phone" type="tel" maxlength="40" autocomplete="tel"
       /></label>
+      <label>Street address<input name="address" maxlength="240" autocomplete="address-line1" /></label>
+      <label>Apartment or unit<input name="address2" maxlength="240" autocomplete="address-line2" /></label>
+      <label>City<input name="city" maxlength="100" autocomplete="address-level2" /></label>
+      <label>State or province<input name="region" maxlength="100" autocomplete="address-level1" /></label>
+      <label>Postal code<input name="postalCode" maxlength="30" autocomplete="postal-code" /></label>
+      <label>Country<input name="country" maxlength="100" autocomplete="country-name" /></label>
       <label
         >LinkedIn profile<input
           name="linkedin"

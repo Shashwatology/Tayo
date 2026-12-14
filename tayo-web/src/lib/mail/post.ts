@@ -6,10 +6,12 @@ import { mailSettings, validAddress, type MailSettings } from "./settings";
 export type Attachment = { filename: string; content: Buffer; contentType: string };
 export type Outgoing = {
   to: string;
-  kind: "welcome" | "reminder" | "sheet";
   letter: Letter;
   attachments?: Attachment[];
-};
+} & (
+  | { kind: "welcome" | "reminder" | "sheet"; replyTo?: never }
+  | { kind: "outreach"; replyTo?: string }
+);
 
 /** A failed send, reduced to a short code that is safe to log. */
 export class MailError extends Error {
@@ -20,20 +22,8 @@ export class MailError extends Error {
 
 export const mailConfigured = () => mailSettings() !== null;
 
-type Transport = ReturnType<typeof createTransport>;
-let open: { key: string; transport: Transport } | undefined;
-
 function transportFor(settings: MailSettings) {
-  const key = JSON.stringify([
-    settings.host,
-    settings.port,
-    settings.secure,
-    settings.user,
-    settings.pass.length,
-  ]);
-  if (open?.key === key) return open.transport;
-  open?.transport.close();
-  const transport = createTransport({
+  return createTransport({
     host: settings.host,
     port: settings.port,
     secure: settings.secure,
@@ -44,8 +34,6 @@ function transportFor(settings: MailSettings) {
     greetingTimeout: 10_000,
     socketTimeout: 20_000,
   });
-  open = { key, transport };
-  return transport;
 }
 
 function codeOf(error: unknown) {
@@ -59,20 +47,24 @@ export async function post(message: Outgoing): Promise<string> {
   const settings = mailSettings();
   if (!settings) throw new MailError("not_configured");
   if (!validAddress(message.to)) throw new MailError("bad_recipient");
+  if (message.replyTo !== undefined && !validAddress(message.replyTo))
+    throw new MailError("bad_reply_to");
   try {
     const info = await transportFor(settings).sendMail({
       from: settings.from,
       to: message.to,
-      replyTo: settings.replyTo,
+      replyTo: message.replyTo ?? settings.replyTo,
       subject: message.letter.subject,
       text: message.letter.text,
       html: message.letter.html,
       attachments: message.attachments,
       headers: {
         "X-Tayo-Letter": message.kind,
-        // Stops out-of-office replies and other automatic answers.
-        "Auto-Submitted": "auto-generated",
-        "X-Auto-Response-Suppress": "All",
+        ...(message.kind === "outreach" ? {} : {
+          // Stops automatic replies to onboarding and account mail.
+          "Auto-Submitted": "auto-generated",
+          "X-Auto-Response-Suppress": "All",
+        }),
       },
     });
     if (!info.accepted?.length) throw new MailError("not_accepted");

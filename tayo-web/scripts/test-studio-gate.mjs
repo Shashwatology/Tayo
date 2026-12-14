@@ -21,11 +21,11 @@ const part = value => Buffer.from(JSON.stringify(value)).toString("base64url");
 const unsigned = claims => `${part({alg:"none",typ:"JWT"})}.${part(claims)}.`;
 const seconds = () => Math.floor(Date.now()/1000);
 
-function idToken(uid, {age=0, provider="google.com"} = {}) {
+function idToken(uid, {age=0, provider="google.com", verified=provider === "google.com"} = {}) {
   if (!validSince.has(uid)) validSince.set(uid, seconds()-3600);
   return unsigned({
     iss:"https://securetoken.google.com/"+projectId, aud:projectId, sub:uid, user_id:uid, auth_time:seconds()-age,
-    iat:seconds()-age, exp:seconds()+3600, firebase:{identities:{}, sign_in_provider:provider},
+    iat:seconds()-age, exp:seconds()+3600, email_verified:verified, firebase:{identities:{}, sign_in_provider:provider},
   });
 }
 
@@ -59,8 +59,8 @@ async function visit(path, cookie, headers = {}) {
   return {status:response.status, to:target && target.origin === origin ? target.pathname+target.search : location, response};
 }
 const session = (method, token) => fetch(origin+"/api/auth/session", {method, headers:token ? {Authorization:"Bearer "+token} : {}});
-async function signIn(uid) {
-  const response = await session("POST", idToken(uid));
+async function signIn(uid, login) {
+  const response = await session("POST", idToken(uid, login));
   assert.equal(response.status, 200);
   return response.headers.getSetCookie().find(value => value.startsWith("__session="));
 }
@@ -96,7 +96,11 @@ test("a signed-out visitor is sent to sign-in and the page they asked for is kep
   assert.equal((await visit("/studio", null, {RSC:"1"})).to, "/login?next=/studio");
   const login = await visit("/login?next=/studio%3Ftab%3Dagents");
   assert.equal(login.status, 200);
-  assert.match(await login.response.text(), /Welcome to Tayo\./);
+  const html = await login.response.text();
+  assert.match(html, /Sign in to Tayo/);
+  assert.match(html, /Continue with Google/);
+  assert.match(html, /Continue with GitHub/);
+  assert.match(html, /Sign in with email/);
 });
 
 test("a cookie that is not a valid session is refused by the page itself", async () => {
@@ -106,15 +110,21 @@ test("a cookie that is not a valid session is refused by the page itself", async
   }
 });
 
-test("a session is only given for a Google sign-in from the last five minutes", async () => {
+test("sessions require a supported recent sign-in and verified email for GitHub and password", async () => {
   for (const [token, status] of [
     [undefined, 401], ["garbage", 401], [idToken("password-user", {provider:"password"}), 403],
+    [idToken("github-user", {provider:"github.com"}), 403],
     [idToken("anonymous-user", {provider:"anonymous"}), 403], [idToken("returning-user", {age:600}), 401],
+    [idToken("old-password-user", {provider:"password", verified:true, age:600}), 401],
   ]) {
     const response = await session("POST", token);
     assert.equal(response.status, status);
     assert.equal(typeof (await response.json()).error, "string");
     assert.deepEqual(response.headers.getSetCookie(), []);
+  }
+  for (const provider of ["github.com", "password"]) {
+    const cookie = (await signIn(provider + "-verified", {provider, verified:true})).split(";")[0];
+    assert.equal((await visit("/studio", cookie)).status, 200);
   }
 });
 
@@ -157,6 +167,40 @@ test("the gate is for studio pages: the Claude routes answer for themselves and 
   }
 });
 
+test("Studio job reads, search and sheets require a signed-in account", async () => {
+  assert.equal((await visit("/api/studio/jobs?board=stripe")).status, 401);
+  for (const route of ["jobs", "search", "sheet"]) {
+    const response = await fetch(origin + "/api/studio/" + route, { method: "POST", body: "{}" });
+    assert.equal(response.status, 401);
+  }
+  const response = await fetch(origin + "/api/studio/jobs?board=not-a-board", {
+    headers: { Authorization: "Bearer " + idToken("jobs-user") },
+  });
+  assert.equal(response.status, 400);
+  const unverified = await visit("/api/studio/jobs?board=stripe", null, {
+    Authorization: "Bearer " + idToken("unverified-user", { provider: "password" }),
+  });
+  assert.equal(unverified.status, 403);
+});
+
+test("operator diagnostics require a verified assigned account", async () => {
+  assert.equal((await visit("/operations")).to, "/login?next=/operations");
+  const ordinary = (await signIn("student-user")).split(";")[0];
+  const rejected = await visit("/operations", ordinary);
+  assert.doesNotMatch(await rejected.response.text(), /<h1>Operator diagnostics/);
+  process.env.TAYO_OWNER_UID = "operator-user";
+  try {
+    const allowed = (await signIn("operator-user")).split(";")[0];
+    const page = await visit("/operations", allowed);
+    assert.equal(page.status, 200);
+    assert.match(await page.response.text(), /<h1>Operator diagnostics/);
+    const alternativeSignIn = (await signIn("operator-user", {provider:"password", verified:true})).split(";")[0];
+    assert.doesNotMatch(await (await visit("/operations", alternativeSignIn)).response.text(), /<h1>Operator diagnostics/);
+  } finally {
+    delete process.env.TAYO_OWNER_UID;
+  }
+});
+
 test("without the server credentials sign-in is not required and the studio stays open", async () => {
   const saved = ["FIREBASE_CLIENT_EMAIL", "GOOGLE_APPLICATION_CREDENTIALS", "K_SERVICE"].map(name => [name, process.env[name]]);
   for (const [name] of saved) delete process.env[name];
@@ -166,6 +210,22 @@ test("without the server credentials sign-in is not required and the studio stay
     assert.match(await studio.response.text(), /Opening candidate studio/);
     assert.equal((await session("POST", idToken("google-user"))).status, 503);
     assert.equal((await visit("/login")).status, 200);
+    for (const [name, value] of [
+      ["VERCEL_ENV", "preview"],
+      ["VERCEL_ENV", "production"],
+      ["TAYO_REQUIRE_STUDIO_SIGN_IN", "true"],
+    ]) {
+      const previous = process.env[name];
+      process.env[name] = value;
+      try {
+        assert.equal((await visit("/studio?tab=agents")).to, "/login?next=/studio%3Ftab%3Dagents");
+        assert.equal((await visit("/api/studio/jobs?board=stripe")).status, 503);
+        assert.match(await (await visit("/login")).response.text(), /Studio sign-in is temporarily unavailable/);
+      } finally {
+        if (previous === undefined) delete process.env[name];
+        else process.env[name] = previous;
+      }
+    }
   } finally {
     for (const [name, value] of saved) if (value !== undefined) process.env[name] = value;
   }

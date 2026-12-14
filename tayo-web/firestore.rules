@@ -2,11 +2,16 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function owner(uid) {
-      return request.auth != null && request.auth.uid == uid;
+      return request.auth != null && request.auth.uid == uid
+        && (request.auth.token.firebase.sign_in_provider == "google.com"
+          || (request.auth.token.firebase.sign_in_provider in ["github.com", "password"]
+            && request.auth.token.email_verified == true));
     }
     function plus(uid) {
-      return exists(/databases/$(database)/documents/entitlements/$(uid))
-        && get(/databases/$(database)/documents/entitlements/$(uid)).data.plan == "plus";
+      let entitlement = get(/databases/$(database)/documents/entitlements/$(uid));
+      return entitlement != null && entitlement.data.plan == "plus"
+        && entitlement.data.subscriptionStatus in ["active", "trialing"]
+        && entitlement.data.accessUntil > request.time.toMillis();
     }
     function snapshot() {
       return request.resource.data.keys().hasOnly(["data", "updatedAt"])

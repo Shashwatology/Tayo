@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
 import { Check, ArrowUpRight } from "lucide-react";
 import { AccountFrame } from "@/components/account/AccountFrame";
+import { StudioLink } from "@/components/account/StudioLink";
+import { hasActivePlus } from "@/lib/account/access";
 import { accountHeaders, accountStore, firebaseReady, friendlyAccountError, useTayoAccount } from "@/lib/account/client";
 import styles from "@/components/account/account.module.css";
 
@@ -15,17 +17,17 @@ function Features({items}: {items: string[]}) {
 /** What the price route answered: nothing yet, not on sale yet, no answer, or the monthly price in rupees. */
 type Offer = "checking" | "soon" | "failed" | number;
 
-export default function PlansView({ checkoutResult }: { checkoutResult?: string }) {
+export default function PlansView({ checkoutResult, claudeOn }: { checkoutResult?: string; claudeOn: boolean }) {
   const {user, loading} = useTayoAccount();
   const [offer, setOffer] = useState<Offer>("checking");
-  const [record, setRecord] = useState<{uid:string; plan:string; status:string} | null>(null);
+  const [record, setRecord] = useState<{uid:string; plan:string; subscriptionStatus:string; accessUntil:unknown} | null>(null);
   const [message, setMessage] = useState(checkoutResult === "complete" ?
     "Checkout returned. Your plan updates after the payment provider confirms the subscription." :
     checkoutResult === "cancelled" ? "Checkout closed." : "");
   const [busy, setBusy] = useState(false);
-  const plus = Boolean(user && record?.uid === user.uid && record.plan === "plus");
-  const hasBilling = Boolean(user && record?.uid === user.uid && record.status !== "none");
-  const openBilling = hasBilling && record && !["canceled","incomplete_expired"].includes(record.status);
+  const plus = Boolean(user && record?.uid === user.uid && hasActivePlus(record));
+  const hasBilling = Boolean(user && record?.uid === user.uid && record.subscriptionStatus !== "none");
+  const openBilling = hasBilling && record && !["canceled","incomplete_expired"].includes(record.subscriptionStatus);
   const price = typeof offer === "number" ? offer : null;
   // Plus can be bought only where the price is live and this deployment can sign people in.
   const onSale = price !== null && firebaseReady;
@@ -43,7 +45,7 @@ export default function PlansView({ checkoutResult }: { checkoutResult?: string 
     if (!user) return;
     return onSnapshot(doc(accountStore(),"entitlements",user.uid), snap => {
       const data = snap.data();
-      setRecord({uid:user.uid, plan:data?.plan || "free", status:data?.subscriptionStatus || "none"});
+      setRecord({uid:user.uid, plan:data?.plan || "free", subscriptionStatus:data?.subscriptionStatus || "none", accessUntil:data?.accessUntil});
     }, () => { setMessage("Your subscription could not be refreshed."); });
   }, [user]);
   async function billing(which: "portal" | "checkout") {
@@ -61,13 +63,14 @@ export default function PlansView({ checkoutResult }: { checkoutResult?: string 
     <div className={styles.grid}>
       <section className={styles.plan}><h2>Studio</h2><div className={styles.price}>Free</div>
         <p>For a focused, individual search.</p><Features items={["Resume & role map","Application tracker and interview guide","One private cloud save with an account"]}/>
-        <Link className={styles.secondary} href="/studio">Open studio <ArrowUpRight size={16}/></Link></section>
-      <section className={styles.featured}><h2>Studio Plus</h2><div className={styles.price}>{price === null ? "₹499" : new Intl.NumberFormat("en-IN", {style:"currency",currency:"INR",maximumFractionDigits:2}).format(price)}<small> / month</small></div>
+        <StudioLink className={styles.secondary}><ArrowUpRight size={16}/></StudioLink></section>
+      <section className={styles.featured}><h2>Studio Plus</h2><div className={styles.price}>{price === null ? "Monthly" : <>{new Intl.NumberFormat("en-IN", {style:"currency",currency:"INR",maximumFractionDigits:2}).format(price)}<small> / month</small></>}</div>
         <p>{onSale ? "Monthly subscription. Manage or cancel in your billing portal." :
           offer === "checking" ? "Monthly subscription." :
           offer === "failed" ? "The price could not be loaded. Reload the page to try again." :
-          "Planned launch price. Subscriptions are not open yet."}</p>
-        <Features items={["Everything in Studio","Three additional cloud checkpoints","Restore earlier role-specific workspaces"]}/>
+          "Subscriptions are not open yet."}</p>
+        <Features items={["Everything in Studio", "Three additional cloud checkpoints",
+          claudeOn ? "Claude-assisted résumé, outreach and interview prep" : "Claude writing is currently unavailable"]}/>
         {plus || openBilling ? <button disabled={busy} className={styles.primary} onClick={() => billing("portal")}>Manage subscription <ArrowUpRight size={16}/></button> :
         // Until Plus is on sale the paid card offers nothing to press: it must not lead to the free product.
         !onSale ? <button className={styles.primary} disabled>{offer === "checking" ? "Checking…" : offer === "failed" ? "Not available right now" : "Coming soon"}</button> :

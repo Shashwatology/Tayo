@@ -2,6 +2,12 @@
   "indexes": [],
   "fieldOverrides": [
     {"collectionGroup": "shieldRooms", "fieldPath": "expiresAt", "ttl": true, "indexes": []},
-    {"collectionGroup": "billingEvents", "fieldPath": "expiresAt", "ttl": true, "indexes": []}
+    {"collectionGroup": "billingEvents", "fieldPath": "expiresAt", "ttl": true, "indexes": []},
+    {"collectionGroup": "scheduledOutreach", "fieldPath": "runAt", "indexes": [
+      {"queryScope": "COLLECTION_GROUP", "order": "ASCENDING"}
+    ]},
+    {"collectionGroup": "scheduledOutreach", "fieldPath": "expiresAt", "indexes": [
+      {"queryScope": "COLLECTION_GROUP", "order": "ASCENDING"}
+    ]}
   ]
 }

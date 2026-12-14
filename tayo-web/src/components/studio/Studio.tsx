@@ -39,7 +39,9 @@ import { Tracker } from "./Tracker";
 import { Prep } from "./Prep";
 import { Offers } from "./Offers";
 import { AgentDesk } from "./AgentDesk";
-import { SignInRequired } from "./ClaudeAssist";
+import { ApplyContact } from "./ApplyContact";
+import { contactFromAccount, type ContactProfile } from "@/lib/account/contact-profile";
+import { StudioAccess } from "./ClaudeAssist";
 const tabs = [
   {
     id: "agents",
@@ -112,13 +114,14 @@ function readDevice(key: string) {
   return data;
 }
 type MailNote = { on: boolean; minutes: number };
-type ScreenProps = { scope: string; gated: boolean; signedInAs: string | null; mail: MailNote };
+type ScreenProps = { scope: string; gated: boolean; signedInAs: string | null; suggestedName: string; suggestedContact: ContactProfile; mail: MailNote; operator: boolean };
 const waitFor = (minutes: number) =>
   minutes === 60 ? "an hour" : minutes === 1 ? "a minute" : minutes + " minutes";
-function WorkspaceScreen({ scope, gated, signedInAs, mail }: ScreenProps) {
+function WorkspaceScreen({ scope, gated, signedInAs, suggestedName, suggestedContact, mail, operator }: ScreenProps) {
   const key = "tayo.studio.v1." + scope;
   const [initial] = useState(() => readDevice(key));
   const [work, setWork] = useState<Workspace>(initial.work);
+  const [contact, setContact] = useState(suggestedContact);
   const [profileRevision, setProfileRevision] = useState(0);
   const [tab, setTab] = useState<Tab>(() => {
     const requested = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tab") : null;
@@ -177,6 +180,10 @@ function WorkspaceScreen({ scope, gated, signedInAs, mail }: ScreenProps) {
     setTab(id);
     setMessage("");
     window.scrollTo({ top: 0 });
+  }
+  function prepare(id: string) {
+    setSelected(id);
+    navigate("prep");
   }
   function clear() {
     if (!changeRemember(false)) return;
@@ -321,12 +328,15 @@ function WorkspaceScreen({ scope, gated, signedInAs, mail }: ScreenProps) {
                 <Profile
                   key={profileRevision}
                   work={work}
+                  suggestedName={suggestedName}
                   change={change}
                   discover={() => navigate("jobs")}
                   notify={setMessage}
                 />
               )}
-              {tab === "agents" && <AgentDesk work={work} open={navigate} />}
+              {tab === "agents" && (
+                <AgentDesk work={work} open={navigate} prepare={prepare} />
+              )}
               {tab === "jobs" && (
                 <Discovery work={work} save={save} notify={setMessage} />
               )}
@@ -337,10 +347,7 @@ function WorkspaceScreen({ scope, gated, signedInAs, mail }: ScreenProps) {
                   setSelected={setSelected}
                   update={update}
                   discover={() => navigate("jobs")}
-                  prepare={(id) => {
-                    setSelected(id);
-                    navigate("prep");
-                  }}
+                  prepare={prepare}
                   notify={setMessage}
                 />
               )}
@@ -355,6 +362,7 @@ function WorkspaceScreen({ scope, gated, signedInAs, mail }: ScreenProps) {
               {tab === "offers" && <Offers candidate={work.name} />}
               {tab === "account" && (
                 <>
+                  {operator && <a className="stu-outline" href="/operations">Open operator diagnostics</a>}
                   {signedInAs !== null && (
                     <section className="stu-panel">
                       <h2>Account</h2>
@@ -451,15 +459,16 @@ function WorkspaceScreen({ scope, gated, signedInAs, mail }: ScreenProps) {
                   </section>
                 </>
               )}
-              {(tab === "jobs" || tab === "account") && (
+              {(tab === "map" || tab === "jobs" || tab === "account") && (
                 <details className="stu-panel">
                   <summary>Assisted apply extension</summary>
                   <p>
                     Download the extension, unzip it, open Chrome’s Extensions
-                    page, enable Developer mode and choose Load unpacked. Enter
-                    your contact details in the popup, then review each field on
-                    a supported form.
+                    page, enable Developer mode and choose Load unpacked. Copy
+                    your reviewed details below and paste them into Import from Tayo
+                    in the extension. Open a supported hiring form and choose Fill this form.
                   </p>
+                  <ApplyContact contact={contact} setContact={setContact} signedIn={scope !== "guest"} />
                   <a
                     className="stu-outline"
                     href="/assisted-apply/tayo-assisted-apply.zip"
@@ -480,9 +489,13 @@ function WorkspaceScreen({ scope, gated, signedInAs, mail }: ScreenProps) {
 export default function Studio({
   account,
   mail,
+  operator = false,
+  claudeProblem = "",
 }: {
   account: string | null;
   mail: MailNote;
+  operator?: boolean;
+  claudeProblem?: string;
 }) {
   const { user, loading } = useTayoAccount();
   const browser = useSyncExternalStore(
@@ -524,14 +537,17 @@ export default function Studio({
     );
   const scope = user?.uid ?? "guest";
   return (
-    <SignInRequired.Provider value={gated}>
+    <StudioAccess.Provider value={{ gated, claudeProblem }}>
       <WorkspaceScreen
         key={scope}
         scope={scope}
         gated={gated}
         signedInAs={user ? user.email || user.displayName || "" : null}
+        suggestedName={user?.displayName?.trim().slice(0, 100) || ""}
+        suggestedContact={contactFromAccount(user)}
         mail={mail}
+        operator={operator}
       />
-    </SignInRequired.Provider>
+    </StudioAccess.Provider>
   );
 }

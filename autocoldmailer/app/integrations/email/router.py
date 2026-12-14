@@ -43,7 +43,7 @@ class EmailRouter:
 
     @property
     def auto_send_enabled(self) -> bool:
-        return os.getenv("AUTO_SEND", "false").lower() in ["true", "1", "yes"]
+        return False
 
     def get_provider(self, name: str) -> BaseEmailProvider | None:
         name = name.lower()
@@ -57,16 +57,12 @@ class EmailRouter:
         """
         Main dispatch entrypoint.
         Enforces:
-        1. Mandatory HumanApprovalGate on outreach messages (AUTO_SEND=false check).
+        1. Transactional providers never send outreach drafts.
         2. Idempotency to prevent duplicate transmissions.
         3. Primary provider execution with automatic failover to secondary.
         """
-        # Safety gate: Outreach cold mail requires explicit AUTO_SEND permission
-        if message.message_type == "OUTREACH" and not self.auto_send_enabled:
-            logger.warning(
-                f"[SAFETY GATE] Blocked outreach email to {message.to_email}: "
-                f"AUTO_SEND is false. Human approval required."
-            )
+        if message.message_type.strip().upper() == "OUTREACH":
+            logger.warning("Transactional email router blocked outreach delivery.")
             res = EmailDeliveryResult(
                 execution_id=message.idempotency_key or "safety-blocked",
                 provider="none",

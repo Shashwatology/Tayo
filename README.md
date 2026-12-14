@@ -4,6 +4,8 @@
 
 Tayo turns a candidate’s résumé into a career map, a shortlist of employer openings and an interview study file. InterviewShield gives hiring teams a consent-based interview room with a preflight check, follow-up prompts and a shared record.
 
+[Production status](PRODUCTION_STATUS.md) · [Release audit](PRODUCTION_AUDIT.md) · [Bug tracker](BUG_TRACKER.md) · [Deployment handover](HANDOVER.md)
+
 ![The Tayo homepage: a student holds out his résumé](tayo-web/docs/design/home-desktop.png)
 
 [The handoff, the scroll story that came before it](docs/design/handoff-review.md) · [Watch its HR desk scene](https://tayo-topaz.vercel.app/handoff/hr-desk.mp4) · [Product and engineering handover (PDF)](docs/delivery/Tayo-handover.pdf) · [Pilot guide and competitor research](docs/delivery/PILOT.md) · [Design concept and prompts](tayo-web/docs/design/README.md)
@@ -29,13 +31,14 @@ Open [localhost:3000](http://localhost:3000). The local candidate workflow works
 | `/studio` | Résumé import, skill map, STAR evidence, employer job discovery, tailored application, tracker, interview practice, study file and INR offers |
 | `/shield` | Local rehearsal and private shared pilot rooms, consent, preflight, follow-ups, export, and deletion by the host |
 | `/login`, `/plans` | Firebase Google sign-in, cloud workspaces, Stripe recurring checkout and billing portal |
+| `/operations` | Configuration diagnostics for verified owner and developer identities |
 | `/dashboard` | Original research-opportunity application, backed by the separate FastAPI service |
 
 ## Integrations
 
 - Research reads 47 Greenhouse, Lever and Ashby employer boards, Freelancer projects and We Work Remotely. The daily snapshot records feed availability and deduplicated source URLs. The Chrome MV3 extension fills supported empty contact fields when requested. The applicant reviews the employer form and submits. [Extension](extension/README.md)
-- After a first Google sign-in Tayo sends a welcome email over SMTP, one reminder when the studio still has no résumé 30 minutes later, and an Excel sheet of employers whose open roles match the candidate’s target. [Email setup](tayo-web/docs/mail.md) · [How the web app is put together](tayo-web/docs/architecture.md)
-- Firestore isolates candidates’ saved records. Stripe manages paid cloud checkpoints. Gmail status suggestions, reviewed mail and private calendar events request the Google scope needed for that action. Owner configuration activates these workflows. [Account and billing setup](tayo-web/docs/accounts-and-billing.md)
+- With SMTP and a scheduler configured, Tayo sends a first sign-in welcome and can send one reminder after the résumé upload window. The career map can email its Excel workbook to the signed-in address. [Email setup](tayo-web/docs/mail.md) · [How the web app is put together](tayo-web/docs/architecture.md)
+- Firestore isolates candidates’ saved records. A current Stripe Plus subscription unlocks paid cloud checkpoints and Claude writing when the provider is configured. Gmail status suggestions, reviewed mail and private calendar events request the Google scope needed for that action. [Account and billing setup](tayo-web/docs/accounts-and-billing.md)
 - Desktop checker sources compare application names with a short list. The candidate runs the checker and uploads its report, an unsigned file, so the report is a self-reported signal and not proof. The Windows binary is an unsigned pilot build. macOS signing and notarization require Apple tooling. The optional Recall bot documents meeting attendance with media recording off. Coverage and false-positive rates require pilots. [Limits of the desktop check](#limits-of-the-desktop-check) · [Pilot details](docs/delivery/PILOT.md)
 - Use **tayo-web** as the Vercel project root. The original FastAPI service needs a separate host, database and signing key. [Legacy architecture](docs/ARCHITECTURE.md) · [V16 documentation](docs/TAYO_V16_README.md)
 

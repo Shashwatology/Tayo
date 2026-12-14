@@ -40,6 +40,7 @@ export const limits = {
   sheetEvery: 60_000,
   sheetsPerDay: 12,
   batch: 25,
+  reminderConcurrency: 5,
 };
 
 const minute = 60_000;
@@ -57,6 +58,7 @@ export function signedIn(
   who: Person,
   now: number,
   reminderAfterMinutes: number,
+  mailEnabled = true,
 ) {
   return book.update<{ first: boolean; welcome: boolean }>(who.uid, (entry) => {
     if (!entry)
@@ -66,16 +68,17 @@ export function signedIn(
           name: who.name,
           createdAt: now,
           remindAt: now + reminderAfterMinutes * minute,
-          welcomeTries: 1,
-          welcomeTriedAt: now,
+          ...(mailEnabled ? { welcomeTries: 1, welcomeTriedAt: now } : {}),
         },
-        result: { first: true, welcome: true },
+        result: { first: true, welcome: mailEnabled },
       };
     const known = { ...entry, email: who.email, name: who.name };
     const retry =
-      !entry.welcomeAt &&
+      mailEnabled &&
+      entry.welcomeAt === undefined &&
       (entry.welcomeTries ?? 0) < limits.tries &&
-      now - (entry.welcomeTriedAt ?? 0) >= limits.retryAfter;
+      (entry.welcomeTriedAt === undefined ||
+        now - entry.welcomeTriedAt >= limits.retryAfter);
     return {
       entry: retry
         ? {
@@ -154,13 +157,13 @@ export async function remindDue(
   send: (to: { email: string; name: string }) => Promise<void>,
   now: number,
 ): Promise<ReminderRun> {
-  const run: ReminderRun = { due: 0, sent: 0, failed: 0, skipped: 0 };
-  for (const uid of await book.due(now, limits.batch)) {
-    run.due++;
+  const due = await book.due(now, limits.batch);
+  const run: ReminderRun = { due: due.length, sent: 0, failed: 0, skipped: 0 };
+  async function deliver(uid: string) {
     const claim = await claimReminder(book, uid, now);
     if (!claim.send) {
       run.skipped++;
-      continue;
+      return;
     }
     try {
       await send({ email: claim.email, name: claim.name });
@@ -169,6 +172,10 @@ export async function remindDue(
     } catch {
       run.failed++;
     }
+  }
+  for (let start = 0; start < due.length; start += limits.reminderConcurrency) {
+    const batch = due.slice(start, start + limits.reminderConcurrency);
+    await Promise.all(batch.map(deliver));
   }
   return run;
 }

@@ -22,8 +22,10 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.agents.opportunity.schemas import CandidateEvidence, DiscoveryRunSummary, OpportunityCandidate
+from app.agents.outreach.approval_gate import HumanApprovalGate, UnapprovedActionBlockedError
 from app.analytics.local_tracker import local_tracker
 from app.database import SessionLocal
+from app.discovery.scheduler import DiscoveryScheduler, discovery_scheduler
 from app.main import app
 from app.models import (
     ActionPlan,
@@ -159,6 +161,84 @@ def test_approval_gate_idempotency_and_safety_lock():
 
     finally:
         db.close()
+
+
+def test_editing_approved_draft_requires_another_approval(api_client, db_session):
+    user = create_test_user(db_session)
+    draft = OutreachDraft(
+        user_id=user.id,
+        recipient_email="recipient@example.test",
+        recipient_name="Recipient",
+        subject="Original subject",
+        body="Original body",
+    )
+    db_session.add(draft)
+    db_session.commit()
+    draft_url = f"/api/v1/outreach/drafts/{draft.id}"
+    headers = auth_headers(user)
+
+    assert api_client.post(f"{draft_url}/approve", headers=headers).json()["status"] == "APPROVED"
+    unchanged = api_client.patch(draft_url, headers=headers, json={"body": " Original body "})
+    assert unchanged.json()["status"] == "APPROVED"
+
+    edited = api_client.patch(draft_url, headers=headers, json={"body": "Revised body"})
+    assert edited.status_code == 200
+    assert edited.json()["status"] == "DRAFTED"
+    assert edited.json()["approval"]["decision"] == "MODIFIED"
+    assert edited.json()["approved_at"] is None
+    with pytest.raises(UnapprovedActionBlockedError):
+        HumanApprovalGate.assert_action_permitted(draft.id, db_session)
+
+    approved = api_client.post(f"{draft_url}/approve", headers=headers)
+    assert approved.json()["status"] == "APPROVED"
+    assert approved.json()["body"] == "Revised body"
+    HumanApprovalGate.assert_action_permitted(draft.id, db_session)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("discovery_status", "expected_status"), [("COMPLETED", "SUCCESS"), ("PARTIAL_FAILURE", "PARTIAL_FAILURE")])
+async def test_discovery_scheduler_reports_manager_summary(monkeypatch, discovery_status, expected_status):
+    scheduler = DiscoveryScheduler()
+    failed_sources = ["nsf_reu"] if discovery_status == "PARTIAL_FAILURE" else []
+    discovery = AsyncMock(return_value=DiscoveryRunSummary(
+        execution_id="discovery-test",
+        started_at=datetime.now(UTC),
+        sources_processed=["stanford_sail", "nsf_reu"],
+        candidates_found=8,
+        candidates_stored=6,
+        candidates_deduplicated=2,
+        total_latency_ms=15,
+        status=discovery_status,
+        errors=[{"source_id": source, "error": "Unavailable"} for source in failed_sources],
+    ))
+    monkeypatch.setattr(scheduler._manager, "run_discovery", discovery)
+
+    result = await scheduler.execute_discovery_pass()
+
+    assert result == {
+        "status": expected_status,
+        "run_id": "discovery-test",
+        "sources_queried": ["stanford_sail", "nsf_reu"],
+        "total_discovered": 8,
+        "total_stored": 6,
+        "total_duplicates": 2,
+        "duration_ms": 15,
+        "failed_sources": failed_sources,
+    }
+    assert scheduler.get_status()["last_status"] == expected_status
+    assert scheduler.get_status()["last_summary"] == result
+
+
+def test_enabled_discovery_scheduler_follows_api_lifespan(monkeypatch):
+    monkeypatch.setenv("DISCOVERY_SCHEDULER_ENABLED", "true")
+    monkeypatch.setenv("DISCOVERY_INTERVAL_HOURS", "1")
+
+    with TestClient(app):
+        assert discovery_scheduler.is_running is True
+        assert discovery_scheduler.get_status()["next_run_at"] is not None
+
+    assert discovery_scheduler.is_running is False
+    assert discovery_scheduler.get_status()["next_run_at"] is None
 
 
 def test_feedback_submission_and_validation():

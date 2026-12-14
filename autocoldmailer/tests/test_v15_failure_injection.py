@@ -62,7 +62,7 @@ async def test_search_provider_timeout_fallback_to_openalex():
 
 
 @pytest.mark.asyncio
-async def test_email_provider_failure_does_not_crash_and_guarantees_no_autosend():
+async def test_email_provider_failure_does_not_crash_and_guarantees_no_autosend(monkeypatch):
     """Verify that email delivery failure raises controlled IntegrationUnavailableError and guarantees no auto-send."""
     resend = ResendProvider(api_key="re_test_key_fail_123")
     resend.max_retries = 0  # speed up test
@@ -83,8 +83,9 @@ async def test_email_provider_failure_does_not_crash_and_guarantees_no_autosend(
         with pytest.raises(IntegrationUnavailableError):
             await resend.send_email(msg)
 
-    # Mandatory safety check: EmailRouter permanently blocks OUTREACH when AUTO_SEND=false
+    # A configuration typo cannot switch on automated outreach.
     from app.integrations.email.router import EmailRouter
+    monkeypatch.setenv("AUTO_SEND", "true")
     router = EmailRouter()
     assert router.auto_send_enabled is False
 
@@ -92,7 +93,7 @@ async def test_email_provider_failure_does_not_crash_and_guarantees_no_autosend(
         to_email="professor@stanford.edu",
         subject="Prospective Research Inquiry",
         html_content="<p>Dear Professor...</p>",
-        message_type="OUTREACH",
+        message_type="outreach",
     )
     delivery = await router.send(outreach_msg)
     assert delivery.status == "BLOCKED_SAFETY_GATE"

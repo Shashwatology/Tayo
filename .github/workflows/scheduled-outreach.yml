@@ -1,0 +1,28 @@
+name: Scheduled outreach
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: scheduled-outreach
+  cancel-in-progress: false
+jobs:
+  send:
+    if: ${{ vars.TAYO_OUTREACH_SCHEDULER == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Process approved outreach that is due
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          TAYO_SITE: ${{ vars.TAYO_SITE }}
+        run: |
+          if [ -z "$CRON_SECRET" ] || [ -z "$TAYO_SITE" ]; then
+            echo "::error::Set the CRON_SECRET repository secret and the TAYO_SITE repository variable."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error --max-time 90 \
+            --proto '=https' --request POST \
+            --header "Authorization: Bearer $CRON_SECRET" \
+            "${TAYO_SITE%/}/api/cron/scheduled-outreach"

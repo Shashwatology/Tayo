@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { AccountError, adminStore } from "./server";
 import { reconcileSubscription } from "./reconcile";
 import { summarizeSubscriptions } from "./plan-state";
+import { signInConfigured } from "./gate";
 
 let client: Stripe | undefined;
 export function stripeClient() {
@@ -16,6 +17,9 @@ export function priceId() {
 }
 
 export async function monthlyPrice() {
+  if (!signInConfigured() || !process.env.STRIPE_WEBHOOK_SECRET?.trim())
+    throw new AccountError(503, "Subscriptions are awaiting billing activation.");
+  appOrigin();
   const price = await stripeClient().prices.retrieve(priceId());
   if (!price.active || price.currency !== "inr" || !price.unit_amount || price.recurring?.interval !== "month" ||
       price.recurring.interval_count !== 1 || price.recurring.usage_type !== "licensed" || price.billing_scheme !== "per_unit") {

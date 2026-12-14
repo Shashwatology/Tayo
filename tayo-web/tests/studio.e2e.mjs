@@ -261,9 +261,29 @@ try {
     "Interview",
   );
   await page.getByRole("button", { name: "Agent desk" }).click();
-  await page.getByRole("button", { name: "Résumé Design" }).click();
+  const savedOpportunity = page.getByLabel("Saved opportunity");
+  const roleId = await savedOpportunity.inputValue();
+  assert.ok(roleId);
+  const buildPlan = page.getByRole("button", { name: "Build role plan" });
+  const rolePlan = page.getByRole("region", { name: "Saved role plan" });
+  await buildPlan.click();
+  await rolePlan.getByRole("heading", { name: "Role fit and evidence" }).waitFor();
+  await rolePlan.getByText(/Evidence gaps.*Python/).waitFor();
+  await rolePlan.getByText(/React and TypeScript service/).first().waitFor();
+  await rolePlan.getByText(/exploring the Software Engineer opening at Example Co/).waitFor();
+  await rolePlan.getByRole("heading", { name: "Interview practice" }).waitFor();
+  await savedOpportunity.selectOption("");
+  await rolePlan.waitFor({ state: "detached" });
+  assert.ok(await buildPlan.isDisabled());
+  await savedOpportunity.selectOption(roleId);
+  await buildPlan.click();
+  await rolePlan.getByRole("button", { name: "Open interview prep" }).click();
+  assert.equal(await page.getByLabel("Prepare for").inputValue(), roleId);
+  await page.getByRole("button", { name: "Agent desk" }).click();
+  await buildPlan.click();
+  await rolePlan.getByRole("button", { name: "Open résumé designer" }).click();
   await claudeOff("Tailor with Claude");
-  await page.getByRole("button", { name: "Outreach", exact: true }).click();
+  await rolePlan.getByRole("button", { name: "Open outreach review" }).click();
   await claudeOff("Write referral with Claude");
   await page.getByRole("button", { name: "Offer comparison" }).click();
   await page.getByLabel("Annual fixed pay").first().fill("1000000");
@@ -301,20 +321,23 @@ try {
   assert.equal(await page.getByLabel("Source text").inputValue(), "");
   const fixture = await context.newPage();
   await fixture.setContent(
-    '<form><label>First name<input id="first_name"></label><input data-automation-id="legalName-lastName"><label>Email<input type="email" value="existing@example.org"></label><label>Reference email<input type="email" autocomplete="email"></label><input aria-label="Phone" type="tel"><input name="email" hidden><label>University<input id="name"></label><fieldset><legend>Emergency contact</legend><label>Email<input type="email"></label></fieldset><button>Submit</button></form>',
+    '<form><label>First name<input id="first_name"></label><input data-automation-id="legalName-lastName"><label>Email<input type="email" value="existing@example.org"></label><label>Reference email<input type="email" autocomplete="email"></label><input aria-label="Phone" type="tel"><input name="email" hidden><label>University<input id="name"></label><fieldset><legend>Emergency contact</legend><label>Email<input type="email"></label><label>Street address<input></label></fieldset><label>Street address<input></label><input autocomplete="address-line2"><label>Postal code<input></label><button>Submit</button></form>',
   );
   const changes = await fixture.evaluate(fillContactFields, {
     firstName: "Sample",
     lastName: "Family",
     email: "sample@example.org",
     phone: "1234",
+    address: "12 Sample Street",
+    address2: "Unit 4",
+    postalCode: "400001",
   });
-  assert.equal(changes, 3);
+  assert.equal(changes, 6);
   assert.deepEqual(
     await fixture
       .locator("input")
       .evaluateAll((nodes) => nodes.map((n) => n.value)),
-    ["Sample", "Family", "existing@example.org", "", "1234", "", "", ""],
+    ["Sample", "Family", "existing@example.org", "", "1234", "", "", "", "", "12 Sample Street", "Unit 4", "400001"],
   );
   assert.deepEqual(errors, []);
   const fallback=await browser.newPage();

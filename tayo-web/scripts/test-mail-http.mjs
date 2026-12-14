@@ -49,11 +49,16 @@ const boardFixtures = {
 };
 const boardHosts = /^https:\/\/(boards-api\.greenhouse\.io|api\.lever\.co|api\.ashbyhq\.com)\//;
 let boardsDown = false;
+let boardRequests;
 const outside = globalThis.fetch;
 // Installed before Next starts, so the server's own fetch sits on top of it.
-globalThis.fetch = (input, init) => {
+globalThis.fetch = async (input, init) => {
   const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
   if (!boardHosts.test(url)) return outside(input, init);
+  if (boardRequests) {
+    boardRequests.push(url);
+    await sleep(100);
+  }
   const fixture = boardsDown ? undefined : boardFixtures[url];
   return Promise.resolve(fixture ? Response.json(fixture) : new Response("unavailable", { status: 503 }));
 };
@@ -329,9 +334,10 @@ test("with no mail account set up, sign-in works and nothing is attempted", asyn
   assert.equal(logins.length, attempts, "the mail server was not contacted");
 });
 
-test("a wrong mail password is a logged failure, never a broken sign-in", async () => {
+test("a different password of the same length is used after previous sends", async () => {
   const saved = process.env.SMTP_PASS;
-  process.env.SMTP_PASS = "not-the-password";
+  const wrong = "x".repeat(password.length);
+  process.env.SMTP_PASS = wrong;
   try {
     assert.equal((await session(idToken("locked-out"))).status, 200);
     await settle();
@@ -341,7 +347,24 @@ test("a wrong mail password is a logged failure, never a broken sign-in", async 
   assert.equal(inbox.length, 4);
   const failure = logged.filter((line) => line.includes("Tayo mail step failed")).at(-1);
   assert.match(failure, /EAUTH/);
-  assert.ok(!failure.includes("not-the-password") && !failure.includes(password));
+  assert.ok(!failure.includes(wrong) && !failure.includes(password));
+});
+
+test("a valid career map request cancels the reminder when the employer boards are down", async () => {
+  process.env.RESUME_REMINDER_MINUTES = "0";
+  boardsDown = true;
+  const before = inbox.length;
+  try {
+    const token = idToken("boards-down");
+    assert.equal((await session(token)).status, 200);
+    await letters(before + 1);
+    assert.equal((await sheet(token, { ...ask, mail: false })).status, 502);
+    assert.deepEqual(await (await scheduler("Bearer " + secret)).json(), { due: 0, sent: 0, failed: 0, skipped: 0, mail: true });
+    assert.equal(inbox.length, before + 1);
+  } finally {
+    boardsDown = false;
+    delete process.env.RESUME_REMINDER_MINUTES;
+  }
 });
 
 test("building the career map's sheet mails a real Excel file to the signed-in account, once a minute at most", async () => {
@@ -425,4 +448,37 @@ test("where mail is off the sheet is still built, and the page is told why nothi
   }
   await settle();
   assert.equal(inbox.length, before);
+});
+
+test("concurrent sheets read each employer board once and keep workbooks and mail account-specific", async t => {
+  const before = inbox.length;
+  const profiles = [
+    { ...ask, name: "Taylor", target: "Software Engineer", mail: true },
+    { ...ask, name: "Morgan", target: "Finance Analyst", mail: false },
+  ];
+  boardRequests = [];
+  try {
+    const answers = await Promise.all(profiles.map(async profile => {
+      const response = await sheet(idToken(profile.name.toLowerCase()), profile);
+      assert.equal(response.status, 200);
+      return response.json();
+    }));
+    const unique = new Set(boardRequests);
+    t.diagnostic(`${boardRequests.length} fixture requests to ${unique.size} distinct employer boards`);
+    assert.ok(unique.size > 0, "at least the unavailable boards were read from the fixture");
+    assert.equal(boardRequests.length, unique.size, "overlapping requests should fetch each board at most once");
+    for (const [index, answer] of answers.entries()) {
+      const profile = profiles[index];
+      assert.equal(answer.numbers.target, profile.target);
+      const book = await workbook(Buffer.from(answer.file, "base64"));
+      assert.equal(book.getWorksheet("Summary").getCell("B4").text, profile.name);
+      assert.equal(book.getWorksheet("Summary").getCell("B5").text, profile.target);
+    }
+    assert.deepEqual(answers.map(answer => answer.delivery), ["sent", "skipped"]);
+    const [sent] = (await letters(before + 1)).slice(before);
+    assert.deepEqual(recipients(sent), ["taylor@people.test"]);
+    assert.ok(sent.mail.attachments[0].content.equals(Buffer.from(answers[0].file, "base64")));
+  } finally {
+    boardRequests = undefined;
+  }
 });

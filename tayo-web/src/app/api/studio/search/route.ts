@@ -1,5 +1,4 @@
-import { signInConfigured } from "@/lib/account/gate";
-import { accountFailure, requireAccount } from "@/lib/account/server";
+import { accountFailure, studioAccount } from "@/lib/account/server";
 import { titleReader } from "@/lib/studio/boards";
 import { AskError, readAsk } from "@/lib/studio/fit";
 import { readBody, readFilters, searchBoards } from "@/lib/studio/research";
@@ -19,12 +18,10 @@ const readTitles = titleReader();
 export async function POST(request: Request) {
   const started = Date.now();
   // As for the company sheet: where this site has sign-in, reading every board is for a signed-in person.
-  if (signInConfigured()) {
-    try {
-      await requireAccount(request);
-    } catch (error) {
-      return accountFailure(error);
-    }
+  try {
+    await studioAccount(request);
+  } catch (error) {
+    return accountFailure(error);
   }
   let ask: ReturnType<typeof readAsk>;
   let filters: ReturnType<typeof readFilters>;
